@@ -1,0 +1,43 @@
+body {
+  margin: 0 auto; padding: 20px 24px 32px; max-width: 1200px;
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); line-height: 1.4;
+}
+.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light) { color-scheme: dark; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 1.6em; font-weight: 600; }
+#subtitle { margin: 2px 0 0; color: var(--vscode-descriptionForeground); }
+#subtitle::first-letter { text-transform: uppercase; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+nav button {
+  padding: 4px 10px; border-radius: 3px;
+  color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground);
+  border: 1px solid var(--vscode-button-border, transparent);
+}
+nav button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+
+main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.column { display: grid; gap: 16px; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+section { padding: 14px 8px 10px; border: 1px solid var(--vscode-panel-border); border-radius: 6px; }
+h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 8px 6px; font-size: 1.05em; font-weight: 600; }
+.count, .detail, .empty, h3 { color: var(--vscode-descriptionForeground); }
+.count { font-weight: 400; }
+h3 { margin: 10px 8px 2px; font-size: 0.9em; font-weight: 600; }
+h3.urgent { color: var(--vscode-errorForeground); }
+.empty { margin: 0 8px 4px; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: flex-start; gap: 8px; padding: 0 8px; border-radius: 4px; }
+li:hover { background: var(--vscode-list-hoverBackground); }
+input { flex: none; margin: 6px 0 0; width: 14px; height: 14px; accent-color: var(--vscode-button-background); cursor: pointer; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; flex: 1; min-width: 0; padding: 4px 0; }
+.text { overflow-wrap: anywhere; }
+.detail { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92em; line-height: 1.55; }
+.badge { margin-left: 6px; font-size: 0.85em; color: var(--vscode-errorForeground); white-space: nowrap; }
+.progress { grid-column: 1 / -1; height: 4px; margin: 4px 0 2px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--vscode-editor-foreground) 12%, transparent); }
+.progress div { height: 100%; border-radius: 2px; background: var(--vscode-button-background); }
+.more { margin: 6px 8px 2px; color: var(--vscode-textLink-foreground); }
+.more:hover { text-decoration: underline; }

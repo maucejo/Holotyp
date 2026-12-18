@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}} 'unsafe-inline'; script-src {{source}}; img-src {{source}} data:;">
+<link rel="stylesheet" href="{{style}}">
+<title>{{title}}</title>
+</head>
+<body data-scope="{{initialScope}}" data-texts="{{texts}}">
+<header>
+  <div class="segmented" role="group" aria-label="{{scope}}">
+    <button id="scope-base">{{wholeBase}}</button>
+    <button id="scope-note">{{aroundNote}}</button>
+  </div>
+  <label id="depth-label">{{distance}}
+    <select id="depth"><option>1</option><option>2</option><option>3</option></select>
+  </label>
+  <input id="search" type="search" placeholder="{{findNote}}" aria-label="{{findNote}}">
+  <span class="space"></span>
+  <button id="arrange" title="{{rearrangeHelp}}">{{rearrange}}</button>
+  <button id="fit" title="{{fitHelp}}">{{fit}}</button>
+  <button id="toggle-filters" aria-expanded="true" aria-controls="filters">{{filters}}</button>
+</header>
+<main>
+  <div id="view">
+    <div id="graph" role="img" aria-label="{{graphHelp}}"></div>
+    <div id="empty" hidden></div>
+    <div id="tooltip" role="tooltip" hidden></div>
+  </div>
+  <aside id="filters">
+    <h2>{{notes}}</h2>
+    <div id="types"></div>
+    <h2>{{connections}}</h2>
+    <div id="kinds"></div>
+    <h2>{{filters}}</h2>
+    <select id="status" aria-label="{{status}}"></select>
+    <select id="tag" aria-label="{{tag}}"></select>
+    <label><input id="orphans" type="checkbox"><span id="orphan-icon"></span>{{orphansOnly}}</label>
+  </aside>
+</main>
+<footer id="count" role="status"></footer>
+<script src="{{script}}"></script>
+</body>
+</html>

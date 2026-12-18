@@ -11,6 +11,8 @@
         "stale": { "kind": "section", "title": "Stale" }
       }
     },
+    "themed": { "path": "notes/themed.typ", "title": "Themed",
+      "anchors": { "t": { "kind": "section", "title": "Themed section" }, "f": { "kind": "fragment" } } },
     "nested": { "path": "notes/nested.typ", "title": "Nested note", "includes": ["source"],
       "anchors": { "outer": { "kind": "section", "title": "Outer" } } },
     "cycle-a": { "path": "notes/cycle-a.typ", "title": "Cycle A", "includes": ["cycle-b"] },

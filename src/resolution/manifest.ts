@@ -1,4 +1,4 @@
-import type { CitationKey, IndexedNote } from "../domain/stores.ts";
+import type { BibliographyEntry, IndexedNote } from "../domain/stores.ts";
 import { Resolver } from "./resolver.ts";
 
 export const manifestPath = ".pkm/manifest.json";
@@ -25,7 +25,7 @@ interface ManifestNote {
 type ManifestAnchor = { kind: "section"; title: string } | { kind: "fragment" };
 
 /** Content of the manifest. The same index always gives the same result. */
-export function buildManifest(notes: IndexedNote[], citations: CitationKey[]): Manifest {
+export function buildManifest(notes: IndexedNote[], citations: Pick<BibliographyEntry, "key">[]): Manifest {
   const resolver = new Resolver(notes);
   const unique = notes.filter((note) => !resolver.isDuplicated(note.id));
   return {

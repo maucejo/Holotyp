@@ -20,8 +20,11 @@ const allowed: Record<string, string[]> = {
     "storage",
   ],
   // The only layers that know VSCode.
-  extension: ["domain", "indexing", "application", "commands"],
-  commands: ["application", "extension"],
+  extension: ["domain", "indexing", "application", "commands", "views"],
+  commands: ["domain", "application", "extension"],
+  views: ["domain", "application", "extension", "commands", "webview"],
+  // Runs in a browser context, and only receives plain data.
+  webview: ["graph"],
 };
 
 const root = join(import.meta.dirname, "../src");
@@ -39,7 +42,9 @@ test.each(files)("dependencies of %s", (path) => {
     } else if (specifier!.startsWith("../")) {
       expect(allowed[layer]).toContain(specifier!.split("/")[1]);
     } else if (specifier === "vscode") {
-      expect(["extension", "commands"]).toContain(layer);
+      expect(["extension", "commands", "views"]).toContain(layer);
+    } else if (specifier === "cytoscape") {
+      expect(layer).toBe("webview");
     } else {
       // No runtime package.
       expect(specifier).toMatch(/^\.\//);

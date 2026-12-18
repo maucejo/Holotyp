@@ -22,7 +22,7 @@ export async function initialize(bases: BaseRegistry, baseFiles: vscode.Uri): Pr
         });
   if (!folder) return;
 
-  const created = await initializeBase(folder.uri.fsPath, baseFiles.fsPath);
+  const created = await initializeBase(folder.uri.fsPath, baseFiles.fsPath, vscode.env.language);
   const base = await bases.open(folder.uri);
   if (!base) return; // The error has already been displayed.
   void vscode.window.showInformationMessage(

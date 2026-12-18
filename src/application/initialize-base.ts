@@ -8,14 +8,21 @@ export async function isKnowledgeBase(root: string): Promise<boolean> {
   return (await new NodeFileStore(root).stat("pkm.typ")) !== undefined;
 }
 
+/** Sets the language of a provided `pkm.typ` if the package has its words. */
+export function withLanguage(configuration: string, language: string): string {
+  const [code] = language.toLowerCase().split("-");
+  return code === "fr" ? configuration.replace('lang: "en",', 'lang: "fr",') : configuration;
+}
+
 /**
  * Copies into a folder the files that a knowledge base needs: `pkm.typ`, the Typst package
  * and the templates. Existing files are never modified.
  *
  * @param source Folder that contains these files, at the same relative paths.
+ * @param language Language of the notes, such as `fr` or `fr-ca`.
  * @returns Paths of the files created.
  */
-export async function initializeBase(root: string, source: string): Promise<string[]> {
+export async function initializeBase(root: string, source: string, language = "en"): Promise<string[]> {
   const from = new NodeFileStore(source);
   const to = new NodeFileStore(root);
   // Completing an existing package could mix two of its versions.
@@ -31,10 +38,11 @@ export async function initializeBase(root: string, source: string): Promise<stri
   for (const path of files) {
     if (hasPackage && isInside(path, packageFolder)) continue;
     if (path === "pkm.typ") {
-      // The manifest can be shared so that documents compile without Tessera, but not the index.
+      // The manifest can be shared so that documents compile without Holotyp, but not the index.
       await create(".pkm/.gitignore", "index.sqlite*\n");
     }
-    await create(path, await from.read(path));
+    const content = await from.read(path);
+    await create(path, path === "pkm.typ" ? withLanguage(content, language) : content);
   }
   return created;
 }

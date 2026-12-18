@@ -13,6 +13,7 @@
   aliases: ("PCGP", "\"proper\" processes"),
   description: "Definition and properties, Karhunen–Loève expansion.",
   projects: ("b7c1d9e4-52af-4c36-8e0b-90a1b2c3d4e5",),
+  relations: (extends: ("3f2b8c1e-7a4d-4e9b-9c55-1d2e3f4a5b6c",)),
   extra: (read: true, score: -1.5, "free key": none, sources: (), misc: (:)),
 )
 

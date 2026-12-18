@@ -8,7 +8,7 @@ import { positionsIn } from "../../src/extension/positions.ts";
 const repository = join(import.meta.dirname, "../..");
 
 function folder(): string {
-  const path = mkdtempSync(join(tmpdir(), "tessera-"));
+  const path = mkdtempSync(join(tmpdir(), "holotyp-"));
   onTestFinished(() => rmSync(path, { recursive: true }));
   return path;
 }
@@ -29,7 +29,11 @@ test("a new base", async () => {
   expect(created).toEqual([
     "packages/pkm/lib.typ",
     "packages/pkm/src/content.typ",
+    "packages/pkm/src/icons/LICENSE",
+    ...["important", "info", "proof", "question", "tip", "warning"].map((name) => `packages/pkm/src/icons/${name}.svg`),
     "packages/pkm/src/manifest.typ",
+    "packages/pkm/src/style.typ",
+    "packages/pkm/src/theme.typ",
     "templates/composite.typ",
     "templates/note.typ",
     ".pkm/.gitignore",

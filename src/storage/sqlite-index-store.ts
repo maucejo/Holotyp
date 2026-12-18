@@ -2,9 +2,9 @@ import { mkdirSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import type { Diagnostic, Range } from "../domain/diagnostic.ts";
-import type { Fragment, ParsedFile, Reference, Section } from "../domain/parsed-file.ts";
+import type { Fragment, ParsedFile, Reference, Section, Task } from "../domain/parsed-file.ts";
 import type {
-  CitationKey,
+  BibliographyEntry,
   FileState,
   IndexChange,
   IndexedNote,
@@ -72,7 +72,9 @@ export class SqliteIndexStore implements IndexStore {
     const tags = this.#byFile("note_tags");
     const aliases = this.#byFile("aliases");
     const projects = this.#byFile("project_notes");
+    const relations = this.#byFile("relations");
     const links = this.#byFile("links");
+    const tasks = this.#byFile("tasks");
     return this.#all(
       "SELECT notes.*, files.path FROM notes JOIN files ON files.id = notes.file ORDER BY path",
     ).map((row) => {
@@ -90,15 +92,22 @@ export class SqliteIndexStore implements IndexStore {
         }),
         id: row.id as string,
         path: row.path as string,
+        authors: JSON.parse(row.authors as string),
         tags: (tags.get(file) ?? []).map(({ name }) => name as string),
         aliases: (aliases.get(file) ?? []).map(({ name }) => name as string),
         projects: (projects.get(file) ?? []).map(({ project }) => project as string),
+        relations: (relations.get(file) ?? []).map(({ type, target, start, end }) => ({
+          type: type as string,
+          target: target as string,
+          range: { start: start as number, end: end as number },
+        })),
         extra: JSON.parse(row.extra as string),
         wordCount: row.word_count as number,
         idRange: range(row.id_start, row.id_end)!,
         sections: (sections.get(file) ?? []).map(toSection),
         fragments: (fragments.get(file) ?? []).map(toFragment),
         references: (links.get(file) ?? []).map(toReference),
+        tasks: (tasks.get(file) ?? []).map(toTask),
       };
     });
   }
@@ -120,18 +129,25 @@ export class SqliteIndexStore implements IndexStore {
     return result;
   }
 
-  citations(): CitationKey[] {
-    return this.#all("SELECT key, path FROM citations ORDER BY key").map((row) => ({
+  citations(): BibliographyEntry[] {
+    return this.#all("SELECT * FROM citations ORDER BY key").map((row) => ({
       key: row.key as string,
+      type: row.type as string,
+      ...optional({ title: row.title as string | null, year: row.year as string | null }),
+      authors: JSON.parse(row.authors as string),
       path: row.path as string,
+      range: range(row.start, row.end)!,
     }));
   }
 
-  setCitations(citations: CitationKey[]): void {
+  setCitations(citations: BibliographyEntry[]): void {
     this.#transaction(() => {
       this.#run("DELETE FROM citations");
-      for (const { key, path } of citations) {
-        this.#run("INSERT OR IGNORE INTO citations VALUES (?, ?)", key, path);
+      for (const { key, type, title, authors, year, path, range: { start, end } } of citations) {
+        this.#run(
+          "INSERT OR IGNORE INTO citations VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          key, type, title ?? null, JSON.stringify(authors), year ?? null, path, start, end,
+        );
       }
     });
   }
@@ -217,7 +233,7 @@ export class SqliteIndexStore implements IndexStore {
     const projects = argument("projects");
     this.#values(
       "notes", file, note.id, note.schemaVersion, note.title, note.type, note.status, note.created,
-      note.modified, note.description, JSON.stringify(note.extra), countWords(parsed.text),
+      note.modified, JSON.stringify(note.authors), note.description, JSON.stringify(note.extra), countWords(parsed.text),
       id.start, id.end, projects?.start, projects?.end,
     );
     parsed.sections.forEach(({ anchor, title, level, range: { start, end } }, position) => {
@@ -233,13 +249,22 @@ export class SqliteIndexStore implements IndexStore {
     note.projects.forEach((project, position) => {
       this.#values("project_notes", file, position, project);
     });
+    note.relations.forEach(({ type, target, range: { start, end } }, position) => {
+      this.#values("relations", file, position, type, target, start, end);
+    });
     parsed.references.forEach((reference, position) => {
       const { start, end } = reference.range;
       const [target, anchor] =
         reference.kind === "resource" ? [reference.path]
         : reference.kind === "citation" ? [reference.key]
         : [reference.id, reference.anchor];
-      this.#values("links", file, position, reference.kind, target, anchor, start, end);
+      this.#values(
+        "links", file, position, reference.kind, target, anchor, start, end,
+        reference.targetRange.start, reference.targetRange.end,
+      );
+    });
+    parsed.tasks.forEach(({ text, done, due, priority, completed, range: { start, end } }, position) => {
+      this.#values("tasks", file, position, text, Number(done), due, priority, completed, start, end);
     });
     this.#run(
       "INSERT INTO note_fts (rowid, title, aliases, tags, description, body) VALUES (?, ?, ?, ?, ?, ?)",
@@ -335,13 +360,29 @@ function toFragment(row: Row): Fragment {
   };
 }
 
+function toTask(row: Row): Task {
+  return {
+    text: row.text as string,
+    done: row.done === 1,
+    ...optional({
+      due: row.due as string | null,
+      priority: row.priority as Task["priority"] | null,
+      completed: row.completed as string | null,
+    }),
+    range: range(row.start, row.end)!,
+  };
+}
+
 function toReference(row: Row): Reference {
   const kind = row.kind as Reference["kind"];
   const target = row.target as string;
-  const position = range(row.start, row.end)!;
-  if (kind === "resource") return { kind, path: target, range: position };
-  if (kind === "citation") return { kind, key: target, range: position };
-  return { kind, id: target, ...optional({ anchor: row.anchor as string | null }), range: position };
+  const ranges = {
+    range: range(row.start, row.end)!,
+    targetRange: range(row.target_start, row.target_end)!,
+  };
+  if (kind === "resource") return { kind, path: target, ...ranges };
+  if (kind === "citation") return { kind, key: target, ...ranges };
+  return { kind, id: target, ...optional({ anchor: row.anchor as string | null }), ...ranges };
 }
 
 function toExcerpt(marked: string): SearchResult["excerpt"] {

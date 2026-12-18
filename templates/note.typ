@@ -8,3 +8,8 @@
   tags: (),
 )
 
+#show: theme.with(
+  // abstract: [],
+  // toc: true,
+)
+

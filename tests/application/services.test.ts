@@ -2,7 +2,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, onTestFinished, test } from "vitest";
+import { groupNotes } from "../../src/application/note-groups.ts";
 import { WorkspaceService, type Workspace } from "../../src/application/workspace-service.ts";
+import { filterNetwork, type EdgeKind, type NetworkFilter } from "../../src/graph/network.ts";
 import { fixtureRoot } from "../support/base.ts";
 import { note } from "../support/parser.ts";
 
@@ -18,7 +20,7 @@ const engine = new WorkspaceService({
 });
 
 async function open(files: Record<string, string>): Promise<Workspace> {
-  const root = mkdtempSync(join(tmpdir(), "tessera-"));
+  const root = mkdtempSync(join(tmpdir(), "holotyp-"));
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), content);
@@ -35,7 +37,7 @@ async function open(files: Record<string, string>): Promise<Workspace> {
 const paths = (notes: { path: string }[]) => notes.map(({ path }) => path);
 
 test("the fixture base, from opening to closing", async () => {
-  const root = mkdtempSync(join(tmpdir(), "tessera-"));
+  const root = mkdtempSync(join(tmpdir(), "holotyp-"));
   cpSync(join(fixtureRoot, "valid"), root, { recursive: true });
   const workspace = await engine.open(root);
   expect(workspace.notes.list()).toEqual([]);
@@ -78,6 +80,20 @@ describe("links and graphs", () => {
     ).toEqual(["b.typ", "a.typ", undefined, "not-found"]);
   });
 
+  test("incoming references, with their context", async () => {
+    const { links } = await open({
+      "a.typ": simple(1, `Voir #note-ref("${uuid(2)}", anchor: "s") et #note-link("${uuid(2)}")[ceci].\n#embed("${uuid(2)}")`),
+      "b.typ": simple(2, '#anchor("s")\n= La section'),
+    });
+    const { backlinks, inclusions } = await links.incoming("b.typ");
+    expect(backlinks.map(({ title, excerpt }) => [title, excerpt])).toEqual([
+      ["Note 1", 'Voir [La section] et #note-link("…")[ceci].'],
+      ["Note 1", 'Voir #note-ref("…", anchor: "s") et [Note 2].'],
+    ]);
+    expect(inclusions).toMatchObject([{ path: "a.typ", excerpt: "[Note 2]" }]);
+    expect(await links.incoming("a.typ")).toEqual({ relations: [], backlinks: [], inclusions: [] });
+  });
+
   test("dependencies and dependents", async () => {
     const { graph } = await open(files);
     expect(paths(graph.dependencies("b.typ"))).toEqual(["c.typ"]);
@@ -97,6 +113,68 @@ describe("links and graphs", () => {
   test("orphans", async () => {
     const { graph } = await open(files);
     expect(paths(graph.orphans())).toEqual(["e.typ"]);
+  });
+
+  test("relations, separate from links", async () => {
+    const { graph, links } = await open({
+      "a.typ": simple(1, "", { relations: `(supports: ("${uuid(2)}", "${uuid(9)}"), extends: ("${uuid(2)}", "${uuid(1)}"))` }),
+      "b.typ": simple(2, `#note-ref("${uuid(3)}")`),
+      "c.typ": simple(3),
+      "d.typ": simple(4),
+    });
+    const { outgoing, incoming } = graph.relations("a.typ");
+    expect(outgoing.map(({ to, relation }) => [relation.type, to.path])).toEqual([["supports", "b.typ"], ["extends", "b.typ"]]);
+    expect(incoming).toEqual([]);
+    expect(graph.relations("b.typ").incoming).toEqual(outgoing);
+    expect(graph.relations("b.typ").outgoing).toEqual([]);
+    expect(graph.relationTypes()).toEqual(["extends", "supports"]);
+    expect(paths(graph.orphans())).toEqual(["d.typ"]);
+    expect(links.backlinks("b.typ")).toEqual([]);
+    expect((await links.incoming("b.typ")).relations).toMatchObject([
+      { path: "a.typ", title: "Note 1", excerpt: "supports" },
+      { path: "a.typ", title: "Note 1", excerpt: "extends" },
+    ]);
+  });
+
+  test("network", async () => {
+    const { graph } = await open({
+      "a.typ": simple(1, `#note-ref("${uuid(2)}") #note-link("${uuid(2)}") #note-ref("${uuid(1)}") #embed("${uuid(2)}")`, {
+        relations: `(supports: ("${uuid(2)}",), extends: ("${uuid(2)}",))`,
+        tags: '("X",)',
+      }),
+      "b.typ": simple(2, `#note-ref("${uuid(3)}")`, { type: '"project"' }),
+      "c.typ": simple(3, `#note-ref("${uuid(4)}")`, { status: '"stable"' }),
+      "d.typ": simple(4, `#note-ref("${uuid(1)}x")`),
+      "e.typ": simple(5),
+    });
+    const network = graph.network();
+    expect(network.edges).toEqual([
+      { from: "a.typ", to: "b.typ", kind: "relation", type: "supports", count: 1 },
+      { from: "a.typ", to: "b.typ", kind: "relation", type: "extends", count: 1 },
+      { from: "a.typ", to: "b.typ", kind: "link", count: 2 },
+      { from: "b.typ", to: "c.typ", kind: "link", count: 1 },
+      { from: "c.typ", to: "d.typ", kind: "link", count: 1 },
+      { from: "a.typ", to: "b.typ", kind: "inclusion", count: 1 },
+    ]);
+    expect(paths(network.nodes.filter(({ orphan }) => orphan))).toEqual(paths(graph.orphans()));
+
+    const kinds: EdgeKind[] = ["relation", "link", "inclusion"];
+    const filtered = (filter: Partial<NetworkFilter>) => {
+      const { nodes, edges } = filterNetwork(network, { kinds, ...filter });
+      return [paths(nodes).map((path) => path[0]).join(""), edges.length];
+    };
+    expect(filtered({})).toEqual(["abcde", 6]);
+    expect(filtered({ kinds: ["relation"] })).toEqual(["abcde", 2]);
+    expect(filtered({ hiddenTypes: ["project"] })).toEqual(["acde", 1]);
+    expect(filtered({ status: "stable" })).toEqual(["c", 0]);
+    expect(filtered({ tag: "x" })).toEqual(["a", 0]);
+    expect(filtered({ orphansOnly: true })).toEqual(["e", 0]);
+    expect(filtered({ center: "b.typ" })).toEqual(["abc", 5]);
+    expect(filtered({ center: "a.typ", depth: 2 })).toEqual(["abc", 5]);
+    expect(filtered({ center: "a.typ", depth: 2, kinds: ["inclusion"] })).toEqual(["ab", 1]);
+    // The center is displayed whatever its type.
+    expect(filtered({ center: "b.typ", hiddenTypes: ["project"] })).toEqual(["abc", 5]);
+    expect(filtered({ center: "unknown.typ" })).toEqual(["abcde", 6]);
   });
 
   test("results follow updates, including those of another window", async () => {
@@ -149,6 +227,16 @@ describe("search", () => {
     expect(search.search(" ")).toHaveLength(4);
   });
 
+  test("filters typed with the words", async () => {
+    const { search } = await open(files);
+    expect(paths(search.query("matri status:stable"))).toEqual(["b.typ"]);
+    expect(paths(search.query("TYPE:Project"))).toEqual(["c.typ"]);
+    expect(paths(search.query('tag:"algèbre" matrice'))).toEqual(["b.typ"]);
+    expect(search.query("tag:")).toHaveLength(4);
+    expect(search.query("type:concept status:draft tag:x")).toEqual([]);
+    expect(paths(search.query("subtype:x"))).toEqual([]);
+  });
+
   test("operators are ordinary text", async () => {
     const { search } = await open(files);
     for (const text of ['"quoted"', 'quo"', "NEAR(x)", "c++", "l'ind", "title:x", "a AND", "NOT", "x*", "-x", "(", "^a", "\0"]) {
@@ -173,6 +261,106 @@ describe("search", () => {
   });
 });
 
+describe("completion", () => {
+  const files = {
+    "a.typ": simple(1, '#anchor("def")\n= Définition\n== Sans ancre\n#anchor("res")[x]'),
+    "p.typ": simple(2, "", { type: '"project"', title: '"Projet"', aliases: '("Étude",)' }),
+    "bibliography/refs.bib": "@book{doe2020, title = {T}}",
+    "resources/my file.pdf": "",
+  };
+
+  /** Labels suggested at `|`, and the source once the first one is accepted. */
+  async function complete(workspace: Workspace, marked: string, path = "new.typ") {
+    const offset = marked.indexOf("|");
+    const source = marked.replace("|", "");
+    const result = await workspace.completion.complete(path, source, offset);
+    if (!result) return undefined;
+    const { range, items } = result;
+    const accepted = source.slice(0, range.start) + (items[0]?.text ?? "") + source.slice(range.end);
+    return { labels: items.map(({ label }) => label), accepted };
+  }
+
+  test("targets", async () => {
+    const workspace = await open(files);
+    const id = uuid(2);
+    for (const [marked, accepted] of [
+      ['#note-ref("etu|")', `#note-ref("${id}")`],
+      ['#note-ref("etu|', `#note-ref("${id}`],
+      ['#note-ref("etu|de")[x "y"]', `#note-ref("${id}")[x "y"]`],
+      ['#note-ref("etu| then "quoted"', `#note-ref("${id} then "quoted"`],
+      ['#f(1 2) $ x #note-link("pro|") $', `#f(1 2) $ x #note-link("${id}") $`],
+      ['#{ if x { embed("proj|', `#{ if x { embed("${id}`],
+    ]) {
+      expect((await complete(workspace, marked!))?.accepted).toBe(accepted);
+    }
+    expect((await complete(workspace, '#note-ref("|")'))?.labels).toEqual(["Note 1", "Projet"]);
+    expect((await complete(workspace, '#embed("|")', "a.typ"))?.labels).toEqual(["Projet"]);
+    expect((await complete(workspace, '#note(projects: ("|'))?.labels).toEqual(["Projet"]);
+    expect((await complete(workspace, '#note(projects: ("x", "|")'))?.labels).toEqual(["Projet"]);
+  });
+
+  test("targets of relations", async () => {
+    const workspace = await open(files);
+    for (const marked of [
+      '#note(relations: (supports: ("|',
+      '#note(relations: (supports: ("|",)))',
+      '#note(title: "x", relations: (a: ("x",), derived-from: ("x", "|"',
+      '#note(relations: (supports: "|"))',
+    ]) {
+      expect((await complete(workspace, marked, "a.typ"))?.labels, marked).toEqual(["Projet"]);
+    }
+  });
+
+  test("anchors, citations and resources", async () => {
+    const workspace = await open(files);
+    expect((await complete(workspace, `#note-ref("${uuid(1)}", anchor: "|")`))?.labels).toEqual(["Définition", "res"]);
+    expect((await complete(workspace, `#note-ref(anchor: "|", "${uuid(1)}")`))?.labels).toEqual([]);
+    expect((await complete(workspace, `#embed("${uuid(1)}", anchor: "defin|"`))?.accepted).toContain('anchor: "def"');
+    expect((await complete(workspace, `#embed("${uuid(8)}", anchor: "|"`))?.labels).toEqual([]);
+    expect((await complete(workspace, '#citation("|")'))?.labels).toEqual(["doe2020"]);
+    expect((await complete(workspace, '#resource-link("/res|")'))?.labels).toEqual(["/resources/my file.pdf"]);
+  });
+
+  test("nothing elsewhere", async () => {
+    const workspace = await open(files);
+    for (const marked of [
+      '"|"', '// #note-ref("|', '`#note-ref("|"`', '#other("|")', '#note-ref|("")', '#note-ref("")|',
+      '#note(title: "|")', '#note(extra: (a: ("|",)))', '#note(relations: ("|",))', '#note(relations: ("|": ()))', '#note-ref(x: (a: "|"))', '#note-ref("a", "|")', '#note-ref(f("|"))', '#note-ref("a")["|"]', "|",
+    ]) {
+      expect(await complete(workspace, marked), marked).toBeUndefined();
+    }
+  });
+
+  test("destinations", async () => {
+    const { links } = await open(files);
+    const source = simple(9, `#note-ref("${uuid(1)}") #embed("${uuid(1)}", anchor: "def") #note-ref("${uuid(8)}") #citation("doe2020") #image("/r/a.png")`);
+    expect(links.destinations(source).map(({ path, title, range }) => [path, title, range !== undefined])).toEqual([
+      ["a.typ", "Note 1", false],
+      ["a.typ", "Note 1, Définition", true],
+      ["bibliography/refs.bib", "T", true],
+      ["r/a.png", "/r/a.png", false],
+    ]);
+    const related = simple(9, `#note-ref("${uuid(1)}")`, { relations: `(supports: ("${uuid(1)}",))` });
+    expect(links.destinations(related)).toHaveLength(2);
+    const { origin } = links.destinations(source)[0]!;
+    expect(source.slice(origin.start, origin.end)).toBe(`"${uuid(1)}"`);
+  });
+});
+
+test("groups of notes", async () => {
+  const { notes } = await open({
+    "a.typ": simple(1, "", { title: '"Note 10"', tags: '("B", "a", "b")', projects: `("${uuid(3)}", "${uuid(8)}")` }),
+    "b.typ": simple(2, "", { title: '"note 9"', tags: '("b",)', status: '"stable"' }),
+    "p.typ": simple(3, "", { title: '"Projet"', type: '"project"' }),
+  });
+  const groups = (by: Parameters<typeof groupNotes>[1]) =>
+    groupNotes(notes.list(), by).map((group) => [group.label, paths(group.notes)]);
+  expect(groups("type")).toEqual([["concept", ["b.typ", "a.typ"]], ["project", ["p.typ"]]]);
+  expect(groups("tag")).toEqual([["a", ["a.typ"]], ["b", ["b.typ", "a.typ"]], [undefined, ["p.typ"]]]);
+  expect(groups("project")).toEqual([["Projet", ["a.typ"]], [undefined, ["b.typ", "p.typ"]]]);
+  expect(groups("status")).toEqual([["draft", ["a.typ", "p.typ"]], ["stable", ["b.typ"]]]);
+});
+
 describe("note creation", () => {
   const template = (name: string) =>
     readFileSync(new URL(`../../templates/${name}.typ`, import.meta.url), "utf8");
@@ -195,6 +383,18 @@ describe("note creation", () => {
     });
     expect(await validation.file(path)).toEqual([]);
     expect(existsSync(join(root, path))).toBe(true);
+  });
+
+  test("kinds of notes", async () => {
+    const names = async (files: Record<string, string>) =>
+      (await (await open(files)).notes.kinds()).map(({ name, template }) => [name, template]);
+    const note = "templates/note.typ";
+    expect(await names({ [note]: "", "templates/daily.typ": "", "templates/composite.typ": "", "templates/my/review.typ": "" })).toEqual([
+      ["concept", note], ["literature", note], ["capture", note], ["daily", "templates/daily.typ"],
+      ["project", note], ["composite", "templates/composite.typ"], ["my/review", "templates/my/review.typ"],
+    ]);
+    expect(await names({ [note]: "" })).not.toContainEqual(["composite", note]);
+    expect(await names({})).toEqual([]);
   });
 
   test("folders and existing files", async () => {

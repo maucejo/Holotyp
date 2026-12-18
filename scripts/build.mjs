@@ -18,6 +18,20 @@ await build({
   logLevel: "info",
 });
 
+// The views run in a browser context.
+await build({
+  entryPoints: ["src/webview/graph.ts", "src/webview/dashboard.ts"],
+  outdir: "dist/webview",
+  bundle: true,
+  platform: "browser",
+  target: "chrome138",
+  format: "iife",
+  minify: true,
+  logLevel: "info",
+});
+for (const name of ["graph.html", "graph.css", "dashboard.html", "dashboard.css"]) cpSync(`src/webview/${name}`, `dist/webview/${name}`);
+cpSync("node_modules/cytoscape/LICENSE", "dist/webview/LICENSE-cytoscape");
+
 cpSync("src/parser/typst-parser.wasm", "dist/typst-parser.wasm");
 
 // Files copied into a knowledge base when it is initialized.

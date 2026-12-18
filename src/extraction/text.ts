@@ -4,9 +4,16 @@ const shorthands: Record<string, string> = {
   "~": " ", "--": "–", "---": "—", "-?": "", "...": "…", "-": "−",
 };
 
-/** Text of a heading, without markup. Equations keep their source. */
-export function plainText(tree: SyntaxTree, node: SyntaxNode): string {
-  return collect(tree, node, true).replace(/\s+/g, " ").trim();
+/**
+ * Text of a heading, without markup. Equations keep their source, and U+FFFC replaces the nodes
+ * chosen by `isPlaceholder`.
+ */
+export function plainText(
+  tree: SyntaxTree,
+  node: SyntaxNode,
+  isPlaceholder: (node: SyntaxNode) => boolean = () => false,
+): string {
+  return collect(tree, node, true, new Set(), isPlaceholder).replace(/\s+/g, " ").trim();
 }
 
 /** Text of a document, without comments, math and code. */
@@ -22,10 +29,15 @@ function collect(
   root: SyntaxNode,
   keepMath: boolean,
   skipped = new Set<SyntaxNode>(),
+  isPlaceholder: (node: SyntaxNode) => boolean = () => false,
 ): string {
   const parts: string[] = [];
   const visit = (node: SyntaxNode, inCode: boolean): void => {
     if (skipped.has(node)) return;
+    if (isPlaceholder(node)) {
+      parts.push("\uFFFC");
+      return;
+    }
     switch (node.kind) {
       case "Markup":
         for (const child of node.children) visit(child, false);

@@ -1,6 +1,6 @@
 # `pkm` package specification
 
-Package version: **0.1.0**. Manifest version: **1**. Status: **accepted**.
+Package version: **0.10.0**. Manifest version: **1**. Status: **accepted**.
 
 This document defines the behavior of the `pkm` Typst package and the manifest it reads. It is intended for developers of the package and of the engine that generates the manifest. The syntax of the calls is defined in the [document format specification](document-specification.md), which takes precedence.
 
@@ -13,10 +13,14 @@ The package is used through `/pkm.typ`, at the root of the knowledge base:
 
 #let (
   note, anchor, note-link, note-ref, resource-link, citation, transclude, embed, note-info,
+  theme, appendix,
+  due, priority, done,
+  info-box, tip-box, warning-box, important-box, proof-box, question-box,
 ) = setup(
   manifest: if sys.inputs.at("pkm-manifest", default: "on") != "off" { json("/.pkm/manifest.json") },
   load: path => include path,
   base-url: sys.inputs.at("pkm-base-url", default: ""),
+  note-url: sys.inputs.at("pkm-note-url", default: "vscode://holotyp.holotyp/note/"),
 )
 ```
 
@@ -25,11 +29,26 @@ The package is used through `/pkm.typ`, at the root of the knowledge base:
 | `manifest` | Content of the manifest, or `none` |
 | `load` | Loads a file of the base. It must be written in `/pkm.typ`, so that the package also works when it is imported as `@local/pkm`, where `/` refers to the package root |
 | `base-url` | Prefix added to relative destinations in external links |
-| `note-header` | Function that receives a note's metadata and displays its header. Default: the title. `none` displays nothing |
+| `note-url` | Prefix of the links to notes without a `destination`, followed by the note's identifier. Default: `none`, no link |
+| `link-color` | Color of links. Default: blue. `none` keeps that of the text |
+| `fonts` | Fonts of the base, see [§ 9](#9-presentation). Default: those of Typst |
+| `lang` | Language of the documents that use `theme`. Default: `none`, that of the document |
+| `author` | Author of the notes that do not declare one, displayed by `theme`: a name, a list of names or `none` |
+| `toc` | Outline displayed by `theme` in every note: `true`, `false` (default) or a number of levels |
+| `types` | Types of notes to add or change, see [§ 9](#9-presentation) |
+| `note-header` | Function that receives a note's metadata and displays its header. Default: `auto`, the title, or the full header with `theme`. `none` displays nothing |
 
 **Missing manifest.** Typst cannot recover from a missing file. When the manifest has not been generated, compile with `--input pkm-manifest=off`: references and inclusions are then displayed as unresolved. A manifest of an unsupported version is treated as missing.
 
-**Installation.** The *Tessera: Initialize Knowledge Base* command copies the package into `packages/pkm/`, along with `pkm.typ` and the templates. The base is thus self-contained: it compiles with Typst alone, on any computer, with the version of the package it was written with. Existing files are never modified, and an existing package is never completed or updated.
+**Installation.** The *Holotyp: Initialize Knowledge Base* command copies the package into `packages/pkm/`, along with `pkm.typ` and the templates. The base is thus self-contained: it compiles with Typst alone, on any computer, with the version of the package it was written with. Existing files are never modified by this command.
+
+**Update.** When a base contains an older version of the package than the extension, Holotyp offers to update it; *Holotyp: Update pkm Package* does it at any time. Nothing is updated without the user's agreement. The update:
+
+1. copies the current package and `pkm.typ` to `.pkm/backup/pkm-<version>/`, which Git ignores;
+2. replaces the content of `packages/pkm/`, including any local change made there;
+3. adds to `pkm.typ` the functions and parameters it lacks, without changing the rest. If its structure is not the expected one, it is left as is and Holotyp says so.
+
+Notes and templates are not modified. A package that is a symbolic link is not updated. The version in `packages/pkm/typst.toml` must be increased with every change to the package, since it is what triggers the update.
 
 ## 2. Manifest
 
@@ -90,7 +109,12 @@ The destination is chosen in this order:
 
 1. the target's location in the current document, if it is there, for instance because it has been included;
 2. the `destination` in the manifest, prefixed with `base-url` if it is relative, and followed by `#anchor` where applicable;
-3. none: the text is displayed without a link.
+3. `note-url`, followed by the identifier and by `#anchor` where applicable;
+4. none: the text is displayed without a link.
+
+With the `pkm.typ` provided, the third case gives `vscode://holotyp.holotyp/note/<uuid>#anchor`, which the extension opens in the editor. This address contains no path and works from the preview and from an exported PDF, on a computer where the base is open in VSCode. To share a document without these links, compile it with `--input pkm-note-url=`. An editor derived from VSCode may need another scheme, to be set in `pkm.typ`.
+
+Links are displayed in `link-color`, including in documents that do not use `theme`.
 
 `note-ref` displays the note's title, followed by the section heading or, for a fragment, its anchor.
 
@@ -106,7 +130,7 @@ The destination is chosen in this order:
 - **Section**: from its heading to the next top-level heading of the same or a higher level. Headings inside fragments or inclusions do not end it.
 - **Fragment**: its content.
 
-Top-level `#set` rules and `#show` rules with a selector from the source are dropped; local styles are kept. A top-level `#show: function` rule transforms the content before it can be extracted: it cannot be removed, and may make anchors impossible to find.
+Top-level `#set` rules and `#show` rules with a selector from the source are dropped; local styles are kept. `#show: theme`, with or without options, and `#show: appendix` have no effect on included content. Any other top-level `#show: function` rule transforms the content before it can be extracted: it cannot be removed, and may make anchors impossible to find.
 
 `transclude` accepts `offset`, which is added to the level of included headings. `embed` displays the content in a block, without numbering its headings or adding them to the outline, and links to its source.
 
@@ -124,8 +148,8 @@ An unknown note or anchor, a circular inclusion and an unavailable citation are 
 
 The repository's `templates/` folder provides two models, to be copied into the `templates/` folder of a knowledge base, where they can be freely adapted:
 
-- `note.typ`: a note, without any presentation rule;
-- `composite.typ`: a composite document, with numbering, an outline and its presentation rules.
+- `note.typ`: a note, with the presentation of the base;
+- `composite.typ`: a composite document, with an outline.
 
 A template is an ordinary Typst file, without any special syntax. When a note is created, the engine completes its `note(...)` declaration:
 
@@ -139,3 +163,62 @@ A template is an ordinary Typst file, without any special syntax. When a note is
 An argument present in the template is replaced, and a missing one is inserted. The templates provided keep an empty `title` to show where it goes, and omit `id` and `created`. Everything else is copied unchanged.
 
 A template can therefore be compiled and previewed as is. It is not a valid note until it has been completed, but files in `templates/` are not parsed as notes.
+
+## 9. Presentation
+
+`#show: theme`, placed right after the declaration, applies the presentation of the base to a note or a composite document. The templates provided contain it. It uses the metadata of the note:
+
+- a header with the title, the author, the creation and modification dates, the status if it is not `stable`, and the tags;
+- the type of the note at the top of each page, and a color that depends on it;
+- an abstract and an outline, if there are any.
+
+It also numbers headings, equations and pages, justifies the text, and displays list items that start with `[ ]` or `[x]` with a checkbox. In an equation with several lines, each line has a number: (1a), (1b).
+
+Equations are numbered by [`equate`](https://typst.app/universe/package/equate), the only online dependency. Typst downloads it the first time a document uses `theme`, then keeps it: the base compiles offline afterwards. Documents without `theme` do not need it.
+
+**Options** are given for a document with `#show: theme.with(..)`:
+
+| Option | Role |
+|---|---|
+| `abstract` | Any content. Default: the note's `description`. `none` hides it |
+| `toc` | `true` for an outline with two levels, or the number of levels. Default: the value given to `setup`. An outline without headings is not displayed |
+| `numbering` | Numbering of headings. Default: `"1.1."` |
+| `page` | Arguments of `set page`, such as `(margin: 2cm)` |
+| `author` | Replaces that of the note and of the base |
+| `lang`, `types`, `note-header` | Replace the values given to `setup` |
+
+A composite document can add its own rules after `theme`, except `#set page`: as the header is already displayed, it would start a new page. Use the `page` option instead.
+
+**Labels.** `<nonum-sec>` on a heading and `<nonum-eq>` on an equation remove its number. To reference a line of an equation, write its label in the line: `#<name>`.
+
+**Appendices.** `#show: appendix` numbers the headings that follow with letters, and their equations and figures `A.1`, `A.2`...
+
+**Boxes.** `info-box`, `tip-box`, `warning-box`, `important-box`, `proof-box` and `question-box` take a content and, optionally, a `title`. They also work without `theme`.
+
+**Types.** Standard types have a color and a name, as do `research`, `technical`, `method`, `teaching` and `collaboration`. Others use a default color. `types` adds or changes some, where `label` and `color` are optional:
+
+```typst
+types: (recipe: (label: "Recipe", color: olive)),
+```
+
+**Tasks.** `due`, `priority` and `done` display a [detail of a task](document-specification.md#71-tasks) as a label, with the date in the format of the language. An invalid value is displayed as written. They also work without `theme`.
+
+**Languages.** The words displayed by the package are translated into English and French, according to the language of the text. English is used for other languages.
+
+References in the abstract are indexed like the others. The abstract is not part of an inclusion.
+
+In HTML export, only the content, the title, the abstract and the outline are kept.
+
+Fonts are chosen once, in `/pkm.typ`, so that documents look the same inside and outside VSCode:
+
+```typst
+fonts: (
+  body: "Lato",
+  raw: ("Fira Code", "DejaVu Sans Mono"),
+  math: "Lete Sans Math",
+),
+```
+
+Each usage, `body`, `raw` or `math`, accepts a font name or a list, by order of preference, and can be omitted. Typst falls back to its own fonts if none is available. The title displayed by `note` uses the same fonts, even without `theme`.
+
+`theme` and `appendix` keep the content they receive in their marker, so that an inclusion uses the content without its presentation.

@@ -1,0 +1,433 @@
+import cytoscape from "cytoscape";
+import { filterNetwork, type EdgeKind, type Network, type NetworkNode } from "../graph/network.ts";
+import { appearanceOf, pointsOf } from "./appearance.ts";
+import type { FromView, GraphTexts, Scope, ToView } from "./messages.ts";
+
+interface State {
+  scope: Scope;
+  depth: number;
+  kinds: EdgeKind[];
+  hiddenTypes: string[];
+  status?: string;
+  tag?: string;
+  orphansOnly: boolean;
+}
+
+declare function acquireVsCodeApi(): {
+  postMessage(message: FromView): void;
+  getState(): Partial<State> | undefined;
+  setState(state: State): void;
+};
+
+const vscode = acquireVsCodeApi();
+const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const texts = JSON.parse(document.body.dataset.texts!) as GraphTexts;
+const fill = (text: string, ...args: (string | number)[]) =>
+  text.replace(/\{(\d+)\}/g, (_, index: string) => String(args[Number(index)]));
+const container = element("graph");
+const tooltip = element("tooltip");
+const search = element<HTMLInputElement>("search");
+
+const state: State = {
+  scope: document.body.dataset.scope as Scope,
+  depth: 1,
+  kinds: ["relation", "link", "inclusion"],
+  hiddenTypes: [],
+  orphansOnly: false,
+  ...vscode.getState(),
+};
+let network: Network = { nodes: [], edges: [] };
+let active: string | undefined;
+
+/** Positions are kept, so that notes do not move when the index or the filters change. */
+const positions = new Map<string, cytoscape.Position>();
+const cy = cytoscape({ container, minZoom: 0.1, maxZoom: 3 });
+
+const isDark = () =>
+  document.body.classList.contains("vscode-dark") ||
+  (document.body.classList.contains("vscode-high-contrast") &&
+    !document.body.classList.contains("vscode-high-contrast-light"));
+
+// --- Graph
+
+function applyStyle(): void {
+  const css = getComputedStyle(document.body);
+  const color = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  const background = color("--vscode-editor-background", isDark() ? "#1f1f1f" : "#ffffff");
+  const text = color("--vscode-editor-foreground", isDark() ? "#cccccc" : "#3b3b3b");
+  const muted = color("--vscode-descriptionForeground", "#808080");
+  const focus = color("--vscode-focusBorder", "#0078d4");
+  const look = (node: cytoscape.NodeSingular) => appearanceOf(node.data("type"), isDark());
+  cy.style([
+    {
+      selector: "node",
+      style: {
+        width: "data(size)",
+        height: "data(size)",
+        "background-color": (node: cytoscape.NodeSingular) => look(node).color,
+        shape: (node: cytoscape.NodeSingular) => (pointsOf(look(node).shape) ? "polygon" : "ellipse"),
+        "shape-polygon-points": (node: cytoscape.NodeSingular) =>
+          (pointsOf(look(node).shape) ?? [0, -1, 1, 1, -1, 1]) as unknown as number[],
+        // Separates nodes that overlap.
+        "border-width": 2,
+        "border-color": background,
+        label: "data(title)",
+        color: text,
+        "font-family": css.fontFamily,
+        "font-size": 14,
+        "min-zoomed-font-size": 7,
+        "text-valign": "bottom",
+        "text-margin-y": 4,
+        "text-wrap": "ellipsis",
+        "text-max-width": "170px",
+        "text-background-color": background,
+        "text-background-opacity": 0.75,
+      },
+    },
+    {
+      // Hollow: orphans stand out without relying on their color.
+      selector: "node[?orphan]",
+      style: { "background-opacity": 0, "border-color": (node: cytoscape.NodeSingular) => look(node).color },
+    },
+    {
+      selector: "node.active",
+      style: { "outline-width": 3, "outline-offset": 2, "outline-color": focus, "font-weight": "bold" },
+    },
+    {
+      selector: "edge",
+      style: {
+        width: 1,
+        "line-color": muted,
+        "target-arrow-color": muted,
+        "target-arrow-shape": "triangle",
+        "arrow-scale": 0.7,
+        "curve-style": "bezier",
+        opacity: 0.55,
+      },
+    },
+    { selector: 'edge[kind = "inclusion"]', style: { "line-style": "dashed", "target-arrow-shape": "diamond" } },
+    {
+      selector: 'edge[kind = "relation"]',
+      style: {
+        width: 2,
+        opacity: 1,
+        "line-color": text,
+        "target-arrow-color": text,
+        "arrow-scale": 1,
+        label: "data(type)",
+        color: text,
+        "font-family": css.fontFamily,
+        "font-size": 12,
+        "min-zoomed-font-size": 7,
+        "text-rotation": "autorotate",
+        "text-background-color": background,
+        "text-background-opacity": 1,
+        "text-background-padding": "2px",
+      },
+    },
+    { selector: ".faded", style: { opacity: 0.12 } },
+  ] as cytoscape.StylesheetJson);
+}
+
+function render(): void {
+  const center = state.scope === "note" ? active : undefined;
+  const visible =
+    state.scope === "note" && center === undefined
+      ? { nodes: [], edges: [] }
+      : filterNetwork(network, { ...state, ...(center !== undefined && { center }) });
+
+  for (const node of cy.nodes()) positions.set(node.id(), { ...node.position() });
+  const degrees = new Map<string, number>();
+  for (const { from, to } of network.edges) {
+    for (const path of [from, to]) degrees.set(path, (degrees.get(path) ?? 0) + 1);
+  }
+  const isNew = visible.nodes.filter(({ path }) => !positions.has(path));
+  const before = new Set(cy.nodes().map((node) => node.id()));
+  cy.batch(() => {
+    cy.elements().remove();
+    cy.add([
+      ...visible.nodes.map((node) => ({
+        group: "nodes" as const,
+        data: { ...node, id: node.path, size: 14 + 5 * Math.sqrt(Math.min(degrees.get(node.path) ?? 0, 40)) },
+        position: { ...(positions.get(node.path) ?? nearNeighbor(node, visible)) },
+      })),
+      ...visible.edges.map((edge) => ({
+        group: "edges" as const,
+        data: { ...edge, id: JSON.stringify([edge.from, edge.to, edge.kind, edge.type]), source: edge.from, target: edge.to },
+      })),
+    ]);
+  });
+  markActive();
+  const isSame = before.size === visible.nodes.length && visible.nodes.every(({ path }) => before.has(path));
+  if (isNew.length > 0 || (state.scope === "note" && !isSame)) {
+    arrange(isNew.length > visible.nodes.length / 2);
+  } else if (!isSame) {
+    cy.fit(undefined, 40);
+  }
+
+  const { length: nodes } = visible.nodes;
+  const orphans = visible.nodes.filter(({ orphan }) => orphan).length;
+  element("count").textContent = fill(
+    orphans > 0 ? texts.countOrphans : texts.count,
+    nodes, network.nodes.length, visible.edges.length, orphans,
+  );
+  const empty = element("empty");
+  empty.hidden = nodes > 0;
+  empty.textContent =
+    network.nodes.length === 0 ? texts.emptyBase
+    : state.scope === "note" && center === undefined ? texts.noActiveNote
+    : texts.noMatch;
+  vscode.postMessage({ type: "rendered", nodes, edges: visible.edges.length });
+}
+
+/** Initial position of a new note: next to a note it is connected to. */
+function nearNeighbor(node: NetworkNode, { edges }: Network): cytoscape.Position {
+  const edge = edges.find(({ from, to }) =>
+    (from === node.path && positions.has(to)) || (to === node.path && positions.has(from)),
+  );
+  const { x, y } = (edge && positions.get(edge.from === node.path ? edge.to : edge.from)) ?? { x: 0, y: 0 };
+  const jitter = () => (Math.random() - 0.5) * 120;
+  return { x: x + jitter(), y: y + jitter() };
+}
+
+function arrange(randomize: boolean): void {
+  if (cy.nodes().length === 0) return;
+  cy.layout({
+    name: "cose",
+    animate: false,
+    randomize,
+    padding: 40,
+    nodeDimensionsIncludeLabels: true,
+    idealEdgeLength: () => 70,
+    nodeRepulsion: () => 8000,
+    nodeOverlap: 12,
+    componentSpacing: 60,
+    // Keeps large bases responsive.
+    numIter: cy.nodes().length > 500 ? 200 : 1000,
+    gravity: 2,
+  }).run();
+  // The layout ignores the shape of the panel: turn the graph to make the most of it.
+  const { w, h } = cy.elements().boundingBox();
+  if (randomize && w > h !== container.clientWidth > container.clientHeight) {
+    cy.nodes().positions((node) => ({ x: node.position().y, y: node.position().x }));
+    cy.fit(undefined, 40);
+  }
+  if (cy.zoom() > 1.4) {
+    cy.zoom(1.4);
+    cy.center();
+  }
+}
+
+function markActive(): void {
+  cy.nodes().removeClass("active");
+  if (active !== undefined) cy.getElementById(active).addClass("active");
+}
+
+type Target = cytoscape.NodeSingular | cytoscape.EdgeSingular;
+// `isNode` is not a type guard in the types of Cytoscape.
+const isNode = (target: Target): target is cytoscape.NodeSingular => target.isNode();
+
+function highlight(target: Target | undefined): void {
+  cy.elements().removeClass("faded");
+  if (!target) {
+    applySearch();
+    return;
+  }
+  const near = isNode(target)
+    ? target.closedNeighborhood()
+    : target.connectedNodes().union(target as unknown as cytoscape.CollectionArgument);
+  cy.elements().difference(near).addClass("faded");
+}
+
+const normalize = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+function applySearch(): cytoscape.NodeCollection {
+  const searched = normalize(search.value.trim());
+  cy.elements().removeClass("faded");
+  const found = cy.nodes().filter((node) => normalize(node.data("title")).includes(searched));
+  if (searched !== "") cy.elements().difference(found).addClass("faded");
+  return found;
+}
+
+function showTooltip(target: Target, { x, y }: cytoscape.Position): void {
+  const lines: string[] = [];
+  if (isNode(target)) {
+    const { title, type, status, tags, orphan, path } = target.data();
+    lines.push(title, [type, status].filter(Boolean).join(", "), tags.join(", "), path);
+    if (orphan) lines.push(texts.orphan);
+  } else {
+    const { kind, type, count } = target.data();
+    const [from, to] = [target.source().data("title"), target.target().data("title")];
+    const label = { relation: type, link: texts.linksTo, inclusion: texts.includes }[kind as EdgeKind];
+    lines.push(`${from} → ${to}`, count > 1 ? fill(texts.times, label, count) : label);
+  }
+  tooltip.replaceChildren(
+    ...lines.filter((line) => line !== "").map((line) => {
+      const row = document.createElement("div");
+      row.textContent = line;
+      return row;
+    }),
+  );
+  tooltip.hidden = false;
+  const { offsetWidth, offsetHeight } = tooltip;
+  tooltip.style.left = `${Math.max(4, Math.min(x + 14, container.clientWidth - offsetWidth - 4))}px`;
+  tooltip.style.top = `${Math.max(4, Math.min(y + 14, container.clientHeight - offsetHeight - 4))}px`;
+}
+
+cy.on("mouseover", "node, edge", ({ target, renderedPosition }) => {
+  container.style.cursor = target.isNode() ? "pointer" : "default";
+  highlight(target);
+  showTooltip(target, renderedPosition);
+});
+cy.on("mouseout", "node, edge", () => {
+  container.style.cursor = "default";
+  tooltip.hidden = true;
+  highlight(undefined);
+});
+cy.on("tap", "node", ({ target }) => {
+  tooltip.hidden = true;
+  vscode.postMessage({ type: "open", path: target.id() });
+});
+
+// --- Filters
+
+function update(change: Partial<State>): void {
+  Object.assign(state, change);
+  vscode.setState(state);
+  showFilters();
+  render();
+}
+
+function checkbox(label: string, checked: boolean, icon: SVGElement | undefined, onChange: (checked: boolean) => void): HTMLElement {
+  const row = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = checked;
+  input.addEventListener("change", () => onChange(input.checked));
+  row.append(input, ...(icon ? [icon] : []), label);
+  return row;
+}
+
+function svg(width: number, content: [string, Record<string, string>][]): SVGElement {
+  const create = (name: string, attributes: Record<string, string>) => {
+    const item = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
+    return item;
+  };
+  const result = create("svg", { width: String(width), height: "12", viewBox: `0 0 ${width} 12`, "aria-hidden": "true" });
+  result.append(...content.map(([name, attributes]) => create(name, attributes)));
+  return result as SVGElement;
+}
+
+function nodeIcon(type: string): SVGElement {
+  const { color: fill, shape } = appearanceOf(type, isDark());
+  const points = pointsOf(shape)?.map((value) => 6 + 5 * value);
+  return svg(12, [
+    points ? ["polygon", { points: points.join(" "), fill }] : ["circle", { cx: "6", cy: "6", r: "5", fill }],
+  ]);
+}
+
+function edgeIcon(kind: EdgeKind): SVGElement {
+  const width = kind === "relation" ? "2" : "1";
+  const line = { x1: "0", y1: "6", x2: "24", y2: "6", stroke: "currentColor", "stroke-width": width };
+  return svg(24, [["line", kind === "inclusion" ? { ...line, "stroke-dasharray": "4 3" } : line]]);
+}
+
+const toggle = <T>(list: T[], item: T, isIn: boolean) => (isIn ? [...list, item] : list.filter((other) => other !== item));
+
+function options(select: HTMLSelectElement, all: string, values: string[], selected: string | undefined): void {
+  // The selected value is kept even if no note has it any more.
+  const items = [...new Set(selected === undefined ? values : [...values, selected])].sort((a, b) => a.localeCompare(b));
+  select.replaceChildren(new Option(all, ""), ...items.map((value) => new Option(value, value)));
+  select.value = selected ?? "";
+}
+
+function showFilters(): void {
+  const isLocal = state.scope === "note";
+  element("scope-base").setAttribute("aria-pressed", String(!isLocal));
+  element("scope-note").setAttribute("aria-pressed", String(isLocal));
+  element("depth-label").hidden = !isLocal;
+  element<HTMLSelectElement>("depth").value = String(state.depth);
+
+  const counts = new Map<string, number>();
+  for (const { type = "" } of network.nodes) counts.set(type, (counts.get(type) ?? 0) + 1);
+  for (const type of state.hiddenTypes) if (!counts.has(type)) counts.set(type, 0);
+  element("types").replaceChildren(
+    ...[...counts].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) =>
+      checkbox(`${type || texts.noType} (${count})`, !state.hiddenTypes.includes(type), nodeIcon(type), (checked) =>
+        update({ hiddenTypes: toggle(state.hiddenTypes, type, !checked) }),
+      ),
+    ),
+  );
+  const labels: [EdgeKind, string][] = [
+    ["relation", texts.relations],
+    ["link", texts.links],
+    ["inclusion", texts.inclusions],
+  ];
+  element("kinds").replaceChildren(
+    ...labels.map(([kind, label]) =>
+      checkbox(label, state.kinds.includes(kind), edgeIcon(kind), (checked) =>
+        update({ kinds: toggle(state.kinds, kind, checked) }),
+      ),
+    ),
+  );
+  const statuses = network.nodes.flatMap(({ status }) => status ?? []);
+  options(element<HTMLSelectElement>("status"), texts.anyStatus, statuses, state.status);
+  const tags = new Map(network.nodes.flatMap((node) => node.tags).map((tag) => [tag.toLowerCase(), tag]));
+  options(element<HTMLSelectElement>("tag"), texts.anyTag, [...tags.values()], state.tag);
+  element("orphan-icon").replaceChildren(
+    svg(12, [["circle", { cx: "6", cy: "6", r: "4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5" }]]),
+  );
+  element<HTMLInputElement>("orphans").checked = state.orphansOnly;
+}
+
+const choose = (key: "status" | "tag") => ({ target }: Event) => {
+  delete state[key];
+  const { value } = target as HTMLSelectElement;
+  update(value === "" ? {} : { [key]: value });
+};
+element("scope-base").addEventListener("click", () => update({ scope: "base" }));
+element("scope-note").addEventListener("click", () => update({ scope: "note" }));
+element("depth").addEventListener("change", ({ target }) => update({ depth: Number((target as HTMLSelectElement).value) }));
+element("status").addEventListener("change", choose("status"));
+element("tag").addEventListener("change", choose("tag"));
+element("orphans").addEventListener("change", ({ target }) => update({ orphansOnly: (target as HTMLInputElement).checked }));
+element("arrange").addEventListener("click", () => arrange(true));
+element("fit").addEventListener("click", () => cy.fit(undefined, 40));
+element("toggle-filters").addEventListener("click", ({ currentTarget }) => {
+  const filters = element("filters");
+  filters.hidden = !filters.hidden;
+  (currentTarget as HTMLElement).setAttribute("aria-expanded", String(!filters.hidden));
+  cy.resize();
+});
+search.addEventListener("input", applySearch);
+search.addEventListener("keydown", ({ key }) => {
+  if (key !== "Enter" || search.value.trim() === "") return;
+  const found = applySearch();
+  if (found.length > 0) cy.animate({ fit: { eles: found, padding: 120 } }, { duration: 200 });
+});
+
+// --- Extension
+
+window.addEventListener("message", ({ data }: MessageEvent<ToView>) => {
+  if (data.type === "network") {
+    network = data.network;
+    active = data.active;
+    showFilters();
+    render();
+  } else if (data.type === "scope") {
+    update({ scope: data.scope });
+  } else if (data.path !== active) {
+    active = data.path;
+    if (state.scope === "note") render();
+    else markActive();
+  }
+});
+new MutationObserver(() => {
+  applyStyle();
+  showFilters();
+}).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+new ResizeObserver(() => cy.resize()).observe(container);
+
+applyStyle();
+vscode.postMessage({ type: "ready" });

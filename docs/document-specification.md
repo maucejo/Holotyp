@@ -2,7 +2,7 @@
 
 Schema version: **1**. Status: **accepted**.
 
-This document defines what a Tessera note is: its declaration, anchors, references and inclusions. It is intended for developers of the `pkm` Typst package and of the parser. The overall architecture is described in [architecture.md](architecture.md).
+This document defines what a Holotyp note is: its declaration, anchors, references and inclusions. It is intended for developers of the `pkm` Typst package and of the parser. The overall architecture is described in [architecture.md](architecture.md).
 
 "Must" expresses a requirement, "should" a recommendation. `PKMxxx` codes refer to the [diagnostics](#9-diagnostics).
 
@@ -85,11 +85,13 @@ Any other expression is rejected (PKM104): variable, concatenation, function cal
 | `type` | string | Yes | See [§ 3.4](#34-document-types) |
 | `status` | string | Yes | `draft`, `stable` or `archived` |
 | `created` | date | Yes | Valid date |
-| `modified` | date | No | Editorial date, never updated automatically |
+| `modified` | date | No | Editorial date, never updated automatically. A command sets it to the current day |
+| `author` | string or array of strings | No | Non-empty strings. By default, the author given in `/pkm.typ` |
 | `tags` | array of strings | No | Non-empty strings |
 | `aliases` | array of strings | No | Non-empty strings |
 | `description` | string | No | |
 | `projects` | array of strings | No | UUIDs of notes of type `project` |
+| `relations` | dictionary | No | See [§ 3.5](#35-relations) |
 | `extra` | dictionary | No | Custom properties |
 
 - A missing optional property is equivalent to an empty array or dictionary, or to the absence of a value. `none` is only allowed inside `extra`.
@@ -110,12 +112,35 @@ Any other expression is rejected (PKM104): variable, concatenation, function cal
 
 The list is extensible: any string matching `[a-z][a-z0-9-]*` is accepted. Only two types have an effect in this format: `project`, as a target of `projects`, and `composite`, for presentation ([§ 7](#7-content-and-presentation)).
 
+### 3.5. Relations
+
+`relations` declares semantic relations towards other notes. Each key is a type of relation, and its value an array of note UUIDs:
+
+```typst
+relations: (
+  supports: ("3f2b8c1e-7a4d-4e9b-9c55-1d2e3f4a5b6c",),
+  derived-from: ("b7c1d9e4-52af-4c36-8e0b-90a1b2c3d4e5",),
+),
+```
+
+The note that contains the declaration is the subject: it *supports* the first note and is *derived from* the second one. A relation is declared once, on one side; the index gives the relations received by a note.
+
+| Type | Meaning |
+|---|---|
+| `supports` | Gives arguments or results in favor of the target |
+| `contradicts` | Gives arguments or results against the target |
+| `derived-from` | Follows from the target, or was written from it |
+| `extends` | Completes or generalizes the target |
+| `example-of` | Illustrates the target |
+
+The list is extensible: any type matching `[a-z][a-z0-9-]*` is accepted. The target must be another note, not a fragment (PKM408).
+
 ## 4. Identifiers and anchors
 
 ### 4.1. Notes
 
 - The identifier is a UUID in canonical form: lowercase, with hyphens (PKM106).
-- Tessera generates version 4 UUIDs. Other versions are accepted when reading.
+- Holotyp generates version 4 UUIDs. Other versions are accepted when reading.
 - It is unique within the base and never changes, even if the note is renamed or moved.
 - If two files have the same identifier, usually after a copy, both are reported (PKM405). References to this identifier remain unresolved until the problem is fixed: neither file is chosen arbitrarily.
 
@@ -146,7 +171,7 @@ Common rules:
 
 A section without an anchor is indexed with its heading, but cannot be referenced.
 
-Native labels (`<covariance>`) can still be used in a note, but Tessera does not interpret them. If two notes included in the same document define the same label, a `@label` reference becomes ambiguous for Typst: a note-specific prefix avoids this conflict.
+Native labels (`<covariance>`) can still be used in a note, but Holotyp does not interpret them. If two notes included in the same document define the same label, a `@label` reference becomes ambiguous for Typst: a note-specific prefix avoids this conflict.
 
 ## 5. References
 
@@ -164,7 +189,7 @@ Native labels (`<covariance>`) can still be used in a note, but Tessera does not
 - A resource is identified by its path from the root of the base, starting with `/`. Native `image("/...")` calls with a literal path are also indexed as resource references.
 - Native `@key` citations work in Typst but are not indexed: nothing statically distinguishes them from a reference to a label.
 
-A reference is a documentary link. It does not express any semantic relation ([§ 11](#11-out-of-scope-for-version-1)).
+A reference is a documentary link. It does not express any semantic relation ([§ 3.5](#35-relations)).
 
 ## 6. Inclusions
 
@@ -181,12 +206,32 @@ A reference is a documentary link. It does not express any semantic relation ([�
 ## 7. Content and presentation
 
 - A note should not contain any top-level `#set` or `#show` rule (PKM501). Such rules would not apply reliably when the note is included, and presentation belongs to the host document.
+- `#show: theme`, `#show: theme.with(..)` and `#show: appendix` are allowed at the top level: the package removes their presentation from included content.
 - Rules placed inside a block are allowed, since their scope is limited.
 - A document of type `composite` may freely define its presentation, after the `note` declaration.
 
+### 7.1. Tasks
+
+A list item (`-`) whose text starts with `[ ]` or `[x]`, followed by a space, is a task, wherever it appears in the note. A task can contain others.
+
+```typst
+- [ ] Send the article #due("2027-01-15") #priority("high")
+- [x] Compare the kernels #done("2026-12-18")
+```
+
+| Function | Value | Meaning |
+|---|---|---|
+| `due` | Date `"YYYY-MM-DD"` | Date by which the task must be done |
+| `priority` | `"high"`, `"normal"` or `"low"` | `"normal"` is the default |
+| `done` | Date `"YYYY-MM-DD"` | Date on which the task was done. Ignored if it is not checked |
+
+- These functions are optional, take a string literal (PKM601) and are placed directly in the text of the task (PKM602), before any nested list.
+- The projects of a task are those of its note.
+- Tasks of an `archived` note are not listed.
+
 ## 8. Extraction rules
 
-The parser extracts the following calls, recognized by name: `note`, `anchor`, `note-link`, `note-ref`, `resource-link`, `citation`, `transclude`, `embed`, as well as the native `image` function.
+The parser extracts the following calls, recognized by name: `note`, `anchor`, `note-link`, `note-ref`, `resource-link`, `citation`, `transclude`, `embed`, `due`, `priority`, `done`, as well as the native `image` function.
 
 1. The content of comments, strings and `raw` blocks is ignored.
 2. Except for `note` and `anchor`, a call is extracted wherever it appears: text, list, equation, block or conditional branch. Extraction is syntactic; it does not indicate whether the call will be evaluated.
@@ -222,21 +267,22 @@ For its part, the package must not abort compilation when a reference is unresol
 | PKM405 | Error | Duplicate global identifier in the base |
 | PKM406 | Error | Circular inclusion |
 | PKM407 | Warning | An item of `projects` does not refer to a `project` note |
+| PKM408 | Warning | A relation does not refer to another note |
 | PKM501 | Warning | Global `#set` or `#show` rule outside a `composite` document |
 | PKM502 | Warning | API name redefined or renamed |
+| PKM601 | Error | Invalid detail of a task: date or priority |
+| PKM602 | Warning | Detail of a task outside the text of a task |
 
-Codes PKM401, 402 and 404 to 407 require the index of the base. The others can be determined from the file alone. A published code is never reassigned.
+Codes PKM401, 402 and 404 to 408 require the index of the base. The others can be determined from the file alone. A published code is never reassigned.
 
 ## 10. Schema evolution
 
 - `schema-version` is incremented for every incompatible change: property removed or renamed, new required property, type or meaning changed. Adding an optional property does not change it.
-- Tessera reads earlier versions. Files are only migrated at the user's request.
-- When faced with a newer version, Tessera reads the properties it recognizes and does not rewrite the declaration (PKM108).
+- Holotyp reads earlier versions. Files are only migrated at the user's request.
+- When faced with a newer version, Holotyp reads the properties it recognizes and does not rewrite the declaration (PKM108).
 
 ## 11. Out of scope for version 1
 
-- **Semantic relations** (`supports`, `derived-from`). They will have to be declared in the files, which are the source of truth. The property name `relations` is reserved; its syntax will be defined before step 5.
-- **Tasks.** Their syntax will be defined before step 7.
 - **`note-info`.** This display function belongs to the [package specification](package-specification.md#6-information-about-a-note): it produces no data to extract.
 - **Manifest format.** It belongs to the [package specification](package-specification.md#2-manifest).
 

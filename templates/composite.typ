@@ -8,12 +8,11 @@
   tags: (),
 )
 
-// Presentation: applies to the whole document, including transcluded content.
-#set page(numbering: "1")
-#set heading(numbering: "1.1")
-#set par(justify: true)
-
-#outline()
+// Page settings go here: `#set page(..)` below would start a new page after the title.
+#show: theme.with(
+  // abstract: [],
+  toc: true,
+)
 
 = Introduction
 
@@ -22,3 +21,5 @@
 
 // Required by #citation(..):
 // #bibliography("/bibliography/references.bib")
+
+// #show: appendix

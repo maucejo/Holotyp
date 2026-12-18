@@ -4,13 +4,37 @@ import {
   type DiagnosticCode,
   type Range,
 } from "../domain/diagnostic.ts";
-import { isDocumentType, isUuid, schemaVersion, statuses } from "../domain/identifiers.ts";
-import type { Declaration, NoteMetadata } from "../domain/parsed-file.ts";
+import { isTypeName, isUuid, schemaVersion, statuses } from "../domain/identifiers.ts";
+import type { Declaration, NoteMetadata, Relation } from "../domain/parsed-file.ts";
 import { childOf, textOf, type SyntaxNode, type SyntaxTree } from "../parser/syntax.ts";
 import { expressions, NotStatic, readPair, readValue, toPlain, type StaticValue } from "./values.ts";
 
 const required = ["schema-version", "id", "title", "type", "status", "created"];
-const optional = ["modified", "tags", "aliases", "description", "projects", "extra"];
+const optional = ["author", "modified", "tags", "aliases", "description", "projects", "relations", "extra"];
+
+/** Messages about a property or a type of relation, given its name. */
+const expected = {
+  string: (name: string) => `\`${name}\` must be a string.`,
+  integer: (name: string) => `\`${name}\` must be an integer.`,
+  date: (name: string) =>
+    `\`${name}\` must be a date: \`datetime(year: .., month: .., day: ..)\`.`,
+  dictionary: (name: string) => `\`${name}\` must be a dictionary.`,
+  relations: (name: string) =>
+    `\`${name}\` must be a dictionary: \`(supports: ("<uuid>",))\`.`,
+  strings: (name: string) => `\`${name}\` must be an array of strings.`,
+  stringItem: (name: string) =>
+    `\`${name}\` must be an array of strings. With a single item, it requires a trailing comma: \`("a",)\`.`,
+  identifiers: (name: string) => `\`${name}\` must be an array of identifiers.`,
+  identifierItem: (name: string) =>
+    `\`${name}\` must be an array of identifiers. With a single item, it requires a trailing comma.`,
+  filled: (name: string) => `\`${name}\` must be a non-empty string.`,
+  uuid: (name: string) => `\`${name}\` must be a lowercase UUID with hyphens.`,
+  typeName: (name: string) => `\`${name}\` must be made of lowercase letters, digits and hyphens.`,
+  status: (name: string) => `\`${name}\` must be \`draft\`, \`stable\` or \`archived\`.`,
+  filledItems: (name: string) => `Items of \`${name}\` must be non-empty strings.`,
+  uuidItems: (name: string) => `Items of \`${name}\` must be lowercase UUIDs with hyphens.`,
+};
+type Expectation = (name: string) => string;
 
 export interface DeclarationResult {
   declaration: Declaration;
@@ -23,8 +47,8 @@ export interface DeclarationResult {
 /** Reads and checks the arguments of a `note(...)` call. */
 export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): DeclarationResult {
   const diagnostics: Diagnostic[] = [];
-  const report = (code: DiagnosticCode, message: string, range: Range) => {
-    diagnostics.push(diagnostic(code, message, range));
+  const report = (code: DiagnosticCode, text: string, range: Range) => {
+    diagnostics.push(diagnostic(code, text, range));
   };
   const { start, end } = call;
   const args = childOf(call, "Args");
@@ -67,44 +91,77 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
   }
 
   /** Value of a property if it has the expected type. */
-  const typed = <T extends StaticValue["type"]>(name: string, type: T, label: string) => {
+  const typed = <T extends StaticValue["type"]>(name: string, type: T, expectation: Expectation) => {
     const value = values.get(name);
     if (!value) return undefined;
     if (value.type === type) return value as Extract<StaticValue, { type: T }>;
-    const hint =
-      type === "array" && value.parenthesized
-        ? " An array with a single item requires a trailing comma: `(\"a\",)`."
-        : "";
-    report("PKM105", `\`${name}\` must be ${label}.${hint}`, value);
+    const isItem = type === "array" && value.parenthesized;
+    report("PKM105", (isItem ? expected.stringItem : expectation)(name), value);
     return undefined;
   };
 
-  const string = (name: string, check?: (value: string) => boolean, expected?: string) => {
-    const value = typed(name, "string", "a string");
+  const isFilled = (value: string) => value.trim() !== "";
+  const string = (name: string, check: (value: string) => boolean = () => true, expectation: Expectation = expected.string) => {
+    const value = typed(name, "string", expected.string);
     if (!value) return undefined;
-    if (check && !check(value.value)) {
-      report("PKM106", `\`${name}\` must be ${expected}.`, value);
+    if (!check(value.value)) {
+      report("PKM106", expectation(name), value);
       return undefined;
     }
     return value.value;
   };
 
-  const strings = (name: string, check: (value: string) => boolean, expected: string) => {
-    const result: string[] = [];
-    for (const item of typed(name, "array", "an array of strings")?.items ?? []) {
+  /** Valid items of an array of strings. */
+  const valid = (
+    name: string,
+    items: StaticValue[],
+    check: (value: string) => boolean,
+    expectation: Expectation,
+  ) =>
+    items.filter((item): item is Extract<StaticValue, { type: "string" }> => {
       if (item.type !== "string") {
         report("PKM105", `Items of \`${name}\` must be strings.`, item);
-      } else if (!check(item.value)) {
-        report("PKM106", `Items of \`${name}\` must be ${expected}.`, item);
+        return false;
+      }
+      if (!check(item.value)) report("PKM106", expectation(name), item);
+      return check(item.value);
+    });
+
+  const strings = (name: string, check: (value: string) => boolean, expectation: Expectation) => {
+    const items = typed(name, "array", expected.strings)?.items ?? [];
+    return valid(name, items, check, expectation).map(({ value }) => value);
+  };
+
+  const author = () => {
+    const value = values.get("author");
+    if (value?.type === "array") return valid("author", value.items, isFilled, expected.filledItems).map((item) => item.value);
+    if (value && value.type !== "string") {
+      report("PKM105", `\`${"author"}\` must be a string or an array of strings.`, value);
+      return [];
+    }
+    const name = string("author", isFilled, expected.filled);
+    return name === undefined ? [] : [name];
+  };
+
+  const relations = () => {
+    const result: Relation[] = [];
+    for (const [type, value] of typed("relations", "dictionary", expected.relations)?.entries ?? []) {
+      if (!isTypeName(type)) {
+        report("PKM106", expected.typeName(type), value);
+      } else if (value.type !== "array") {
+        const expectation = value.parenthesized ? expected.identifierItem : expected.identifiers;
+        report("PKM105", expectation(type), value);
       } else {
-        result.push(item.value);
+        for (const { value: target, start, end } of valid(type, value.items, isUuid, expected.uuidItems)) {
+          result.push({ type, target, range: { start, end } });
+        }
       }
     }
     return result;
   };
 
   const date = (name: string) => {
-    const value = typed(name, "date", "a date: `datetime(year: .., month: .., day: ..)`");
+    const value = typed(name, "date", expected.date);
     if (value && !value.valid) {
       report("PKM106", `\`${name}\` is not a valid date.`, value);
       return undefined;
@@ -112,12 +169,12 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
     return value?.value;
   };
 
-  const version = typed("schema-version", "integer", "an integer");
+  const version = typed("schema-version", "integer", expected.integer);
   const isNewer = version !== undefined && version.value > schemaVersion;
   if (version && isNewer) {
     report(
       "PKM108",
-      `Schema version ${version.value} is newer than the supported version (${schemaVersion}).`,
+      `Schema version ${String(version.value)} is newer than the supported version (${String(schemaVersion)}).`,
       version,
     );
   } else if (version && version.value < 1) {
@@ -131,21 +188,22 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
     }
   }
 
-  const isFilled = (value: string) => value.trim() !== "";
-  const id = string("id", isUuid, "a lowercase UUID with hyphens");
-  const type = string("type", isDocumentType, "made of lowercase letters, digits and hyphens");
-  const extra = typed("extra", "dictionary", "a dictionary");
+  const id = string("id", isUuid, expected.uuid);
+  const type = string("type", isTypeName, expected.typeName);
+  const extra = typed("extra", "dictionary", expected.dictionary);
   const metadata = defined({
     schemaVersion: version?.value,
-    title: string("title", isFilled, "a non-empty string"),
+    title: string("title", isFilled, expected.filled),
     type,
-    status: string("status", (value) => statuses.includes(value), "`draft`, `stable` or `archived`"),
+    status: string("status", (value) => statuses.includes(value), expected.status),
     created: date("created"),
     modified: date("modified"),
-    tags: strings("tags", isFilled, "non-empty strings"),
-    aliases: strings("aliases", isFilled, "non-empty strings"),
+    authors: author(),
+    tags: strings("tags", isFilled, expected.filledItems),
+    aliases: strings("aliases", isFilled, expected.filledItems),
     description: string("description"),
-    projects: strings("projects", isUuid, "lowercase UUIDs with hyphens"),
+    projects: strings("projects", isUuid, expected.uuidItems),
+    relations: relations(),
     extra: extra ? (toPlain(extra) as NoteMetadata["extra"]) : {},
   });
 

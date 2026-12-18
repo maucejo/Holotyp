@@ -12,14 +12,30 @@ export interface NewNote {
 
 const order = ["schema-version", "id", "title", "type", "status", "created"];
 
+/**
+ * Edit that writes the modification date in the declaration of a note, after the creation date if
+ * it is not there yet. Returns `undefined` if the source declares no note with a creation date.
+ */
+export function setModified(parser: NoteParser, source: string, { year, month, day }: CalendarDate) {
+  const args = parser.parse(source).declaration?.args ?? [];
+  const text = `datetime(year: ${year}, month: ${month}, day: ${day})`;
+  const modified = args.find(({ name }) => name === "modified");
+  if (modified) return { ...modified.value, text };
+  const created = args.find(({ name }) => name === "created");
+  if (!created) return undefined;
+  const { start, end } = created.range;
+  const indent = /\n[^\S\n]*$/.exec(source.slice(0, start))?.[0] ?? " ";
+  return { start: end, end, text: `,${indent}modified: ${text}` };
+}
+
 /** Completes the `note(...)` declaration of a template. The rest is left unchanged. */
 export function completeDeclaration(parser: NoteParser, template: string, note: NewNote): string {
   const { declaration, diagnostics } = parser.parse(template);
   const blocking = diagnostics.find(({ code }) => ["PKM001", "PKM102", "PKM103"].includes(code));
   if (!declaration || blocking) {
-    throw new Error(
-      `Invalid template: ${blocking?.message ?? "it does not declare a note."}`,
-    );
+    throw blocking
+      ? new Error(`Invalid template: ${blocking.message}`)
+      : new Error("Invalid template: it does not declare a note.");
   }
 
   const { year, month, day } = note.created;

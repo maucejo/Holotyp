@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { FileInfo, FileStore } from "../domain/stores.ts";
 
@@ -74,6 +74,16 @@ export class NodeFileStore implements FileStore {
       if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
       throw error;
     }
+  }
+
+  async copy(from: string, to: string): Promise<void> {
+    const location = this.#locateOrThrow(to);
+    await mkdir(dirname(location), { recursive: true });
+    await copyFile(this.#locateOrThrow(from), location);
+  }
+
+  async remove(path: string): Promise<void> {
+    await rm(this.#locateOrThrow(path), { force: true });
   }
 
   /** Absolute location of a path, or `undefined` if it is outside the base. */

@@ -37,6 +37,11 @@ describe("provided templates", () => {
   tags: (),
 )
 
+#show: theme.with(
+  // abstract: [],
+  // toc: true,
+)
+
 `,
     );
   });

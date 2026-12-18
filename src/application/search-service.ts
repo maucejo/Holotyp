@@ -1,5 +1,6 @@
 import type { IndexStore, SearchFilters, SearchResult } from "../domain/stores.ts";
-import { completeNotes, type Completion } from "../search/completion.ts";
+import { completeNotes, type NoteCompletion } from "../search/completion.ts";
+import { parseQuery } from "../search/query.ts";
 import { searchTerms } from "../search/terms.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
 
@@ -19,8 +20,14 @@ export class SearchService {
     return this.#index.search({ limit: 50, ...options, terms });
   }
 
+  /** Searches what the user types, which can contain filters. */
+  query(input: string, options: { limit?: number } = {}): SearchResult[] {
+    const { text, filters } = parseQuery(input);
+    return this.search(text, { ...filters, ...options });
+  }
+
   /** Notes to suggest as the target of a reference, by title or alias. */
-  complete(text: string, { limit = 20 } = {}): Completion[] {
+  complete(text: string, { limit = 20 } = {}): NoteCompletion[] {
     const { notes, resolver } = this.#snapshots.current();
     // A reference to a duplicated identifier would not resolve.
     const targets = notes.filter(({ id }) => !resolver.isDuplicated(id));

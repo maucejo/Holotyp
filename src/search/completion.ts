@@ -1,7 +1,7 @@
 import type { IndexedNote } from "../domain/stores.ts";
 import { fold } from "../domain/text.ts";
 
-export interface Completion {
+export interface NoteCompletion {
   note: IndexedNote;
   /** Title or alias that matches. */
   label: string;
@@ -11,7 +11,7 @@ export interface Completion {
  * Notes whose title or an alias contains the text, without case or diacritics. Labels that
  * start with the text come first, then those with a word that does.
  */
-export function completeNotes(notes: IndexedNote[], text: string, limit: number): Completion[] {
+export function completeNotes(notes: IndexedNote[], text: string, limit: number): NoteCompletion[] {
   const searched = fold(text.trim());
   const collator = new Intl.Collator();
   return notes

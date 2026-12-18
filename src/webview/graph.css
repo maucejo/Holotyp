@@ -1,0 +1,39 @@
+html, body { height: 100%; }
+body {
+  display: flex; flex-direction: column; margin: 0; padding: 0;
+  color: var(--vscode-editor-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family); font-size: var(--vscode-font-size);
+}
+[hidden] { display: none !important; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--vscode-panel-border); }
+.space { flex: 1; }
+main { display: flex; flex: 1; min-height: 0; }
+#view { position: relative; flex: 1; min-width: 0; }
+#graph { position: absolute; inset: 0; }
+#empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--vscode-descriptionForeground); pointer-events: none; }
+#tooltip {
+  position: absolute; max-width: 320px; padding: 6px 10px; pointer-events: none; overflow-wrap: anywhere;
+  color: var(--vscode-editorHoverWidget-foreground); background: var(--vscode-editorHoverWidget-background);
+  border: 1px solid var(--vscode-editorHoverWidget-border); border-radius: 4px;
+}
+#tooltip div:first-child { font-weight: 600; }
+#tooltip div + div { margin-top: 2px; color: var(--vscode-descriptionForeground); }
+aside { width: 190px; padding: 4px 12px 12px; overflow-y: auto; border-left: 1px solid var(--vscode-panel-border); }
+h2 { margin: 12px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--vscode-descriptionForeground); }
+aside label { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+aside svg { display: block; flex: none; }
+aside select { width: 100%; margin-bottom: 6px; }
+input[type="checkbox"] { margin: 0; accent-color: var(--vscode-button-background); }
+footer { padding: 4px 12px; font-size: 11px; color: var(--vscode-descriptionForeground); border-top: 1px solid var(--vscode-panel-border); }
+button, select, input[type="search"] { font: inherit; padding: 3px 8px; border-radius: 3px; }
+button { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); border: 1px solid var(--vscode-button-border, transparent); cursor: pointer; }
+button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+select { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border); }
+input[type="search"] { color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.segmented { display: flex; }
+.segmented button { border-radius: 0; }
+.segmented button:first-child { border-radius: 3px 0 0 3px; }
+.segmented button:last-child { border-radius: 0 3px 3px 0; }
+.segmented button[aria-pressed="true"] { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }

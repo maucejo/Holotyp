@@ -1,22 +1,21 @@
 // Public entry point of the `pkm` package. See docs/package-specification.md.
 
 #import "src/content.typ": extract, mark
+#import "src/theme.typ": appendix, default-header, themed
+#import "src/style.typ": callout, done, due, priority, words
 #import "src/manifest.typ": is-circular, normalize, resolve
 
-#let _default-header(meta) = {
-  let text = meta.at("title", default: none)
-  if text != none { title(text) }
-}
-
-#let _problem(message) = box(
+/// Marker in place of a reference. `message` is a text, or a function that receives the words of
+/// the language.
+#let _problem(message) = context box(
   stroke: 0.5pt + red,
   inset: (x: 2pt),
   outset: (y: 2pt),
-  text(red, message),
+  text(red, if type(message) == function { message(words()) } else { message }),
 )
 
 #let _unresolved(id, anchor) = _problem(
-  "Unresolved: " + id + if anchor != none { "#" + anchor },
+  words => words.unresolved + id + if anchor != none { "#" + anchor },
 )
 
 /// Builds the API of a knowledge base. Called once, in `/pkm.typ`.
@@ -24,14 +23,78 @@
 /// - manifest (dictionary, none): content of `.pkm/manifest.json`.
 /// - load (function): `path => include path`, written in `/pkm.typ` because `/` refers to the package root inside a package.
 /// - base-url (str): prefix of relative destinations in external links.
-/// - note-header (function, none): displays a note's metadata at its declaration.
-#let setup(manifest: none, load: none, base-url: "", note-header: _default-header) = {
+/// - note-url (str, none): prefix of the links to notes without a destination, followed by the identifier.
+/// - link-color (color, none): color of links. `none` keeps that of the text.
+/// - fonts (dictionary): font families of the base, by usage: `body`, `raw` and `math`.
+///   Each one is a name or an array of names, by order of preference.
+/// - lang (str, none): language of the documents that use `theme`, such as `"fr"`.
+/// - author (str, array, none): author of the notes that do not declare one, displayed by `theme`.
+/// - toc (bool, int): whether `theme` displays an outline, or its number of levels.
+/// - types (dictionary): label and color of types of notes: `(name: (label: .., color: ..))`.
+/// - note-header (auto, function, none): displays a note's metadata. `none` displays nothing.
+#let setup(
+  manifest: none,
+  load: none,
+  base-url: "",
+  note-url: none,
+  link-color: rgb("#1a5fb4"),
+  fonts: (:),
+  lang: none,
+  author: none,
+  toc: false,
+  types: (:),
+  note-header: auto,
+) = {
   let manifest = normalize(manifest)
+
+  for usage in fonts.keys() {
+    assert(usage in ("body", "raw", "math"), message: "unknown font usage: " + usage)
+  }
+
+  // Applies the fonts of the base. Usages without a font keep that of the document.
+  let with-fonts(body) = {
+    show: it => if "body" in fonts { set text(font: fonts.body); it } else { it }
+    show: it => if "raw" in fonts { show raw: set text(font: fonts.raw); it } else { it }
+    show: it => if "math" in fonts {
+      // An equation cannot be typeset without a math font.
+      let families = if type(fonts.math) == array { fonts.math } else { (fonts.math,) }
+      show math.equation: set text(font: (..families, "New Computer Modern Math"))
+      it
+    } else { it }
+    body
+  }
+
+  // Presentation of a standalone note, applied with `#show: theme`, or `#show: theme.with(..)`
+  // to change an option. The marker gives inclusions access to the content without its
+  // presentation.
+  let theme(body, ..options) = {
+    mark("theme", body: body)
+    show: with-fonts
+    show: themed.with(
+      ..(lang: lang, default-author: author, toc: toc, types: types, note-header: note-header, fonts: fonts),
+      ..options.named(),
+    )
+    body
+  }
 
   let absolute(destination) = {
     if destination.contains(regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")) { destination } else {
       base-url + destination
     }
+  }
+
+  let colored-link(destination, body) = link(
+    destination,
+    if link-color != none { text(link-color, body) } else { body },
+  )
+
+  // Address of a target outside the current document, or `none`.
+  let address(target) = {
+    let destination = target.note.at("destination", default: none)
+    let base = if destination != none { absolute(destination) } else if note-url not in (none, "") {
+      note-url + target.id
+    }
+    if base != none { base + if target.anchor != none { "#" + target.anchor } }
   }
 
   // Location of the target in the current document. Requires context.
@@ -52,14 +115,8 @@
 
   let link-to(target, body) = context {
     let location = locate(target)
-    let destination = target.note.at("destination", default: none)
-    if location != none {
-      link(location, body)
-    } else if destination != none {
-      link(absolute(destination) + if target.anchor != none { "#" + target.anchor }, body)
-    } else {
-      body
-    }
+    let destination = if location != none { location } else { address(target) }
+    if destination != none { colored-link(destination, body) } else { body }
   }
 
   let label-of(target) = {
@@ -71,16 +128,19 @@
 
   // Attribution of embedded content: never links back to the embedded copy itself.
   let source-link(target) = {
-    let destination = target.note.at("destination", default: none)
-    if destination != none { link(absolute(destination), label-of(target)) } else {
-      label-of(target)
-    }
+    let destination = address(target)
+    if destination != none { colored-link(destination, label-of(target)) } else { label-of(target) }
   }
 
   let note(..args) = {
     let meta = args.named()
     mark("note", meta: meta)
-    if note-header != none { note-header(meta) }
+    // `theme` displays the header itself: content placed before it would be alone on a page.
+    if note-header != none {
+      context if query(<pkm-theme>).len() == 0 {
+        with-fonts(if note-header == auto { default-header(meta) } else { note-header(meta) })
+      }
+    }
   }
 
   let anchor(id, uid: none, ..body) = {
@@ -105,7 +165,7 @@
     if target != none { link-to(target, label-of(target)) } else { _unresolved(id, anchor) }
   }
 
-  let resource-link(path, ..body) = link(
+  let resource-link(path, ..body) = colored-link(
     absolute(path.trim("/", at: start)),
     body.pos().at(0, default: path.split("/").last()),
   )
@@ -120,7 +180,7 @@
     let target = resolve(manifest, id, anchor)
     if target == none or load == none { return _unresolved(id, anchor) }
     if is-circular(manifest, target.id) {
-      return _problem("Circular inclusion: " + target.note.title)
+      return _problem(words => words.circular + target.note.title)
     }
     let body = extract(load("/" + target.note.path), target.id, target.anchor)
     if body == none { return _unresolved(id, anchor) }
@@ -175,5 +235,16 @@
     transclude: transclude,
     embed: embed,
     note-info: note-info,
+    due: due,
+    priority: priority,
+    done: done,
+    theme: theme,
+    appendix: appendix,
+    info-box: callout.with("info"),
+    tip-box: callout.with("tip"),
+    warning-box: callout.with("warning"),
+    important-box: callout.with("important"),
+    proof-box: callout.with("proof"),
+    question-box: callout.with("question"),
   )
 }

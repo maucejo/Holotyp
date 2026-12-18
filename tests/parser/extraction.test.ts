@@ -24,6 +24,8 @@ describe("syntax tree", () => {
 describe("metadata", () => {
   test("all properties", () => {
     const { source } = fixtures("valid").find(({ path }) => path.includes("gaussian-processes"))!;
+    const target = "3f2b8c1e-7a4d-4e9b-9c55-1d2e3f4a5b6c";
+    const start = source.indexOf(`"${target}"`);
     expect(parser.parse(source).note).toEqual({
       id,
       schemaVersion: 1,
@@ -32,10 +34,12 @@ describe("metadata", () => {
       status: "stable",
       created: "2026-12-01",
       modified: "2026-12-18",
+      authors: [],
       tags: ["gaussian processes"],
       aliases: ["PCGP", '"proper" processes'],
       description: "Definition and properties, Karhunen–Loève expansion.",
       projects: ["b7c1d9e4-52af-4c36-8e0b-90a1b2c3d4e5"],
+      relations: [{ type: "extends", target, range: { start, end: start + target.length + 2 } }],
       extra: { read: true, score: -1.5, "free key": null, sources: [], misc: {} },
     });
   });
@@ -50,6 +54,15 @@ describe("metadata", () => {
     const result = parser.parse(note("", { tags: '( // one\n "a", /* two */ "b" )' }));
     expect(result.note?.tags).toEqual(["a", "b"]);
     expect(result.diagnostics).toEqual([]);
+  });
+
+  test("authors", () => {
+    const authors = (author: string) => parser.parse(note("", { author })).note?.authors;
+    expect(authors('"A"')).toEqual(["A"]);
+    expect(authors('("A", "B")')).toEqual(["A", "B"]);
+    expect(codes(note("", { author: "3" }))).toEqual(["PKM105"]);
+    expect(codes(note("", { author: '""' }))).toEqual(["PKM106"]);
+    expect(codes(note("", { author: '("A", 1)' }))).toEqual(["PKM105"]);
   });
 
   test("a note keeps its valid properties", () => {
@@ -73,6 +86,20 @@ describe("metadata", () => {
     ["a dynamic custom property", "extra", "(a: 1 + 1)", "PKM104"],
   ])("%s", (_, name, value, code) => {
     expect(codes(note("", { [name]: value }))).toEqual([code]);
+  });
+
+  test("relations keep their valid targets, in order", () => {
+    const other = id.replace("8", "9");
+    const value = `(supports: ("${id}", "x", 1, "${other}"), derived-from: ("${id}",), "Bad key": (), a: "${id}", b: ("${id}"))`;
+    const { note: metadata, diagnostics } = parser.parse(note("", { relations: value }));
+    expect(metadata?.relations.map(({ type, target }) => [type, target])).toEqual([
+      ["supports", id],
+      ["supports", other],
+      ["derived-from", id],
+    ]);
+    expect(diagnostics.map(({ code }) => code).sort()).toEqual(["PKM105", "PKM105", "PKM105", "PKM106", "PKM106"]);
+    expect(codes(note("", { relations: `("${id}",)` }))).toEqual(["PKM105"]);
+    expect(codes(note("", { relations: "(:)" }))).toEqual([]);
   });
 
   test("a single item without comma is explained", () => {
@@ -130,7 +157,7 @@ $ x #note-ref("${id}") $
 #image("/resources/a.png") #image("relative.png") #resource-link("/resources/b.pdf")`);
     const { references, diagnostics } = parser.parse(source);
     expect(diagnostics).toEqual([]);
-    expect(references.map(({ range, ...reference }) => reference)).toEqual([
+    expect(references.map(({ range, targetRange, ...reference }) => reference)).toEqual([
       { kind: "link", id, anchor: "a" },
       { kind: "citation", key: "key" },
       { kind: "ref", id },
@@ -140,6 +167,7 @@ $ x #note-ref("${id}") $
       { kind: "resource", path: "/resources/b.pdf" },
     ]);
     expect(slices(source, references)[2]).toBe(`note-ref("${id}")`);
+    expect(slices(source, references.map(({ targetRange }) => ({ range: targetRange })))[2]).toBe(`"${id}"`);
   });
 
   test("comments, strings and raw blocks are ignored", () => {
@@ -170,6 +198,9 @@ $ x #note-ref("${id}") $
 });
 
 test("global styles", () => {
+  expect(codes(note("#show: theme"))).toEqual([]);
+  expect(codes(note("#show: theme.with(toc: true)\n#show: appendix"))).toEqual([]);
+  expect(codes(note("#show heading: theme\n#show: other.with()"))).toEqual(["PKM501", "PKM501"]);
   expect(codes(note("#show: x => x\n#[#set text(red)]\n#set text(red)"))).toEqual(["PKM501", "PKM501"]);
   expect(codes(note("#set text(red)", { type: '"composite"' }))).toEqual([]);
 });

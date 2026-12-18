@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { bibtexKeys } from "../../src/bibliography/bibtex.ts";
+import { bibtexEntries } from "../../src/bibliography/bibtex.ts";
 import { components } from "../../src/graph/components.ts";
 import { validateBase } from "../../src/validation/validate-base.ts";
 import { TestBase } from "../support/base.ts";
@@ -62,6 +62,14 @@ test("projects", async () => {
   expect(codes).toEqual({ "b.typ": ["PKM407", "PKM407"] });
 });
 
+test("relations", async () => {
+  const { codes } = await validate({
+    "a.typ": simple(1, `#anchor("f", uid: "${uuid(7)}")[x]`),
+    "b.typ": simple(2, "", { relations: `(supports: ("${uuid(1)}", "${uuid(8)}"), extends: ("${uuid(2)}", "${uuid(7)}"))` }),
+  });
+  expect(codes).toEqual({ "b.typ": ["PKM401", "PKM408", "PKM408"] });
+});
+
 test("indirect cycles, without reporting notes that only lead to them", async () => {
   const include = (n: number) => `#transclude("${uuid(n)}")`;
   const { codes } = await validate({
@@ -108,7 +116,7 @@ test("BibTeX keys", () => {
 @misc{last+1,}
 @misc{only}
 @misc{é-key, }`;
-  expect(bibtexKeys(source)).toEqual([
+  expect(bibtexEntries(source).map(({ key }) => key)).toEqual([
     "doe:2020", "parens_2021", "unclosed", "last+1", "only", "é-key",
   ]);
 });

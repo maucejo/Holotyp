@@ -1,5 +1,5 @@
 import type { Diagnostic, Range } from "./diagnostic.ts";
-import type { Fragment, NoteMetadata, ParsedFile, Reference, Section } from "./parsed-file.ts";
+import type { Fragment, NoteMetadata, ParsedFile, Reference, Section, Task } from "./parsed-file.ts";
 
 export interface FileInfo {
   path: string;
@@ -19,6 +19,9 @@ export interface FileStore {
   write(path: string, content: string): Promise<void>;
   /** Creates a file and its folder. Returns `false`, without writing, if it already exists. */
   create(path: string, content: string): Promise<boolean>;
+  /** Copies a file of any kind, creating the folder of the copy. */
+  copy(from: string, to: string): Promise<void>;
+  remove(path: string): Promise<void>;
 }
 
 export interface FileState extends FileInfo {
@@ -35,6 +38,7 @@ export interface IndexedNote extends NoteMetadata {
   sections: Section[];
   fragments: Fragment[];
   references: Reference[];
+  tasks: Task[];
 }
 
 export type IndexChange =
@@ -43,10 +47,18 @@ export type IndexChange =
   | { type: "touch"; file: FileState }
   | { type: "delete"; path: string };
 
-export interface CitationKey {
+/** Entry of a bibliography file. */
+export interface BibliographyEntry {
   key: string;
-  /** Bibliography file. */
+  /** Such as `article`. */
+  type: string;
+  title?: string;
+  /** Family names. */
+  authors: string[];
+  year?: string;
+  /** Bibliography file, and place of the entry in it. */
   path: string;
+  range: Range;
 }
 
 export interface SearchFilters {
@@ -87,8 +99,9 @@ export interface IndexStore {
   notes(): IndexedNote[];
   /** Diagnostics determined from each file alone, by path. */
   diagnostics(): Map<string, Diagnostic[]>;
-  citations(): CitationKey[];
-  setCitations(citations: CitationKey[]): void;
+  /** Sorted by key. */
+  citations(): BibliographyEntry[];
+  setCitations(citations: BibliographyEntry[]): void;
   /** Best results first. */
   search(query: SearchQuery): SearchResult[];
   /** Changes whenever the index is modified, including by another process. */

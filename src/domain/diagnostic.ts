@@ -28,8 +28,11 @@ export const severities = {
   PKM405: "error",
   PKM406: "error",
   PKM407: "warning",
+  PKM408: "warning",
   PKM501: "warning",
   PKM502: "warning",
+  PKM601: "error",
+  PKM602: "warning",
 } as const satisfies Record<string, Severity>;
 
 export type DiagnosticCode = keyof typeof severities;

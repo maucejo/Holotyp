@@ -13,7 +13,7 @@ export const fixtureRoot = join(import.meta.dirname, "../fixtures/documents");
 
 /** A knowledge base in a temporary folder, deleted at the end of the test. */
 export class TestBase {
-  readonly root = mkdtempSync(join(tmpdir(), "tessera-"));
+  readonly root = mkdtempSync(join(tmpdir(), "holotyp-"));
   readonly files = new NodeFileStore(this.root);
   index = new SqliteIndexStore(this.indexPath);
   indexer = new Indexer(this.files, this.index, parser);

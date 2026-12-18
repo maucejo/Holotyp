@@ -17,30 +17,38 @@ const severities: Record<Severity, vscode.DiagnosticSeverity> = {
 /** Keeps the index and the diagnostics of an open knowledge base up to date. */
 export class BaseController implements vscode.Disposable {
   readonly workspace: Workspace;
-  readonly #folder: vscode.Uri;
+  readonly folder: vscode.Uri;
   readonly #log: vscode.LogOutputChannel;
   readonly #diagnostics: vscode.DiagnosticCollection;
   readonly #watcher: vscode.FileSystemWatcher;
+  readonly #onUpdated: () => void;
   readonly #changed = new Set<string>();
   #timer: NodeJS.Timeout | undefined;
   #work: Promise<void> = Promise.resolve();
   #closed = false;
 
-  private constructor(folder: vscode.Uri, workspace: Workspace, log: vscode.LogOutputChannel) {
-    this.#folder = folder;
+  private constructor(
+    folder: vscode.Uri,
+    workspace: Workspace,
+    log: vscode.LogOutputChannel,
+    onUpdated: () => void,
+  ) {
+    this.#onUpdated = onUpdated;
+    this.folder = folder;
     this.workspace = workspace;
     this.#log = log;
-    this.#diagnostics = vscode.languages.createDiagnosticCollection("tessera");
+    this.#diagnostics = vscode.languages.createDiagnosticCollection("holotyp");
     this.#watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(folder, "**"),
     );
     this.#watcher.onDidChange((uri) => {
-      const path = this.#pathOf(uri);
+      const path = this.pathOf(uri);
+      if (path === undefined) return;
       if (isNotePath(path) || isBibliographyPath(path)) this.#schedule(path);
     });
     // Folders and resources also matter here: they can contain notes or be referenced.
-    this.#watcher.onDidCreate((uri) => this.#schedule(this.#pathOf(uri)));
-    this.#watcher.onDidDelete((uri) => this.#schedule(this.#pathOf(uri)));
+    this.#watcher.onDidCreate((uri) => this.#schedule(this.pathOf(uri)));
+    this.#watcher.onDidDelete((uri) => this.#schedule(this.pathOf(uri)));
   }
 
   /** Opens a base. Its index is updated in the background. */
@@ -48,8 +56,9 @@ export class BaseController implements vscode.Disposable {
     folder: vscode.Uri,
     engine: WorkspaceService,
     log: vscode.LogOutputChannel,
+    onUpdated: () => void,
   ): Promise<BaseController> {
-    const controller = new BaseController(folder, await engine.open(folder.fsPath), log);
+    const controller = new BaseController(folder, await engine.open(folder.fsPath), log, onUpdated);
     void controller.#enqueue("update", () => controller.workspace.index.updateAll());
     return controller;
   }
@@ -62,6 +71,12 @@ export class BaseController implements vscode.Disposable {
   async settled(): Promise<void> {
     if (this.#timer) this.#flush();
     await this.#work;
+  }
+
+  /** Processes files that have just been saved, without waiting for the file system events. */
+  refresh(paths: string[]): Promise<void> {
+    for (const path of paths) this.#schedule(path);
+    return this.settled();
   }
 
   async close(): Promise<void> {
@@ -78,12 +93,15 @@ export class BaseController implements vscode.Disposable {
     void this.close();
   }
 
-  #pathOf(uri: vscode.Uri): string {
-    return uri.path.slice(this.#folder.path.replace(/\/$/, "").length + 1);
+  /** Path of a file in the base, or `undefined` if it is elsewhere. */
+  pathOf(uri: vscode.Uri): string | undefined {
+    const root = this.folder.path.endsWith("/") ? this.folder.path : `${this.folder.path}/`;
+    const inside = uri.scheme === this.folder.scheme && uri.path.startsWith(root);
+    return inside ? uri.path.slice(root.length) : undefined;
   }
 
-  #schedule(path: string): void {
-    if (path === "" || path.split("/").some((segment) => segment.startsWith("."))) return;
+  #schedule(path: string | undefined): void {
+    if (!path || path.split("/").some((segment) => segment.startsWith("."))) return;
     this.#changed.add(path);
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => this.#flush(), delay);
@@ -105,14 +123,15 @@ export class BaseController implements vscode.Disposable {
       if (this.#closed) return;
       try {
         await vscode.window.withProgress(
-          { location: vscode.ProgressLocation.Window, title: "Tessera: indexing" },
+          { location: vscode.ProgressLocation.Window, title: "Holotyp: indexing" },
           async () => {
             const start = performance.now();
             const { updated, deleted, failures } = await operation();
             for (const { path, message } of failures) this.#log.error(`${path}: ${message}`);
+            this.#onUpdated();
             await this.#publishDiagnostics();
             this.#log.info(
-              `${name} of ${this.#folder.fsPath}: ${updated.length} updated, ` +
+              `${name} of ${this.folder.fsPath}: ${updated.length} updated, ` +
                 `${deleted.length} deleted, ${failures.length} failed ` +
                 `(${Math.round(performance.now() - start)} ms)`,
             );
@@ -128,7 +147,7 @@ export class BaseController implements vscode.Disposable {
   async #publishDiagnostics(): Promise<void> {
     const entries: [vscode.Uri, vscode.Diagnostic[]][] = [];
     for (const [path, diagnostics] of await this.workspace.validation.base()) {
-      const uri = vscode.Uri.joinPath(this.#folder, path);
+      const uri = vscode.Uri.joinPath(this.folder, path);
       try {
         // The index describes saved files, so unsaved changes must not be used here.
         const source = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
@@ -153,7 +172,7 @@ function toVscode(source: string, diagnostics: Diagnostic[]): vscode.Diagnostic[
       severities[severity],
     );
     result.code = code;
-    result.source = "Tessera";
+    result.source = "Holotyp";
     return result;
   });
 }

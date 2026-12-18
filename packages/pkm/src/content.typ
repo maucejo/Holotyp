@@ -29,18 +29,25 @@
   mark("anchor", ..value, note: note) + rest
 }
 
+#let _is-presentation(value) = value != none and value.pkm in ("theme", "appendix")
+
 /// Top-level elements of a note, without its global styles.
 ///
 /// A top-level `set` or `show` rule wraps everything up to the end of the file, so
-/// it appears as a styled last child. Locally styled content does not come last,
-/// as it is followed at least by the final line break.
+/// it appears as a styled last child. `theme` and `appendix` give access to the content they
+/// style. Locally styled content does not come last, as it is followed at least by the final line break.
 #let _top-level(body) = {
   if body.func() == styled { return _top-level(body.child) }
+  let value = mark-of(body)
+  if _is-presentation(value) { return _top-level(value.body) }
   if body.func() != sequence { return (body,) }
   let children = body.children
-  if children.len() > 0 and children.last().func() == styled {
-    let tail = children.pop()
-    children += _top-level(tail.child)
+  if children.len() > 0 {
+    let tail = children.last()
+    let value = mark-of(tail)
+    if tail.func() == styled or _is-presentation(value) {
+      children = children.slice(0, -1) + _top-level(tail)
+    }
   }
   children
 }

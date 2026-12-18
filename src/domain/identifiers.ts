@@ -11,6 +11,7 @@ export function isAnchor(value: string): boolean {
   return /^[a-z0-9][a-z0-9-]*$/.test(value);
 }
 
-export function isDocumentType(value: string): boolean {
+/** Form of the types of notes and of relations. */
+export function isTypeName(value: string): boolean {
   return /^[a-z][a-z0-9-]*$/.test(value);
 }

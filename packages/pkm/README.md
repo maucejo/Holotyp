@@ -1,12 +1,12 @@
 # `pkm`
 
-Typst package that provides the document layer of Tessera: note declaration, anchors, links, citations and inclusions. It works without VSCode.
+Typst package that provides the document layer of Holotyp: note declaration, anchors, links, citations and inclusions. It works without VSCode.
 
 See the [package specification](../../docs/package-specification.md) for its configuration and behavior, and the [document format specification](../../docs/document-specification.md) for the syntax of notes.
 
 ## Installation
 
-The *Tessera: Initialize Knowledge Base* command copies the package into a knowledge base. To do it by hand, copy `lib.typ`, `typst.toml` and `src/` into `packages/pkm/`, and [`base/pkm.typ`](../../base/pkm.typ) to the root of the base.
+The *Holotyp: Initialize Knowledge Base* command copies the package into a knowledge base. To do it by hand, copy `lib.typ`, `typst.toml` and `src/` into `packages/pkm/`, and [`base/pkm.typ`](../../base/pkm.typ) to the root of the base.
 
 ## Tests
 

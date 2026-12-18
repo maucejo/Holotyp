@@ -3,6 +3,16 @@ import type { Diagnostic, Range } from "./diagnostic.ts";
 /** Plain form of a static Typst value. Dates are written `YYYY-MM-DD`. */
 export type Value = string | number | boolean | null | Value[] | { [key: string]: Value };
 
+/** A semantic relation declared by a note towards another one. */
+export interface Relation {
+  /** Such as `supports`: the note that declares the relation is its subject. */
+  type: string;
+  /** UUID of the other note. */
+  target: string;
+  /** String literal of the target. */
+  range: Range;
+}
+
 export interface NoteMetadata {
   id: string;
   schemaVersion?: number;
@@ -13,10 +23,14 @@ export interface NoteMetadata {
   created?: string;
   /** `YYYY-MM-DD` */
   modified?: string;
+  /** Empty if the note uses the author of the base. */
+  authors: string[];
   tags: string[];
   aliases: string[];
   description?: string;
   projects: string[];
+  /** In the order of the declaration. */
+  relations: Relation[];
   extra: Record<string, Value>;
 }
 
@@ -42,12 +56,35 @@ export interface Fragment {
   range: Range;
 }
 
+export type Priority = "high" | "low";
+
+/** A list item that starts with `[ ]` or `[x]`. */
+export interface Task {
+  /** Without its details. U+FFFC stands for the text of a `note-ref` or a `citation`. */
+  text: string;
+  done: boolean;
+  /** `YYYY-MM-DD` */
+  due?: string;
+  /** Absent for a normal priority. */
+  priority?: Priority;
+  /** `YYYY-MM-DD` */
+  completed?: string;
+  /** From `[` to the end of its text, without the items it contains. */
+  range: Range;
+}
+
 export type NoteReferenceKind = "link" | "ref" | "transclude" | "embed";
 
-export type Reference =
-  | { kind: NoteReferenceKind; id: string; anchor?: string; range: Range }
-  | { kind: "resource"; path: string; range: Range }
-  | { kind: "citation"; key: string; range: Range };
+export type Reference = {
+  /** The whole call. */
+  range: Range;
+  /** The string literal of the identifier, path or key. */
+  targetRange: Range;
+} & (
+  | { kind: NoteReferenceKind; id: string; anchor?: string }
+  | { kind: "resource"; path: string }
+  | { kind: "citation"; key: string }
+);
 
 /** Everything the index needs to know about a file. */
 export interface ParsedFile {
@@ -58,6 +95,7 @@ export interface ParsedFile {
   sections: Section[];
   fragments: Fragment[];
   references: Reference[];
+  tasks: Task[];
   /** Searchable text. */
   text: string;
   diagnostics: Diagnostic[];

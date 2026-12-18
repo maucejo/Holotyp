@@ -12,6 +12,7 @@ import type {
   ParsedFile,
   Reference,
   Section,
+  Task,
 } from "../domain/parsed-file.ts";
 import {
   childOf,
@@ -22,6 +23,8 @@ import {
   type SyntaxTree,
 } from "../parser/syntax.ts";
 import { readDeclaration } from "./metadata.ts";
+import { levelOf, presentationOf } from "./presentation.ts";
+import { detailNames, findTasks } from "./tasks.ts";
 import { plainText, searchableText } from "./text.ts";
 import { expressions, NotStatic, readPair, readValue } from "./values.ts";
 
@@ -33,8 +36,10 @@ const noteReferences: Record<string, NoteReferenceKind> = {
 };
 
 const apiNames = new Set([
-  "note", "anchor", "resource-link", "citation", "image", ...Object.keys(noteReferences),
+  "note", "anchor", "resource-link", "citation", "image", ...detailNames, ...Object.keys(noteReferences),
 ]);
+
+const isDetail = (name: string) => (detailNames as readonly string[]).includes(name);
 
 /** Recognizes the PKM constructs of a Typst file, by name and without evaluating it. */
 export class NoteExtractor implements NoteParser {
@@ -66,6 +71,7 @@ class Extraction {
   readonly #sections: Section[] = [];
   readonly #fragments: Fragment[] = [];
   readonly #references: Reference[] = [];
+  readonly #tasks: Task[] = [];
   /** Anchors of sections, by heading. */
   readonly #headingAnchors = new Map<SyntaxNode, string>();
   readonly #anchors = new Set<string>();
@@ -75,8 +81,8 @@ class Extraction {
   }
 
   run(): ParsedFile {
-    for (const { message, range } of this.#tree.errors) {
-      this.#report("PKM001", `Invalid Typst syntax: ${message}.`, range);
+    for (const { message: error, range } of this.#tree.errors) {
+      this.#report("PKM001", `Invalid Typst syntax: ${error}.`, range);
     }
 
     const calls = this.#findCalls();
@@ -104,9 +110,10 @@ class Extraction {
 
     for (const call of calls) {
       if (call.name === "anchor") this.#readAnchor(call);
-      else if (call.name !== "note") this.#readReference(call);
+      else if (call.name !== "note" && !isDetail(call.name)) this.#readReference(call);
     }
     this.#readSections();
+    this.#readTasks(calls.filter(({ name }) => isDetail(name)));
     if (type !== undefined && type !== "composite") this.#checkStyles();
     this.#checkNames(this.#tree.root);
     return this.#result(declaration, searchableText(this.#tree, [main.node]));
@@ -118,13 +125,14 @@ class Extraction {
       sections: this.#sections,
       fragments: this.#fragments,
       references: this.#references,
+      tasks: this.#tasks,
       text,
       diagnostics: this.#diagnostics.sort((a, b) => a.range.start - b.range.start),
     };
   }
 
-  #report(code: DiagnosticCode, message: string, range: Range): void {
-    this.#diagnostics.push(diagnostic(code, message, range));
+  #report(code: DiagnosticCode, text: string, range: Range): void {
+    this.#diagnostics.push(diagnostic(code, text, range));
   }
 
   /** Calls to the functions of the API, in document order. */
@@ -226,7 +234,7 @@ class Extraction {
     const uid = this.#literal(node, call);
     if (uid === undefined) return undefined;
     if (isUuid(uid)) return { value: uid, range: { start: node.start, end: node.end } };
-    this.#report("PKM106", "`uid` must be a lowercase UUID with hyphens.", node);
+    this.#report("PKM106", `\`${"uid"}\` must be a lowercase UUID with hyphens.`, node);
     return undefined;
   }
 
@@ -242,27 +250,27 @@ class Extraction {
     const { positional, named } = this.#arguments(call.node);
     const target = this.#literal(positional[0], call);
     if (target === undefined) return;
-    const range = { start: call.node.start, end: call.node.end };
+    const { start, end } = positional[0]!;
+    const ranges = {
+      range: { start: call.node.start, end: call.node.end },
+      targetRange: { start, end },
+    };
     const kind = noteReferences[call.name];
     if (kind) {
       const anchorNode = named.get("anchor");
       const hasAnchor = anchorNode !== undefined && anchorNode.kind !== "None";
       const anchor = hasAnchor ? this.#literal(anchorNode, call) : undefined;
       if (hasAnchor && anchor === undefined) return;
-      this.#references.push({ kind, id: target, ...(anchor !== undefined && { anchor }), range });
+      this.#references.push({ kind, id: target, ...(anchor !== undefined && { anchor }), ...ranges });
     } else if (call.name === "citation") {
-      this.#references.push({ kind: "citation", key: target, range });
+      this.#references.push({ kind: "citation", key: target, ...ranges });
     } else if (call.name === "resource-link" || target.startsWith("/")) {
-      this.#references.push({ kind: "resource", path: target, range });
+      this.#references.push({ kind: "resource", path: target, ...ranges });
     }
   }
 
   #readSections(): void {
     const siblings = this.#tree.root.children;
-    const level = (heading: SyntaxNode) => {
-      const marker = childOf(heading, "HeadingMarker");
-      return marker ? marker.end - marker.start : 1;
-    };
     const isSeparator = (index: number) => {
       const node = siblings[index]!;
       if (isTrivia(node) || node.kind === "Hash" || node.kind === "Semicolon") return true;
@@ -276,11 +284,11 @@ class Extraction {
     };
     siblings.forEach((heading, index) => {
       if (heading.kind !== "Heading") return;
-      const depth = level(heading);
+      const depth = levelOf(heading);
       let end = index + 1;
       while (end < siblings.length) {
         const node = siblings[end]!;
-        if (node.kind === "Heading" && level(node) <= depth) break;
+        if (node.kind === "Heading" && levelOf(node) <= depth) break;
         end++;
       }
       while (end > index + 1 && isSeparator(end - 1)) end--;
@@ -295,9 +303,30 @@ class Extraction {
     });
   }
 
+  /** @param details Calls to `due`, `priority` and `done`, wherever they are. */
+  #readTasks(details: Call[]): void {
+    const used = new Set<SyntaxNode>();
+    for (const { task, details } of findTasks(this.#tree)) {
+      this.#tasks.push(task);
+      for (const { name, call, value } of details) {
+        used.add(call);
+        if (value !== undefined) continue;
+        const text =
+          name === "priority"
+            ? "`priority` must be `high`, `normal` or `low`."
+            : `\`${name}\` must be a date such as \`2027-01-15\`.`;
+        this.#report("PKM601", text, call);
+      }
+    }
+    for (const { name, node } of details) {
+      if (used.has(node)) continue;
+      this.#report("PKM602", `\`${name}\` must be in the text of a task: \`- [ ]\` or \`- [x]\`.`, node);
+    }
+  }
+
   #checkStyles(): void {
     for (const node of this.#tree.root.children) {
-      if (node.kind === "SetRule" || node.kind === "ShowRule") {
+      if (node.kind === "SetRule" || (node.kind === "ShowRule" && !presentationOf(this.#tree, node))) {
         this.#report(
           "PKM501",
           "Global `set` and `show` rules are not applied when the note is included.",

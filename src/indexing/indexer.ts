@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
-import { bibtexKeys } from "../bibliography/bibtex.ts";
+import { bibtexEntries } from "../bibliography/bibtex.ts";
 import type { NoteParser } from "../domain/parsed-file.ts";
 import { isBibliographyPath, isInside, isNotePath } from "../domain/paths.ts";
 import type {
-  CitationKey,
+  BibliographyEntry,
   FileInfo,
   FileState,
   FileStore,
@@ -144,11 +144,12 @@ export class Indexer {
     }
 
     if (bibliography) {
-      const citations: CitationKey[] = [];
+      const citations: BibliographyEntry[] = [];
       for (const { path } of bibliography) {
         try {
-          const keys = bibtexKeys(await this.#files.read(path));
-          citations.push(...keys.map((key) => ({ key, path })));
+          for (const { start, end, ...entry } of bibtexEntries(await this.#files.read(path))) {
+            citations.push({ ...entry, path, range: { start, end } });
+          }
         } catch (error) {
           fail(path, error);
           citations.push(...this.#index.citations().filter((citation) => citation.path === path));

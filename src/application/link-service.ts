@@ -1,12 +1,48 @@
-import type { Reference } from "../domain/parsed-file.ts";
-import type { Edge } from "../graph/reference-graph.ts";
+import type { Range } from "../domain/diagnostic.ts";
+import type { NoteParser, Reference } from "../domain/parsed-file.ts";
+import type { FileStore, IndexStore } from "../domain/stores.ts";
+import type { ReferenceEdge } from "../graph/note-graph.ts";
 import type { Resolution } from "../resolution/resolver.ts";
+import { describeEntry } from "./bibliography-service.ts";
+import { excerptAround } from "./excerpt.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
 
+/** Place in the base that a reference leads to. */
+export interface Destination {
+  kind: "note" | "resource" | "citation";
+  /** Literal of the identifier, path or key, in the source. */
+  origin: Range;
+  path: string;
+  /** Section, fragment or entry in the target file. Absent for a whole file. */
+  range?: Range;
+  title: string;
+}
+
+/** A reference to a note, as displayed to the user. */
+export interface IncomingReference {
+  /** Note that contains the reference. */
+  path: string;
+  title: string;
+  range: Range;
+  /** Text around the reference. */
+  excerpt: string;
+}
+
 export class LinkService {
+  readonly #parser: NoteParser;
+  readonly #files: Pick<FileStore, "read">;
+  readonly #index: Pick<IndexStore, "citations">;
   readonly #snapshots: SnapshotProvider;
 
-  constructor(snapshots: SnapshotProvider) {
+  constructor(
+    parser: NoteParser,
+    files: Pick<FileStore, "read">,
+    index: Pick<IndexStore, "citations">,
+    snapshots: SnapshotProvider,
+  ) {
+    this.#parser = parser;
+    this.#files = files;
+    this.#index = index;
     this.#snapshots = snapshots;
   }
 
@@ -27,10 +63,105 @@ export class LinkService {
     );
   }
 
+  /**
+   * Destinations of the references of a source, saved or not, that lead to a file. They include
+   * the relations of its declaration.
+   */
+  destinations(source: string): Destination[] {
+    const { note, references } = this.#parser.parse(source);
+    const relations = (note?.relations ?? []).flatMap(({ target: id, range }): Destination[] => {
+      const target = this.resolve(id);
+      if (!target.found || target.fragment) return [];
+      const { path, title = path } = target.note;
+      return [{ kind: "note", origin: range, path, title }];
+    });
+    const others = references.flatMap((reference): Destination[] => {
+      const origin = reference.targetRange;
+      if (reference.kind === "citation") {
+        const entry = this.#index.citations().find(({ key }) => key === reference.key);
+        if (!entry) return [];
+        const { path, range } = entry;
+        return [{ kind: "citation", origin, path, range, title: describeEntry(entry) || entry.key }];
+      }
+      if (reference.kind === "resource") {
+        const { path } = reference;
+        return path.startsWith("/") ? [{ kind: "resource", origin, path: path.slice(1), title: path }] : [];
+      }
+      const target = this.resolve(reference.id, reference.anchor);
+      if (!target.found) return [];
+      const { note, section, fragment } = target;
+      const part = section ?? fragment;
+      const name = note.title ?? note.path;
+      const label = section?.title ?? fragment?.anchor;
+      return [
+        {
+          kind: "note",
+          origin,
+          path: note.path,
+          ...(part && { range: part.range }),
+          title: label ? `${name}, ${label}` : name,
+        },
+      ];
+    });
+    return [...relations, ...others];
+  }
+
   /** Links to a note, its sections and its fragments, from other notes. */
-  backlinks(path: string): Edge[] {
+  backlinks(path: string): ReferenceEdge[] {
     const snapshot = this.#snapshots.current();
     const note = snapshot.note(path);
     return note ? snapshot.links.incoming(note).filter(({ from }) => from !== note) : [];
+  }
+
+  /** Inclusions of a note, its sections and its fragments, in other notes. */
+  inclusions(path: string): ReferenceEdge[] {
+    const snapshot = this.#snapshots.current();
+    const note = snapshot.note(path);
+    return note ? snapshot.inclusions.incoming(note).filter(({ from }) => from !== note) : [];
+  }
+
+  /**
+   * Backlinks and inclusions, with the text around them, and relations declared by other notes,
+   * with their type.
+   */
+  async incoming(path: string): Promise<{
+    relations: IncomingReference[];
+    backlinks: IncomingReference[];
+    inclusions: IncomingReference[];
+  }> {
+    const sources = new Map<string, Promise<string | undefined>>();
+    const read = (file: string) => {
+      let source = sources.get(file);
+      if (!source) {
+        // The file may have been deleted since the last update.
+        source = this.#files.read(file).catch(() => undefined);
+        sources.set(file, source);
+      }
+      return source;
+    };
+    const describe = async ({ from, to, reference }: ReferenceEdge): Promise<IncomingReference> => {
+      const source = await read(from.path);
+      const anchor = "anchor" in reference ? reference.anchor : undefined;
+      const section = to.sections.find((item) => item.anchor !== undefined && item.anchor === anchor);
+      const target = section?.title ?? anchor ?? to.title ?? to.path;
+      return {
+        path: from.path,
+        title: from.title ?? from.path,
+        range: reference.range,
+        excerpt: source === undefined ? "" : excerptAround(source, reference.range, target),
+      };
+    };
+    const [backlinks, inclusions] = await Promise.all(
+      [this.backlinks(path), this.inclusions(path)].map((edges) => Promise.all(edges.map(describe))),
+    );
+    const snapshot = this.#snapshots.current();
+    const note = snapshot.note(path);
+    const relations = (note ? snapshot.relations.incoming(note) : []).map(({ from, relation }) => ({
+      path: from.path,
+      title: from.title ?? from.path,
+      range: relation.range,
+      excerpt: relation.type,
+    }));
+    return { relations, backlinks: backlinks!, inclusions: inclusions! };
   }
 }

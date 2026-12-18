@@ -1,9 +1,11 @@
-import type { Clock, IdGenerator } from "../domain/environment.ts";
+import type { Range } from "../domain/diagnostic.ts";
+import { toIsoDate, type Clock, type IdGenerator } from "../domain/environment.ts";
 import type { NoteParser } from "../domain/parsed-file.ts";
 import { isNotePath } from "../domain/paths.ts";
 import type { FileStore, IndexedNote } from "../domain/stores.ts";
 import { slug } from "../domain/text.ts";
-import { completeDeclaration } from "../extraction/complete-declaration.ts";
+import { completeDeclaration, setModified } from "../extraction/complete-declaration.ts";
+import { quote } from "../extraction/values.ts";
 import type { Indexer } from "../indexing/indexer.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
 
@@ -15,7 +17,20 @@ export interface CreateNoteOptions {
   type?: string;
   /** Default: the usual folder of the type. */
   folder?: string;
+  /** Content added after that of the template. */
+  body?: string;
 }
+
+/** A kind of note that can be created. */
+export interface NoteKind {
+  name: string;
+  template: string;
+  /** Absent if the template decides. */
+  type?: string;
+}
+
+const standardTypes = ["concept", "literature", "capture", "daily", "project", "composite"];
+const defaultTemplate = "templates/note.typ";
 
 /** See § 3.4 of the document format specification. */
 const usualFolders = new Map([
@@ -24,6 +39,10 @@ const usualFolders = new Map([
   ["project", "projects"],
   ["composite", "publications"],
 ]);
+
+function folderOf(type: string): string {
+  return usualFolders.get(type) ?? "notes";
+}
 
 export class NoteService {
   readonly #files: FileStore;
@@ -57,19 +76,20 @@ export class NoteService {
       throw new Error(`The template does not exist: ${options.template}`);
     }
     const id = this.#ids.uuid();
-    const source = completeDeclaration(this.#parser, await this.#files.read(options.template), {
+    const completed = completeDeclaration(this.#parser, await this.#files.read(options.template), {
       id,
       title,
       created: this.#clock.today(),
       ...(options.type !== undefined && { type: options.type }),
     });
+    const source = options.body === undefined ? completed : `${completed.trimEnd()}\n\n${options.body}\n`;
     const { note, diagnostics } = this.#parser.parse(source);
     if (!note?.type) {
       const error = diagnostics.find(({ severity }) => severity === "error");
       throw new Error(`The note would be invalid: ${error?.message ?? "unknown error."}`);
     }
 
-    const folder = (options.folder ?? usualFolders.get(note.type) ?? "notes").replace(/^\/+|\/+$/g, "");
+    const folder = (options.folder ?? folderOf(note.type)).replace(/^\/+|\/+$/g, "");
     const prefix = folder === "" ? "" : `${folder}/`;
     if (!isNotePath(`${prefix}note.typ`)) {
       throw new Error(`Notes cannot be created in this folder: ${folder}`);
@@ -79,12 +99,80 @@ export class NoteService {
     return { path, id };
   }
 
+  /** Today's daily note, created if necessary. */
+  async daily(): Promise<{ path: string; created: boolean }> {
+    const title = toIsoDate(this.#clock.today());
+    const existing =
+      this.get(`${folderOf("daily")}/${title}.typ`) ??
+      this.list().find(({ type, created }) => type === "daily" && created === title);
+    if (existing) return { path: existing.path, created: false };
+    const { path } = await this.create({ title, ...(await this.standardKind("daily")) });
+    return { path, created: true };
+  }
+
+  /** Edit that gives a note today's date as its modification date, or `undefined` if it has no declaration. */
+  markModified(source: string): (Range & { text: string }) | undefined {
+    return setModified(this.#parser, source, this.#clock.today());
+  }
+
+  /** Creates a note to be processed later. */
+  async capture(title: string): Promise<{ path: string; id: string }> {
+    return this.create({ title, ...(await this.standardKind("capture")) });
+  }
+
+  /**
+   * What changes the type of a note. If the note is in the usual folder of its current type, it
+   * also moves to that of the new one.
+   *
+   * @param source Current content of the note.
+   */
+  async convert(path: string, source: string, type: string): Promise<{ edit: Range & { text: string }; path: string }> {
+    const { note, declaration } = this.#parser.parse(source);
+    const value = declaration?.args.find(({ name }) => name === "type")?.value;
+    if (!note?.type || !value) throw new Error("The type of this note cannot be changed.");
+    const edit = { ...value, text: quote(type) };
+    const folder = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+    const destination = folderOf(type);
+    if (folder !== folderOf(note.type) || folder === destination) return { edit, path };
+    const base = `${destination}/${path.slice(folder.length + 1, -".typ".length)}`;
+    for (let suffix = 1; ; suffix++) {
+      const candidate = suffix === 1 ? `${base}.typ` : `${base}-${suffix}.typ`;
+      if (!(await this.#files.stat(candidate))) return { edit, path: candidate };
+    }
+  }
+
+  /** Template of a standard type. */
+  async standardKind(type: string): Promise<{ template: string; type: string }> {
+    const kind = (await this.kinds()).find(({ name }) => name === type);
+    if (!kind) throw new Error("The `templates` folder has no template. Initialize the knowledge base again to restore them.");
+    return { template: kind.template, type };
+  }
+
   /** Paths of the available templates. */
   async templates(): Promise<string[]> {
     return (await this.#files.list())
       .map(({ path }) => path)
       .filter((path) => path.startsWith("templates/") && path.endsWith(".typ"))
       .sort();
+  }
+
+  /**
+   * Standard types, followed by the user's own templates. A template named after a type,
+   * such as `templates/daily.typ`, is used for it instead of `templates/note.typ`.
+   */
+  async kinds(): Promise<NoteKind[]> {
+    const templates = await this.templates();
+    const pathOf = (type: string) => `templates/${type}.typ`;
+    const standard = standardTypes.flatMap((type) => {
+      const template = [pathOf(type), defaultTemplate].find((path) => templates.includes(path));
+      // A composite document needs its own presentation.
+      if (!template || (type === "composite" && template === defaultTemplate)) return [];
+      return [{ name: type, template, type }];
+    });
+    const custom = templates
+      .filter((path) => path !== defaultTemplate && !standard.some(({ template }) => template === path))
+      .map((path) => ({ name: path.slice("templates/".length, -".typ".length), template: path }));
+    return [...standard, ...custom];
   }
 
   /** Every note, sorted by path. */

@@ -1,4 +1,4 @@
-# Tessera
+# Holotyp
 
 > **Build your knowledge, one piece at a time.**
 > A personal knowledge environment for Typst (VSCode extension)
@@ -24,9 +24,9 @@ Design document, version 1.1
 
 ## 1. Vision
 
-Tessera is a personal knowledge management (PKM) environment in VSCode, where notes, metadata, links and documents form a coherent system built around Typst. Here, Typst is not merely a storage format but a programmable document layer.
+Holotyp is a personal knowledge management (PKM) environment in VSCode, where notes, metadata, links and documents form a coherent system built around Typst. Here, Typst is not merely a storage format but a programmable document layer.
 
-Tessera is not just another note-taking extension. It brings together three environments that are usually separate:
+Holotyp is not just another note-taking extension. It brings together three environments that are usually separate:
 
 - **Knowledge**: organizing knowledge;
 - **Documents**: writing and typesetting with Typst;
@@ -71,6 +71,17 @@ It must therefore be possible for a note to be:
 | ADR-023 | Typst's official parser, `typst-syntax`, is compiled to WebAssembly; extraction is written in TypeScript | Accepted | [Core § 3.1](core-specification.md#31-syntax) |
 | ADR-024 | The package is copied into the knowledge base and imported by its path, so that the base is self-contained | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
 | ADR-025 | A command initializes a knowledge base without modifying existing files; a folder is a base if it contains `pkm.typ` at its root | Accepted | [§ 10.1](#101-knowledge-base) |
+| ADR-026 | `#show: theme` applies the presentation of a standalone note, with the fonts chosen in `/pkm.typ`; inclusions ignore it | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
+| ADR-027 | The package of a base is updated only at the user's request, after a backup in `.pkm/backup/`; `/pkm.typ` is completed, never replaced | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
+| ADR-028 | In compiled documents, a link to a note that has no published destination is a `vscode://` address made of its identifier, configured in `/pkm.typ` | Accepted | [Pkg. § 4](package-specification.md#4-links) |
+| ADR-029 | The preview of a note is delegated to the Tinymist extension, which is optional: everything else works without it | Accepted | [§ 2](#2-architecture-decisions) |
+| ADR-030 | The design of notes is part of the `pkm` package and only depends online on `equate`, for equations, loaded by `theme`. Typst downloads it once; a base then compiles offline | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
+| ADR-031 | Semantic relations are declared in the metadata of their subject, in `relations`, by type; types are extensible | Accepted | [Doc. § 3.5](document-specification.md#35-relations) |
+| ADR-032 | The interface of the extension is in English, including diagnostics. Only the graph view follows the language of VSCode, in English or French. The words displayed in notes are available in both languages, chosen by `lang` in `/pkm.typ` | Accepted | [§ 10.2](#102-extension-code) |
+| ADR-033 | PDF export runs the compiler provided by Tinymist, as for the preview, or the `typst` command; links that open VSCode can be removed at export | Accepted | [§ 10.2](#102-extension-code) |
+| ADR-034 | Including a section without an anchor adds the anchor to its note, after the user has chosen it. The commands never modify another note unless the user asks for it, nor a file with unsaved changes | Accepted | [Core § 8](core-specification.md#8-services) |
+| ADR-035 | Every list item that starts with `[ ]` or `[x]` is a task. `due`, `priority` and `done` give optional details, as static strings. Checking a task in the view modifies and saves its note | Accepted | [Doc. § 7.1](document-specification.md#71-tasks) |
+| ADR-036 | A note declares its content and authorship in `note` (`author`, `modified`, `description`); `theme` only holds presentation (`toc`, `page`, an abstract with markup). The author of the base applies to notes without one. The modification date is only written by a command, never on save | Accepted | [Doc. § 3.3](document-specification.md#33-properties) |
 
 ## 3. Document model
 
@@ -257,6 +268,8 @@ The API must remain consistent, stable and reasonably small. Its names avoid `in
 | `embed` | Include content in the current document |
 | `citation` | Produce a bibliographic citation |
 | `note-info` | Display information about a note |
+| `theme`, `appendix` | Apply the presentation of a standalone document |
+| `info-box`, `tip-box`, `warning-box`, `important-box`, `proof-box`, `question-box` | Highlight content in a titled box |
 
 `transclude` refers to the structural insertion of content into a document; `embed`, to an inclusion presented as an element embedded in the current document. Among other things, this distinction allows different styles.
 
@@ -384,7 +397,7 @@ Storage is hybrid, with a clear separation between persistent data and derived d
 |---|---|
 | Documents | `files`, `notes`, `sections`, `fragments` |
 | Taxonomy | `note_tags`, `aliases` |
-| Relations | `links`, `relations` (step 5) |
+| Relations | `links`, `relations` |
 | Organization | `project_notes`, `tasks` (step 7) |
 | Bibliography | `citations` |
 | Search | `note_fts` |
@@ -431,8 +444,9 @@ The structure remains simple, with few configuration files. These folders are cr
 src/
 ├── extension/      VSCode initialization
 ├── commands/       Commands
-├── views/          Explorer, Dashboard, Graph
-├── application/    Application services
+├── views/          Notes, tasks, backlinks, dependencies, graph, dashboard
+├── webview/        Graph and dashboard, executed in a browser context
+├── application/    Application services, including composite documents
 ├── domain/         Business model
 ├── parser/         Typst parsing
 ├── extraction/     Extraction of PKM constructs
@@ -441,14 +455,14 @@ src/
 ├── search/         Search
 ├── storage/        SQLite and file system
 ├── resolution/     Link resolution
-├── composition/    Composite documents
-├── typst/          Typst integration
 ├── bibliography/   Bibliography
 └── validation/     Validation and diagnostics
 tests/              Unit and integration tests
 ```
 
 Only `extension/`, `commands/` and `views/` import `vscode`. Outside `src/`, `base/` and `templates/` contain the files copied into a new knowledge base.
+
+**Translations.** Only the graph view is translated, with `vscode.l10n.t` in `src/views/graph-texts.ts` and `l10n/bundle.l10n.<language>.json`, where the English text is the key. A test checks that nothing is missing in French. The words displayed in notes are in `packages/pkm/src/style.typ`.
 
 The Typst package has its own separate directory, `packages/pkm/`, with its own tests and documentation.
 

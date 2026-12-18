@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join } from "node:path";
 import * as vscode from "vscode";
 import type { BaseController } from "../../src/extension/base-controller.ts";
-import type { TesseraApi } from "../../src/extension/extension.ts";
+import type { HolotypApi } from "../../src/extension/extension.ts";
 import { note } from "../support/note.ts";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -27,17 +27,17 @@ export async function run(): Promise<void> {
   const codes = (relative: string) =>
     vscode.languages
       .getDiagnostics(vscode.Uri.joinPath(folder, relative))
-      .filter(({ source }) => source === "Tessera")
+      .filter(({ source }) => source === "Holotyp")
       .map(({ code }) => code);
 
-  const extension = vscode.extensions.getExtension<TesseraApi>("tessera.tessera")!;
-  const { bases } = await extension.activate();
+  const extension = vscode.extensions.getExtension<HolotypApi>("holotyp.holotyp")!;
+  const { bases, graph, tasks, dashboard, handleUri } = await extension.activate();
   assert.deepEqual(await bases.all(), [], "an ordinary folder is not a base");
   assert.ok(!existsSync(path(".pkm")), "an ordinary folder is not modified");
 
   // Initialization, without overwriting anything.
   write("templates/note.typ", "// Mine");
-  await vscode.commands.executeCommand("tessera.initialize");
+  await vscode.commands.executeCommand("holotyp.initialize");
   const [base] = (await bases.all()) as [BaseController];
   await base.settled();
   assert.equal(readFileSync(path("templates/note.typ"), "utf8"), "// Mine");
@@ -45,16 +45,334 @@ export async function run(): Promise<void> {
     assert.ok(existsSync(path(file)), file);
   }
 
+  // Language of VSCode.
+  const isFrench = vscode.env.language === "fr";
+  assert.match(readFileSync(path("pkm.typ"), "utf8"), isFrench ? /lang: "fr"/ : /lang: "en"/);
+
   // Created, modified, moved and deleted files.
   write("notes/a.typ", note(`é\n#note-ref("${uuid(2)}")`, { id: `"${uuid(1)}"` }));
   await eventually("broken link reported", () => codes("notes/a.typ").includes("PKM401"));
   const [diagnostic] = vscode.languages.getDiagnostics(vscode.Uri.joinPath(folder, "notes/a.typ"));
   const document = await vscode.workspace.openTextDocument(path("notes/a.typ"));
+  assert.match(diagnostic!.message, /^No note/);
   assert.equal(document.getText(diagnostic!.range), `note-ref("${uuid(2)}")`);
 
   write("notes/b.typ", note("", { id: `"${uuid(2)}"` }));
   await eventually("link resolved", () => codes("notes/a.typ").length === 0);
   assert.equal(base.workspace.links.backlinks("notes/b.typ").length, 1);
+
+  // Completion, links and definitions.
+  write("notes/c.typ", note('#anchor("s")\n= Section', { id: `"${uuid(3)}"`, title: '"Équation"' }));
+  await eventually("note indexed", () => base.workspace.notes.get("notes/c.typ") !== undefined);
+  const draft = await vscode.workspace.openTextDocument(path("notes/b.typ"));
+  const editor = await vscode.window.showTextDocument(draft);
+  const end = draft.positionAt(draft.getText().length);
+  await editor.edit((edit) => edit.insert(end, '#note-ref("equa")'));
+  const cursor = end.translate(0, '#note-ref("equa'.length);
+  const list = await vscode.commands.executeCommand<vscode.CompletionList>(
+    "vscode.executeCompletionItemProvider", draft.uri, cursor, '"',
+  );
+  const item = list.items.find(({ insertText }) => insertText === uuid(3));
+  assert.deepEqual(item?.label, { label: "Équation", description: "notes/c.typ" });
+  editor.selection = new vscode.Selection(cursor, cursor);
+  // Accepted through the interface, which also checks the filtering done by VSCode.
+  let attempts = 0;
+  await eventually("suggestion accepted", () => {
+    // The list closes if the window loses the focus: ask for it again from time to time.
+    if (attempts++ % 20 === 0) {
+      void vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
+      void vscode.commands.executeCommand("editor.action.triggerSuggest");
+    }
+    void vscode.commands.executeCommand("acceptSelectedSuggestion");
+    return draft.getText().includes(uuid(3));
+  });
+  assert.ok(draft.getText().endsWith(`#note-ref("${uuid(3)}")`), draft.getText());
+
+  await editor.edit((edit) => {
+    edit.insert(draft.positionAt(draft.getText().length - 1), ', anchor: "s"');
+  });
+  const [link] = await vscode.commands.executeCommand<vscode.DocumentLink[]>(
+    "vscode.executeLinkProvider", draft.uri, 10,
+  );
+  assert.equal(draft.getText(link!.range), uuid(3));
+  const target = await vscode.workspace.openTextDocument(path("notes/c.typ"));
+  const heading = target.getText().split("\n").indexOf("= Section");
+  assert.equal(link!.target?.fragment, `L${heading + 1},1`);
+  const [definition] = await vscode.commands.executeCommand<vscode.LocationLink[]>(
+    "vscode.executeDefinitionProvider", draft.uri, link!.range.start,
+  );
+  assert.equal(definition!.targetUri.fsPath, path("notes/c.typ"));
+  assert.equal(definition!.targetRange.start.line, heading);
+  const hints = await vscode.commands.executeCommand<vscode.InlayHint[]>(
+    "vscode.executeInlayHintProvider", draft.uri, new vscode.Range(0, 0, draft.lineCount, 0),
+  );
+  assert.deepEqual(hints.map(({ label }) => label), ["Équation, Section"]);
+  assert.equal(draft.getText(new vscode.Range(link!.range.end, hints[0]!.position)), '"');
+
+  // Backlinks follow the active editor and the index.
+  await draft.save();
+  await eventually("backlink indexed", () => base.workspace.links.backlinks("notes/c.typ").length === 1);
+  await vscode.window.showTextDocument(target);
+  await vscode.commands.executeCommand("holotyp.backlinks.focus");
+  const { backlinks } = await base.workspace.links.incoming("notes/c.typ");
+  await vscode.commands.executeCommand(
+    "holotyp.openAt", vscode.Uri.joinPath(folder, backlinks[0]!.path), backlinks[0]!.range,
+  );
+  const opened = vscode.window.activeTextEditor!;
+  assert.equal(opened.document.getText(opened.selection), `note-ref("${uuid(3)}", anchor: "s")`);
+
+  // Links of compiled documents. VSCode would pass a real one to the installed application.
+  await handleUri(vscode.Uri.parse(`vscode://holotyp.holotyp/note/${uuid(3)}#s`));
+  const reached = vscode.window.activeTextEditor!;
+  assert.equal(reached.document.uri.fsPath, path("notes/c.typ"));
+  assert.equal(reached.selection.active.line, heading);
+
+  // Search, through the interface.
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  await vscode.commands.executeCommand("holotyp.searchNotes");
+  const first = base.workspace.search.query("")[0]!.path;
+  await eventually("first result opened", () => {
+    void vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
+    return vscode.window.activeTextEditor?.document.uri.fsPath === path(first);
+  });
+
+  write("notes/b.typ", note("", { id: `"${uuid(2)}"` }));
+  rmSync(path("notes/c.typ"));
+
+  // Note creation, with the answers the user would give.
+  write("templates/note.typ", readFileSync(join(extension.extensionPath, "templates/note.typ"), "utf8"));
+  const { showQuickPick, showInputBox } = vscode.window;
+  Object.assign(vscode.window, {
+    showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "capture"),
+    showInputBox: async () => "Une idée",
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.createNote");
+  } finally {
+    Object.assign(vscode.window, { showQuickPick, showInputBox });
+  }
+  assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, path("inbox/une-idee.typ"));
+  assert.equal(base.workspace.notes.get("inbox/une-idee.typ")?.title, "Une idée");
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  // VSCode reports nothing for a file deleted just after its creation: wait for its event.
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  rmSync(path("inbox"), { recursive: true });
+  await eventually("created note deleted", () => base.workspace.notes.list().length === 2);
+
+  // Views and references.
+  await vscode.commands.executeCommand("holotyp.notes.focus");
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/a.typ")));
+  const clipboard = await vscode.env.clipboard.readText();
+  await vscode.commands.executeCommand("holotyp.copyReference");
+  const copied = await vscode.env.clipboard.readText();
+  await vscode.env.clipboard.writeText(clipboard);
+  assert.equal(copied, `#note-ref("${uuid(1)}")`);
+
+  // Preview, with Tinymist if `run.mjs` loads it.
+  const { showWarningMessage } = vscode.window;
+  const warnings: string[] = [];
+  Object.assign(vscode.window, {
+    showWarningMessage: async (message: string) => void warnings.push(message),
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.previewNote");
+  } finally {
+    Object.assign(vscode.window, { showWarningMessage });
+  }
+  if (vscode.extensions.getExtension("myriad-dreamin.tinymist")) {
+    assert.deepEqual(warnings, []);
+    const previews = () =>
+      vscode.window.tabGroups.all
+        .flatMap(({ tabs }) => tabs)
+        .filter(({ input }) => input instanceof vscode.TabInputWebview);
+    await eventually("preview opened", () => previews().length === 1);
+    assert.match(previews()[0]!.label, /^a\.typ/);
+    console.log("Preview opened with Tinymist.");
+    await vscode.window.tabGroups.close(previews());
+  } else {
+    assert.match(warnings.join(), /Tinymist/);
+  }
+
+  // Inclusion of a section without an anchor, with the answers the user would give.
+  write("notes/part.typ", note("= Méthode\n\nTexte", { id: `"${uuid(5)}"`, title: '"Partie"' }));
+  await eventually("note to include indexed", () => base.workspace.notes.get("notes/part.typ") !== undefined);
+  const hostUri = vscode.Uri.file(path("notes/host.typ"));
+  write("notes/host.typ", note("= Contexte\n", { id: `"${uuid(6)}"`, title: '"Rapport"', type: '"composite"' }));
+  await eventually("document indexed", () => base.workspace.notes.get("notes/host.typ") !== undefined);
+  const host = await vscode.workspace.openTextDocument(hostUri);
+  const hostEditor = await vscode.window.showTextDocument(host, { viewColumn: vscode.ViewColumn.One });
+  const last = host.positionAt(host.getText().length);
+  hostEditor.selection = new vscode.Selection(last, last);
+  const answers: ((items: { label: string; part?: { anchor?: string } }[]) => unknown)[] = [
+    (items) => items.find(({ label }) => label === "Partie"),
+    (items) => items.find(({ part }) => part?.anchor === "methode"),
+    (items) => items[0],
+  ];
+  const pick = vscode.window.showQuickPick;
+  Object.assign(vscode.window, {
+    showQuickPick: async (items: { label: string }[]) => answers.shift()!(items),
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.insertInclusion");
+  } finally {
+    Object.assign(vscode.window, { showQuickPick: pick });
+  }
+  assert.equal(answers.length, 0);
+  assert.match(readFileSync(path("notes/part.typ"), "utf8"), /#anchor\("methode"\)\n= Méthode/);
+  const call = `#transclude("${uuid(5)}", anchor: "methode", offset: 1)`;
+  assert.ok(host.getText().endsWith(`= Contexte\n\n${call}\n`), host.getText());
+  assert.ok(host.isDirty, "the document is left to the user");
+
+  // Export, which saves the document and waits for the manifest.
+  const pdf = vscode.Uri.file(path("notes/host.pdf"));
+  const { showSaveDialog, showErrorMessage, showWarningMessage: warn } = vscode.window;
+  const problems: string[] = [];
+  Object.assign(vscode.window, {
+    showQuickPick: async (items: unknown[]) => items[0],
+    showSaveDialog: async () => pdf,
+    showErrorMessage: async (message: string) => void problems.push(message),
+    showWarningMessage: async (message: string) => void problems.push(message),
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.exportPdf");
+  } finally {
+    Object.assign(vscode.window, { showQuickPick: pick, showSaveDialog, showErrorMessage, showWarningMessage: warn });
+  }
+  if (existsSync(pdf.fsPath)) {
+    assert.deepEqual(problems, []);
+    assert.ok(!host.isDirty);
+    assert.deepEqual(codes("notes/host.typ"), []);
+    const compiled = readFileSync(pdf.fsPath, "latin1");
+    assert.ok(!compiled.includes("vscode://"), "links to notes removed");
+    console.log("PDF exported.");
+  } else {
+    // Neither Tinymist nor `typst` on this computer.
+    assert.match(problems.join(), /Tinymist/);
+    await host.save();
+  }
+  await eventually("inclusion indexed", () => base.workspace.composition.includes("notes/host.typ").length === 1);
+  assert.equal(base.workspace.composition.includedIn("notes/part.typ")[0]?.part, "Méthode");
+  await vscode.commands.executeCommand("holotyp.dependencies.focus");
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  for (const file of ["notes/host.typ", "notes/part.typ"]) rmSync(path(file));
+  await eventually("composition deleted", () => base.workspace.notes.list().length === 2);
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/a.typ")));
+
+  // Tasks: from the view, which saves the note, and at the cursor, which does not.
+  write("notes/tasks.typ", note('- [ ] One #due("2020-01-01")\n- [ ] Two', { id: `"${uuid(7)}"` }));
+  await eventually("tasks indexed", () => base.workspace.tasks.list().length === 2);
+  await vscode.commands.executeCommand("holotyp.tasks.focus");
+  const [group] = await tasks.getChildren();
+  assert.ok(group?.kind === "group" && group.group.name === "overdue");
+  const [one] = await tasks.getChildren(group);
+  assert.equal(tasks.getTreeItem(one!).checkboxState, vscode.TreeItemCheckboxState.Unchecked);
+  await tasks.toggle([one!]);
+  const text = readFileSync(path("notes/tasks.typ"), "utf8");
+  assert.match(text, /- \[x\] One #due\("2020-01-01"\) #done\("\d{4}-\d{2}-\d{2}"\)\n- \[ \] Two/);
+  assert.equal(base.workspace.tasks.list()[0]!.done, true);
+  const taskFile = await vscode.workspace.openTextDocument(path("notes/tasks.typ"));
+  const taskEditor = await vscode.window.showTextDocument(taskFile, { viewColumn: vscode.ViewColumn.One });
+  const lineOf = (found: string) => taskFile.getText().split("\n").findIndex((line) => line.includes(found));
+  taskEditor.selection = new vscode.Selection(lineOf("One"), 0, lineOf("One"), 0);
+  await vscode.commands.executeCommand("holotyp.toggleTask");
+  assert.ok(taskFile.getText().includes('- [ ] One #due("2020-01-01")\n- [ ] Two'), taskFile.getText());
+  assert.ok(taskFile.isDirty);
+  await taskFile.save();
+
+  // Daily note, capture and its processing.
+  await vscode.commands.executeCommand("holotyp.openDailyNote");
+  const daily = vscode.window.activeTextEditor!.document.uri.fsPath;
+  assert.match(daily, /daily.\d{4}-\d{2}-\d{2}\.typ$/);
+  await vscode.commands.executeCommand("holotyp.openDailyNote");
+  assert.equal(vscode.window.activeTextEditor!.document.uri.fsPath, daily);
+  const { showInputBox: input, showInformationMessage } = vscode.window;
+  Object.assign(vscode.window, {
+    showInputBox: async () => "Piste",
+    showInformationMessage: async () => undefined,
+    showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "concept"),
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.capture");
+    const captured = base.workspace.notes.get("inbox/piste.typ");
+    assert.equal(captured?.type, "capture");
+    await vscode.window.showTextDocument(vscode.Uri.file(path("inbox/piste.typ")));
+    await vscode.commands.executeCommand("holotyp.processCapture");
+  } finally {
+    Object.assign(vscode.window, { showInputBox: input, showInformationMessage, showQuickPick: pick });
+  }
+  assert.equal(vscode.window.activeTextEditor!.document.uri.fsPath, path("notes/piste.typ"));
+  assert.ok(!existsSync(path("inbox/piste.typ")));
+  assert.equal(base.workspace.notes.get("notes/piste.typ")?.type, "concept");
+  assert.equal(base.workspace.notes.get("inbox/piste.typ"), undefined);
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  for (const file of ["notes/piste.typ", "notes/tasks.typ", "daily"]) rmSync(path(file), { recursive: true });
+  await eventually("tasks and captures deleted", () => base.workspace.notes.list().length === 2);
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/a.typ")));
+
+  // Bibliography: definition of a citation, and reading note.
+  write("bibliography/refs.bib", "@book{zed, title = {Last}}\n@book{gp, title = {Processes}, author = {Doe, J.}}");
+  write("notes/cite.typ", note('#citation("gp")', { id: `"${uuid(8)}"` }));
+  await eventually("reference indexed", () => base.workspace.bibliography.list()[0]?.citedBy === 1);
+  const citing = await vscode.workspace.openTextDocument(path("notes/cite.typ"));
+  const [entry] = await vscode.commands.executeCommand<vscode.LocationLink[]>(
+    "vscode.executeDefinitionProvider", citing.uri, citing.positionAt(citing.getText().indexOf('"gp"') + 1),
+  );
+  assert.equal(entry!.targetUri.fsPath, path("bibliography/refs.bib"));
+  assert.equal(entry!.targetRange.start.line, 1);
+  Object.assign(vscode.window, {
+    showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "Processes"),
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.openReadingNote");
+  } finally {
+    Object.assign(vscode.window, { showQuickPick: pick });
+  }
+  assert.equal(vscode.window.activeTextEditor!.document.uri.fsPath, path("notes/processes.typ"));
+
+  // Modification date, written in the editor without saving.
+  await vscode.commands.executeCommand("holotyp.markModified");
+  const reading = vscode.window.activeTextEditor!.document;
+  assert.match(reading.getText(), /\n {2}modified: datetime\(year: \d+/);
+  assert.ok(reading.isDirty);
+  await reading.save();
+
+  // Dashboard, whose page answers once it is displayed.
+  write("notes/cite.typ", note('- [ ] Task\n#citation("none")', { id: `"${uuid(8)}"`, type: '"project"' }));
+  await eventually("task indexed", () => base.workspace.tasks.list().length === 1);
+  await vscode.commands.executeCommand("holotyp.showDashboard");
+  await eventually("dashboard displayed", () => dashboard.rendered?.tasks === 1);
+  assert.equal(dashboard.rendered!.projects, 1);
+  assert.equal(dashboard.rendered!.recent, 4);
+  assert.ok(dashboard.rendered!.problems! >= 1);
+  const [shown] = base.workspace.tasks.list();
+  await tasks.toggle([{ kind: "task", base, task: shown! }]);
+  await eventually("dashboard updated", () => dashboard.rendered?.tasks === 0);
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  await eventually("dashboard closed", () => dashboard.rendered === undefined);
+  for (const file of ["notes/cite.typ", "notes/processes.typ", "bibliography"]) {
+    rmSync(path(file), { recursive: true });
+  }
+  await eventually("reading note deleted", () => base.workspace.notes.list().length === 2);
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/a.typ")));
+
+  // Graph: the webview answers once its script has run.
+  await vscode.commands.executeCommand("holotyp.showGraph");
+  await eventually("graph displayed", () => graph.rendered?.nodes === 2 && graph.rendered.edges === 1);
+  write("notes/d.typ", note("", { id: `"${uuid(4)}"` }));
+  await eventually("graph updated", () => graph.rendered?.nodes === 3);
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/a.typ")), { viewColumn: vscode.ViewColumn.One });
+  await vscode.commands.executeCommand("holotyp.showLocalGraph");
+  await eventually("local graph displayed", () => graph.rendered?.nodes === 2);
+  rmSync(path("notes/d.typ"));
+  await eventually("note deleted", () => base.workspace.notes.list().length === 2);
+
+  // Update of an older package.
+  const toml = readFileSync(path("packages/pkm/typst.toml"), "utf8");
+  write("packages/pkm/typst.toml", toml.replace(/version = ".*"/, 'version = "0.0.1"'));
+  await vscode.commands.executeCommand("holotyp.updatePackage");
+  assert.equal(readFileSync(path("packages/pkm/typst.toml"), "utf8"), toml);
+  assert.ok(existsSync(path(".pkm/backup/pkm-0.0.1/packages/pkm/lib.typ")));
 
   renameSync(path("notes"), path("renamed"));
   await eventually("folder renamed", () => base.workspace.notes.get("renamed/b.typ") !== undefined);
@@ -64,7 +382,7 @@ export async function run(): Promise<void> {
   rmSync(path("renamed/b.typ"));
   await eventually("deleted target reported", () => codes("renamed/a.typ").includes("PKM401"));
 
-  await vscode.commands.executeCommand("tessera.rebuildIndex");
+  await vscode.commands.executeCommand("holotyp.rebuildIndex");
   assert.deepEqual(codes("renamed/a.typ"), ["PKM401"]);
-  console.log(`Extension tests passed (VSCode ${vscode.version}, Node.js ${process.versions.node}).`);
+  console.log(`Extension tests passed (VSCode ${vscode.version}, ${vscode.env.language}, Node.js ${process.versions.node}).`);
 }

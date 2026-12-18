@@ -1,44 +1,123 @@
 import * as vscode from "vscode";
 import { WorkspaceService } from "../application/workspace-service.ts";
+import { capture, processCapture } from "../commands/capture.ts";
+import { copyReference } from "../commands/copy-reference.ts";
+import { createNote } from "../commands/create-note.ts";
+import { openDailyNote } from "../commands/daily-note.ts";
+import { exportPdf } from "../commands/export-pdf.ts";
 import { initialize } from "../commands/initialize.ts";
+import { insertInclusion } from "../commands/insert-inclusion.ts";
+import { markModified } from "../commands/mark-modified.ts";
+import { openReadingNote } from "../commands/reading-note.ts";
+import { previewNote } from "../commands/preview-note.ts";
 import { rebuildIndex } from "../commands/rebuild-index.ts";
+import { searchNotes } from "../commands/search-notes.ts";
+import { toggleTask } from "../commands/toggle-task.ts";
+import { offerPackageUpdate, updatePackage } from "../commands/update-package.ts";
+import { BacklinksView, openAt } from "../views/backlinks.ts";
+import { DashboardView } from "../views/dashboard.ts";
+import { DependenciesView } from "../views/dependencies.ts";
+import { GraphView } from "../views/graph.ts";
+import { NotesView, type NotesItem } from "../views/notes.ts";
+import { TasksView } from "../views/tasks.ts";
+import type { BaseController } from "./base-controller.ts";
 import { BaseRegistry } from "./base-registry.ts";
+import { registerLanguageFeatures } from "./language-features.ts";
+import { openNoteUri } from "./note-uris.ts";
+import { registerTitleHints } from "./title-hints.ts";
+import { describeError } from "./errors.ts";
 
 let bases: BaseRegistry | undefined;
 
 /** Returned to other extensions and to the integration tests. */
-export interface TesseraApi {
+export interface HolotypApi {
   bases: BaseRegistry;
+  graph: GraphView;
+  tasks: TasksView;
+  dashboard: DashboardView;
+  /** Opens a link to a note found in a compiled document. */
+  handleUri(uri: vscode.Uri): Promise<void>;
 }
 
-export function activate(context: vscode.ExtensionContext): TesseraApi {
-  const log = vscode.window.createOutputChannel("Tessera", { log: true });
+export function activate(context: vscode.ExtensionContext): HolotypApi {
+  const log = vscode.window.createOutputChannel("Holotyp", { log: true });
   const resource = (path: string) => vscode.Uri.joinPath(context.extensionUri, "dist", path);
   const engine = new WorkspaceService({ parserPath: resource("typst-parser.wasm").fsPath });
   const registry = new BaseRegistry(engine, log);
   bases = registry;
+  const graphView = new GraphView(registry, resource("webview"));
+  const dashboardView = new DashboardView(registry, resource("webview"));
+  const tasksView = new TasksView(registry);
+  const notesView = new NotesView(registry, context.workspaceState);
 
-  const register = (name: string, action: () => Promise<void>) =>
-    vscode.commands.registerCommand(name, async () => {
+  const reporting =
+    <T extends unknown[]>(action: (...args: T) => Promise<void>) =>
+    async (...args: T) => {
       try {
-        await action();
+        await action(...args);
       } catch (error) {
         log.error(error instanceof Error ? error : String(error));
-        const message = error instanceof Error ? error.message : String(error);
-        void vscode.window.showErrorMessage(`Tessera: ${message}`);
+        void vscode.window.showErrorMessage(`Holotyp: ${describeError(error)}`);
       }
-    });
+    };
+  const register = <T extends unknown[]>(name: string, action: (...args: T) => Promise<void>) =>
+    vscode.commands.registerCommand(name, reporting(action));
+  const handleUri = reporting((uri: vscode.Uri) => openNoteUri(registry, uri));
   context.subscriptions.push(
     log,
-    register("tessera.initialize", () => initialize(registry, resource("base"))),
-    register("tessera.rebuildIndex", () => rebuildIndex(registry)),
+    registry,
+    registerLanguageFeatures(registry),
+    registerTitleHints(registry),
+    notesView,
+    graphView,
+    register("holotyp.showGraph", () => graphView.show("base")),
+    register("holotyp.showLocalGraph", () => graphView.show("note")),
+    tasksView,
+    dashboardView,
+    register("holotyp.markModified", () => markModified(registry)),
+    register("holotyp.showDashboard", () => dashboardView.show()),
+    register("holotyp.openReadingNote", () => openReadingNote(registry)),
+    register("holotyp.toggleTask", () => toggleTask(registry)),
+    register("holotyp.openDailyNote", () => openDailyNote(registry)),
+    register("holotyp.capture", () => capture(registry)),
+    register("holotyp.processCapture", (item?: NotesItem) =>
+      processCapture(registry, item?.kind === "note" ? item : undefined),
+    ),
+    new BacklinksView("holotyp.backlinks", registry),
+    new DependenciesView("holotyp.dependencies", registry),
+    register("holotyp.groupNotes", () => notesView.chooseGrouping()),
+    register("holotyp.copyReference", (item?: NotesItem) =>
+      copyReference(registry, item?.kind === "note" ? item.note : undefined),
+    ),
+    register("holotyp.previewNote", (item?: NotesItem) => previewNote(registry, fileOf(item))),
+    register("holotyp.exportPdf", (item?: NotesItem) => exportPdf(registry, log, fileOf(item))),
+    register("holotyp.insertInclusion", () => insertInclusion(registry)),
+    register("holotyp.updatePackage", (base?: BaseController) =>
+      updatePackage(registry, engine, resource("base"), base),
+    ),
+    registry.onDidOpen((base) => {
+      offerPackageUpdate(base, resource("base"), context.workspaceState).catch((error: unknown) => {
+        log.error(error instanceof Error ? error : String(error));
+      });
+    }),
+    register("holotyp.openAt", openAt),
+    vscode.window.registerUriHandler({ handleUri }),
+    register("holotyp.searchNotes", () => searchNotes(registry)),
+    register("holotyp.createNote", () => createNote(registry)),
+    register("holotyp.initialize", () => initialize(registry, resource("base"))),
+    register("holotyp.rebuildIndex", () => rebuildIndex(registry)),
     vscode.workspace.onDidChangeWorkspaceFolders(({ added, removed }) => {
       for (const { uri } of removed) void registry.close(uri);
       for (const { uri } of added) void registry.open(uri);
     }),
   );
   for (const { uri } of vscode.workspace.workspaceFolders ?? []) void registry.open(uri);
-  return { bases: registry };
+  return { bases: registry, graph: graphView, tasks: tasksView, dashboard: dashboardView, handleUri };
+}
+
+/** File of a note selected in a view. */
+function fileOf(item: NotesItem | undefined): vscode.Uri | undefined {
+  return item?.kind === "note" ? vscode.Uri.joinPath(item.base.folder, item.note.path) : undefined;
 }
 
 export async function deactivate(): Promise<void> {

@@ -2,8 +2,8 @@
 node_modules/
 dist/
 *.vsix
-/Tessera.original.md
-Tessera.md
+/Holotyp.original.md
+Holotyp.md
 CLAUDE.md
 target/
 .vscode-test/

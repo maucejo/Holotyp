@@ -7,7 +7,7 @@ import {
 import type { FileStore, IndexStore } from "../domain/stores.ts";
 import { components } from "../graph/components.ts";
 import { includedNotes } from "../resolution/manifest.ts";
-import { Resolver } from "../resolution/resolver.ts";
+import { Resolver, type Resolution } from "../resolution/resolver.ts";
 
 /** Diagnostics of every file of the base, by path, including those of the parser. */
 export async function validateBase(
@@ -36,9 +36,9 @@ export async function validateBase(
   };
 
   for (const note of notes) {
-    const report = (code: DiagnosticCode, message: string, range: Range) => {
+    const report = (code: DiagnosticCode, text: string, range: Range) => {
       if (!result.has(note.path)) result.set(note.path, []);
-      result.get(note.path)!.push(diagnostic(code, message, range));
+      result.get(note.path)!.push(diagnostic(code, text, range));
     };
 
     if (resolver.isDuplicated(note.id)) {
@@ -58,12 +58,23 @@ export async function validateBase(
       }
     }
 
+    for (const { type, target: id, range } of note.relations) {
+      const target = resolver.resolve(id);
+      if (!target.found) {
+        report("PKM401", unresolved(id, undefined, target.reason).text, range);
+      } else if (target.fragment || target.note === note) {
+        report("PKM408", `\`${type}\` must refer to another note.`, range);
+      }
+    }
+
     for (const reference of note.references) {
       const { kind, range } = reference;
       if (kind === "resource") {
         if (!(await exists(reference.path))) {
-          const hint = reference.path.startsWith("/") ? "" : " Its path must start with `/`.";
-          report("PKM404", `The resource \`${reference.path}\` does not exist.${hint}`, range);
+          const text = reference.path.startsWith("/")
+            ? `The resource \`${reference.path}\` does not exist.`
+            : `The resource \`${reference.path}\` does not exist: its path must start with \`/\`.`;
+          report("PKM404", text, range);
         }
       } else if (kind === "citation") {
         if (!citations.has(reference.key)) {
@@ -72,14 +83,8 @@ export async function validateBase(
       } else {
         const target = resolver.resolve(reference.id, reference.anchor);
         if (!target.found) {
-          const { id, anchor } = reference;
-          const [code, message] = {
-            malformed: ["PKM401", `\`${id}\` is not a valid identifier.`],
-            "not-found": ["PKM401", `No note or fragment has the identifier \`${id}\`.`],
-            duplicate: ["PKM401", `The identifier \`${id}\` is ambiguous: it is used more than once.`],
-            "anchor-not-found": ["PKM402", `The target has no anchor \`${anchor}\`.`],
-          }[target.reason] as [DiagnosticCode, string];
-          report(code, message, range);
+          const { code, text } = unresolved(reference.id, reference.anchor, target.reason);
+          report(code, text, range);
         } else if (
           (kind === "transclude" || kind === "embed") &&
           cycles.get(target.note) === cycles.get(note)
@@ -94,4 +99,21 @@ export async function validateBase(
     diagnostics.sort((a, b) => a.range.start - b.range.start);
   }
   return result;
+}
+
+function unresolved(
+  id: string,
+  anchor: string | undefined,
+  reason: Extract<Resolution, { found: false }>["reason"],
+): { code: DiagnosticCode; text: string } {
+  switch (reason) {
+    case "malformed":
+      return { code: "PKM401", text: `\`${id}\` is not a valid identifier.` };
+    case "not-found":
+      return { code: "PKM401", text: `No note or fragment has the identifier \`${id}\`.` };
+    case "duplicate":
+      return { code: "PKM401", text: `The identifier \`${id}\` is ambiguous: it is used more than once.` };
+    case "anchor-not-found":
+      return { code: "PKM402", text: `The target has no anchor \`${anchor ?? ""}\`.` };
+  }
 }

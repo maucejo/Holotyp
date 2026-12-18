@@ -2,7 +2,7 @@
  * Version of the index. Increase it when the tables change, but also when the parser
  * extracts different data: existing indexes are then rebuilt instead of migrated.
  */
-export const indexVersion = 1;
+export const indexVersion = 9;
 
 export const schema = `
 CREATE TABLE index_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -20,6 +20,7 @@ CREATE TABLE notes (
   id TEXT NOT NULL,
   schema_version INTEGER,
   title TEXT, type TEXT, status TEXT, created TEXT, modified TEXT,
+  authors TEXT NOT NULL,          -- JSON
   description TEXT, extra TEXT NOT NULL, word_count INTEGER NOT NULL,
   id_start INTEGER NOT NULL, id_end INTEGER NOT NULL,
   projects_start INTEGER, projects_end INTEGER
@@ -64,6 +65,17 @@ CREATE TABLE project_notes (
 );
 CREATE INDEX project_notes_project ON project_notes(project);
 
+-- Semantic relations, kept separate from links.
+CREATE TABLE relations (
+  file INTEGER NOT NULL REFERENCES notes(file) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  target TEXT NOT NULL,           -- UUID
+  "start" INTEGER NOT NULL, "end" INTEGER NOT NULL,
+  PRIMARY KEY (file, position)
+);
+CREATE INDEX relations_target ON relations(target);
+
 -- Targets are stored as written, whether they exist or not.
 CREATE TABLE links (
   file INTEGER NOT NULL REFERENCES notes(file) ON DELETE CASCADE,
@@ -72,9 +84,19 @@ CREATE TABLE links (
   target TEXT NOT NULL,           -- UUID, path or key
   anchor TEXT,
   "start" INTEGER NOT NULL, "end" INTEGER NOT NULL,
+  target_start INTEGER NOT NULL, target_end INTEGER NOT NULL,
   PRIMARY KEY (file, position)
 );
 CREATE INDEX links_target ON links(target);
+
+CREATE TABLE tasks (
+  file INTEGER NOT NULL REFERENCES notes(file) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  text TEXT NOT NULL, done INTEGER NOT NULL,
+  due TEXT, priority TEXT, completed TEXT,
+  "start" INTEGER NOT NULL, "end" INTEGER NOT NULL,
+  PRIMARY KEY (file, position)
+);
 
 -- Diagnostics determined from the file alone.
 CREATE TABLE diagnostics (
@@ -85,7 +107,14 @@ CREATE TABLE diagnostics (
   PRIMARY KEY (file, position)
 );
 
-CREATE TABLE citations (key TEXT PRIMARY KEY, path TEXT NOT NULL);
+CREATE TABLE citations (
+  key TEXT PRIMARY KEY,
+  type TEXT NOT NULL, title TEXT,
+  authors TEXT NOT NULL,          -- JSON: family names
+  year TEXT,
+  path TEXT NOT NULL,
+  "start" INTEGER NOT NULL, "end" INTEGER NOT NULL
+);
 
 CREATE VIRTUAL TABLE note_fts USING fts5(
   title, aliases, tags, description, body,

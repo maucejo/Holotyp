@@ -98,7 +98,7 @@ doc "heading offset" '#transclude("source", anchor: "first", offset: 2)
 
 doc "embed" '#embed("source", anchor: "first")
 #context assert(query(heading).all(h => not h.outlined))'
-has FIRST-BODY 'href="notes/source.pdf">Source note, First'
+has FIRST-BODY 'href="notes/source.pdf#first">Source note, First'
 
 doc "external links" '#note-link("source")[custom] #note-ref("source", anchor: "first") #resource-link("/resources/x.pdf")' \
   --input pkm-base-url=https://example.org/
@@ -106,7 +106,14 @@ has 'href="https://example.org/notes/source.pdf">custom' \
   'href="https://example.org/notes/source.pdf#first">Source note, First' \
   'href="https://example.org/resources/x.pdf">x.pdf'
 
-doc "no destination" '#note-ref("nested")'
+doc "no destination" '#note-ref("nested") #note-ref("nested", anchor: "outer") #embed("nested", anchor: "outer")'
+has "Nested note" 'href="vscode://holotyp.holotyp/note/nested"' 'href="vscode://holotyp.holotyp/note/nested#outer"'
+# HTML export ignores colors.
+typst compile --root "$tmp/base" "$tmp/base/host.typ" "$tmp/out.svg" 2>"$tmp/log"
+grep -q 'fill="#1a5fb4"' "$tmp/out.svg"
+report $? "$name: color"
+
+doc "no link to notes" '#note-ref("nested")' --input pkm-note-url=
 has "Nested note"
 hasnt "href="
 
@@ -128,6 +135,160 @@ has ">known<"
 
 doc "note-info" '#note-info("source")'
 has "Source note" stable "a, b"
+
+cat >"$tmp/base/notes/themed.typ" <<'END'
+#import "/pkm.typ": *
+#note(schema-version: 1, id: "themed", title: "Themed")
+BEFORE
+#show: theme
+#anchor("t")
+= Themed section
+THEMED-BODY
+#anchor("f")[THEMED-FRAGMENT]
+= After
+AFTER-BODY
+END
+cp "$tmp/base/pkm.typ" "$tmp/pkm.typ"
+sed -i.bak -e 's|fonts: (:|fonts: (body: "DejaVu Sans Mono", raw: ("Absent", "Libertinus Serif"), math: "Absent",|' \
+  "$tmp/base/pkm.typ"
+
+compile "themed note" notes/themed.typ
+has Themed BEFORE THEMED-BODY AFTER-BODY
+
+doc "fonts" '#context assert.eq(text.font, "libertinus serif")
+#show: theme
+#context assert.eq(text.font, "dejavu sans mono")
+#show raw: it => context { assert.eq(text.font, ("absent", "libertinus serif")); it }
+`RAW-CHECKED` $x^2$'
+has RAW-CHECKED
+
+doc "inclusion without the theme" '#show "THEMED-BODY": it => context {
+  assert.eq(text.font, "libertinus serif")
+  [FONT-CHECKED]
+}
+#transclude("themed", anchor: "t")'
+has FONT-CHECKED THEMED-FRAGMENT
+hasnt AFTER-BODY BEFORE
+
+doc "whole themed note" '#transclude("themed")'
+has BEFORE THEMED-BODY AFTER-BODY
+[ "$(grep -o THEMED-BODY <<<"$out" | wc -l)" -eq 1 ]
+report $? "$name: content duplicated"
+
+doc "themed fragment" '#embed("themed", anchor: "f")'
+has THEMED-FRAGMENT
+hasnt THEMED-BODY Unresolved
+cp "$tmp/pkm.typ" "$tmp/base/pkm.typ"
+
+# The design, in PDF: assertions are checked during compilation.
+# paged <name> <Typst source, after the import>
+paged() {
+  printf '#import "/pkm.typ": *\n%s\n' "$2" >"$tmp/base/paged.typ"
+  typst compile --root "$tmp/base" "$tmp/base/paged.typ" "$tmp/out.pdf" 2>"$tmp/log"
+  local status=$?
+  report $status "$1"
+  [ "$status" = 0 ] || cat "$tmp/log"
+}
+meta='#note(id: "x", title: "Styled", type: "literature", created: datetime(year: 2026, month: 12, day: 18), tags: ("a",), description: "Summary")'
+
+paged "theme on a single page" "$meta"'
+#show: theme.with(toc: true, lang: "fr", author: ("A", "B"))
+= One
+- [ ] open
+  - [x] done
+- plain
+#info-box[Body #anchor("inside")[content]]
+#context {
+  assert.eq(counter(page).final(), (1,))
+  assert.eq(text.lang, "fr")
+  assert.eq(query(heading).map(it => it.numbering), ("1.1.",))
+  assert.eq(query(title).len(), 1)
+}'
+
+paged "outline without headings" "$meta"'
+#show: theme.with(toc: true, abstract: [An *abstract*.])
+Text
+#context assert.eq(query(outline).len(), 0)'
+
+paged "options of the theme" "$meta"'
+#show: theme.with(abstract: none, numbering: none, page: (paper: "a5", margin: 1cm))
+= One
+#context {
+  assert.eq(page.margin, 1cm)
+  assert.eq(query(heading).first().numbering, none)
+}'
+
+paged "appendix" "$meta"'
+#show: theme
+= One
+$ a $ <e1>
+$ b $ <nonum-eq>
+#show: appendix
+= Two
+= Three
+$ c $ <e2>
+@e1 @e2
+#context {
+  assert.eq(counter(heading).get(), (2,))
+  assert.eq(counter(math.equation).get(), (1,))
+  assert.eq(query(<nonum-eq>).first().numbering, none)
+}'
+
+paged "numbered lines of an equation" "$meta"'
+#show: theme
+$ a &= b #<first> \
+  c &= d #<second> $
+$ e = f $ <single>
+@first @second @single
+#context assert.eq(counter(math.equation).final(), (2,))'
+
+paged "box kept on the page where it fits" "$meta"'
+#show: theme
+#v(5cm)
+#tip-box(title: [Custom])[#lorem(20)]
+#context assert.eq(counter(page).final(), (1,))'
+
+paged "invalid metadata" '#note(title: 3, type: "écrit", tags: "x", created: "y", status: 4, description: 5)
+#show: theme
+Text'
+
+cat >"$tmp/base/notes/themed.typ" <<'END'
+#import "/pkm.typ": *
+#note(schema-version: 1, id: "themed", title: "Themed")
+#show: theme.with(toc: true)
+BEFORE
+#show: appendix
+#anchor("t")
+= In the appendix
+APPENDIX-BODY
+END
+doc "inclusion of an appendix" '#transclude("themed", anchor: "t")
+#context assert.eq(query(heading).first().numbering, none)'
+has APPENDIX-BODY
+hasnt BEFORE Unresolved
+printf '#import "/pkm.typ": *\n%s\n' '#note(title: "T", author: ("A", "B"))
+#show: theme
+#context assert.eq(document.author, ("A", "B"))' >"$tmp/base/host.typ"
+compile "author of a note" host.typ
+printf '#import "/pkm.typ": *\n%s\n' '#note(title: "T", author: "A")
+#show: theme.with(author: "Theme")
+#context assert.eq(document.author, ("Theme",))' >"$tmp/base/host.typ"
+compile "author given to the theme" host.typ
+
+doc "details of tasks" '- [ ] TASK #due("2027-01-15") #priority("high")
+- [x] #done("2026-12-18") #priority("normal") #due("soon") #priority(3)
+#set text(lang: "fr")
+- [ ] #due("2027-01-15") #priority("low")'
+has TASK "Due 2027-01-15" "High priority" "Done on 2026-12-18" "Due soon" "Échéance : 15/01/2027" "Priorité basse"
+
+doc "marker in French" '#set text(lang: "fr")
+#note-ref("nope")'
+has "Introuvable : nope"
+
+doc "boxes" '#warning-box[BOX-BODY]
+#set text(lang: "fr")
+#question-box(title: "Own title")[] #tip-box[]'
+has Warning BOX-BODY "Own title" Astuce
 
 compile "circular inclusion" notes/cycle-a.typ
 has BODY-a "Circular inclusion: Cycle B"
