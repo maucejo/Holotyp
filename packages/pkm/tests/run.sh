@@ -5,9 +5,16 @@ cd "$(dirname "$0")"
 repo=$(cd ../../.. && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/packages/local/pkm"
-ln -s "$repo/packages/pkm" "$tmp/packages/local/pkm/0.1.0"
-cp -R base "$tmp/base"
+
+# use_base <folder>: copies a base and installs the package, as the extension does
+use_base() {
+  rm -rf "$tmp/base"
+  cp -R "$1" "$tmp/base"
+  cp "$repo/base/pkm.typ" "$tmp/base/pkm.typ"
+  mkdir -p "$tmp/base/packages/pkm"
+  cp -R "$repo/packages/pkm/lib.typ" "$repo/packages/pkm/src" "$tmp/base/packages/pkm/"
+}
+use_base base
 failures=0
 count=0
 out=""
@@ -26,7 +33,7 @@ compile() {
   local file=$2
   shift 2
   out=""
-  if typst compile --root "$tmp/base" --package-path "$tmp/packages" --features html \
+  if typst compile --root "$tmp/base" --features html \
     --format html "$@" "$tmp/base/$file" "$tmp/out.html" 2>"$tmp/log"; then
     out=$(tr '\n' ' ' <"$tmp/out.html")
     report 0 "$name"
@@ -134,12 +141,11 @@ doc "without manifest" '#note-ref("source") #transclude("source")' --input pkm-m
 has "Unresolved: source"
 
 # Valid fixtures of the document format.
-rm -rf "$tmp/base"
-cp -R "$repo/tests/fixtures/documents/valid" "$tmp/base"
-for file in "$tmp"/base/*/*.typ; do
+use_base "$repo/tests/fixtures/documents/valid"
+for file in "$tmp"/base/{notes,projects,publications}/*.typ; do
   compile "fixture ${file#"$tmp/base/"}" "${file#"$tmp/base/"}"
   hasnt Unresolved "Circular inclusion"
-  typst compile --root "$tmp/base" --package-path "$tmp/packages" --format pdf "$file" "$tmp/out.pdf"
+  typst compile --root "$tmp/base" --format pdf "$file" "$tmp/out.pdf"
   report $? "$name: PDF"
 done
 
@@ -147,7 +153,7 @@ done
 for template in note composite; do
   cp "$repo/templates/$template.typ" "$tmp/base/new.typ"
   compile "template $template" new.typ
-  typst compile --root "$tmp/base" --package-path "$tmp/packages" "$tmp/base/new.typ" "$tmp/out.pdf"
+  typst compile --root "$tmp/base" "$tmp/base/new.typ" "$tmp/out.pdf"
   report $? "$name: PDF"
 done
 

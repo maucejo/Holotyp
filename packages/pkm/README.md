@@ -4,16 +4,9 @@ Typst package that provides the document layer of Tessera: note declaration, anc
 
 See the [package specification](../../docs/package-specification.md) for its configuration and behavior, and the [document format specification](../../docs/document-specification.md) for the syntax of notes.
 
-## Local installation
+## Installation
 
-Link this folder into Typst's local package directory. On macOS, from the repository root:
-
-```sh
-mkdir -p ~/Library/Application\ Support/typst/packages/local/pkm
-ln -s "$PWD/packages/pkm" ~/Library/Application\ Support/typst/packages/local/pkm/0.1.0
-```
-
-On Linux, the directory is `~/.local/share/typst/packages`. `typst compile --package-path <directory>` selects another one.
+The *Tessera: Initialize Knowledge Base* command copies the package into a knowledge base. To do it by hand, copy `lib.typ`, `typst.toml` and `src/` into `packages/pkm/`, and [`base/pkm.typ`](../../base/pkm.typ) to the root of the base.
 
 ## Tests
 

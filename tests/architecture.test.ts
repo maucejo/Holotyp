@@ -19,6 +19,9 @@ const allowed: Record<string, string[]> = {
     "domain", "parser", "extraction", "resolution", "graph", "validation", "indexing", "search",
     "storage",
   ],
+  // The only layers that know VSCode.
+  extension: ["domain", "indexing", "application", "commands"],
+  commands: ["application", "extension"],
 };
 
 const root = join(import.meta.dirname, "../src");
@@ -35,8 +38,10 @@ test.each(files)("dependencies of %s", (path) => {
       expect(layer).not.toBe("domain");
     } else if (specifier!.startsWith("../")) {
       expect(allowed[layer]).toContain(specifier!.split("/")[1]);
+    } else if (specifier === "vscode") {
+      expect(["extension", "commands"]).toContain(layer);
     } else {
-      // No `vscode`, and no runtime package.
+      // No runtime package.
       expect(specifier).toMatch(/^\.\//);
     }
   }

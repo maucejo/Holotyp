@@ -36,12 +36,12 @@ See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19", anchor: "covariance")
 
 - A note is a UTF-8 encoded `.typ` file. A file contains at most one note.
 - The file name and location are free: they are not part of the note's identity.
-- A note should import `/pkm.typ`, the configuration file located at the root of the knowledge base. This file re-exports the package API and pins its version in a single place.
+- A note should import `/pkm.typ`, the configuration file located at the root of the knowledge base. This file loads the package and provides its API in a single place.
 - Paths starting with `/` are relative to the root of the base. Outside VSCode, documents are therefore compiled with `typst compile --root <base>`.
 - `pkm.typ`, `packages/`, `templates/` and `.pkm/` are not parsed as notes.
 - A `.typ` file without a `note` declaration is not a note. It is reported for information (PKM101) and is not indexed.
 
-`/pkm.typ` is also a technical necessity: inside a Typst package, `/` refers to the package root. Only a file belonging to the base can therefore load another note on behalf of the package.
+`/pkm.typ` also gives the package access to the files of the base. The package can thus be used either from a folder of the base or as an installed Typst package, inside which `/` refers to the package root.
 
 ## 3. Note declaration
 

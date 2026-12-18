@@ -5,15 +5,53 @@
   "description": "A personal knowledge environment for Typst",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.17",
+    "vscode": "^1.103.0"
   },
   "scripts": {
+    "build": "node scripts/build.mjs",
     "build:parser": "crates/typst-parser/build.sh",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:extension": "npm run build && node tests/extension/run.mjs"
+  },
+  "displayName": "Tessera",
+  "publisher": "tessera",
+  "main": "./dist/extension.cjs",
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "workspaceContains:pkm.typ"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "tessera.initialize",
+        "category": "Tessera",
+        "title": "Initialize Knowledge Base"
+      },
+      {
+        "command": "tessera.rebuildIndex",
+        "category": "Tessera",
+        "title": "Rebuild Index"
+      }
+    ]
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/vscode": "1.103",
+    "@vscode/test-electron": "^4.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

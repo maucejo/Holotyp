@@ -1,5 +1,5 @@
-// Shared document configuration: pins the package version for the whole base.
-#import "@local/pkm:0.1.0": setup
+// Shared document configuration. Every note imports this file.
+#import "/packages/pkm/lib.typ": setup
 
 #let (
   note, anchor, note-link, note-ref, resource-link, citation, transclude, embed, note-info,

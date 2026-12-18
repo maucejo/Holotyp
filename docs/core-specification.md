@@ -116,7 +116,7 @@ The parser never throws an exception because of a file's content. All syntax err
 
 ### 4.1. Database
 
-The index is `.pkm/index.sqlite`, accessed through Node.js's built-in `node:sqlite` module. This avoids a native dependency to compile for each platform and VSCode version. It requires Node.js 22.13 or later.
+The index is `.pkm/index.sqlite`, accessed through Node.js's built-in `node:sqlite` module. This avoids a native dependency to compile for each platform and VSCode version. It requires Node.js 22.17 or later, provided by VSCode 1.103.
 
 The index is never migrated. If its version, stored in `index_state`, differs from the expected one, or if the file is corrupted, it is deleted and rebuilt from the sources. The version also increases when the parser extracts different data. A locked index is never deleted.
 

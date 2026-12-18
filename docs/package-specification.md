@@ -9,7 +9,7 @@ This document defines the behavior of the `pkm` Typst package and the manifest i
 The package is used through `/pkm.typ`, at the root of the knowledge base:
 
 ```typst
-#import "@local/pkm:0.1.0": setup
+#import "/packages/pkm/lib.typ": setup
 
 #let (
   note, anchor, note-link, note-ref, resource-link, citation, transclude, embed, note-info,
@@ -23,11 +23,13 @@ The package is used through `/pkm.typ`, at the root of the knowledge base:
 | Argument of `setup` | Role |
 |---|---|
 | `manifest` | Content of the manifest, or `none` |
-| `load` | Loads a file of the base. It must be written in `/pkm.typ`, since `/` refers to the package root inside a package |
+| `load` | Loads a file of the base. It must be written in `/pkm.typ`, so that the package also works when it is imported as `@local/pkm`, where `/` refers to the package root |
 | `base-url` | Prefix added to relative destinations in external links |
 | `note-header` | Function that receives a note's metadata and displays its header. Default: the title. `none` displays nothing |
 
 **Missing manifest.** Typst cannot recover from a missing file. When the manifest has not been generated, compile with `--input pkm-manifest=off`: references and inclusions are then displayed as unresolved. A manifest of an unsupported version is treated as missing.
+
+**Installation.** The *Tessera: Initialize Knowledge Base* command copies the package into `packages/pkm/`, along with `pkm.typ` and the templates. The base is thus self-contained: it compiles with Typst alone, on any computer, with the version of the package it was written with. Existing files are never modified, and an existing package is never completed or updated.
 
 ## 2. Manifest
 

@@ -57,7 +57,7 @@ It must therefore be possible for a note to be:
 | ADR-009 | The PKM engine is independent of VSCode | Accepted | [§ 7](#7-pkm-engine) |
 | ADR-010 | Compilation relies on a deterministic manifest | Accepted | [§ 5.3](#53-resolution-manifest) |
 | ADR-011 | A note is declared by a single `note(...)` call at the top of the file, with literal values | Accepted | [Spec. § 3](document-specification.md#3-note-declaration) |
-| ADR-012 | Notes import `/pkm.typ`, which pins the package version | Accepted | [Spec. § 2](document-specification.md#2-files) |
+| ADR-012 | Notes import `/pkm.typ`, which loads and configures the package | Accepted | [Spec. § 2](document-specification.md#2-files) |
 | ADR-013 | `anchor` identifies sections and fragments, without relying on native labels | Accepted | [Spec. § 4.2](document-specification.md#42-anchors) |
 | ADR-014 | Inclusion cycles are detected between notes, not between sections | Accepted | [Spec. § 6](document-specification.md#6-inclusions) |
 | ADR-015 | Custom properties are grouped in `extra` | Accepted | [Spec. § 3.3](document-specification.md#33-properties) |
@@ -69,6 +69,8 @@ It must therefore be possible for a note to be:
 | ADR-021 | The index is rebuilt rather than migrated when its schema changes | Accepted | [Core § 4.1](core-specification.md#41-database) |
 | ADR-022 | Links store their target as written; resolution is computed on request | Accepted | [Core § 4.2](core-specification.md#42-tables) |
 | ADR-023 | Typst's official parser, `typst-syntax`, is compiled to WebAssembly; extraction is written in TypeScript | Accepted | [Core § 3.1](core-specification.md#31-syntax) |
+| ADR-024 | The package is copied into the knowledge base and imported by its path, so that the base is self-contained | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
+| ADR-025 | A command initializes a knowledge base without modifying existing files; a folder is a base if it contains `pkm.typ` at its root | Accepted | [§ 10.1](#101-knowledge-base) |
 
 ## 3. Document model
 
@@ -421,7 +423,7 @@ MyPKM/
 └── pkm.typ         Shared document configuration
 ```
 
-The structure remains simple, with few configuration files. `packages/` can contain a local version of the `pkm` package; documents can also use a published version where appropriate. The package source code must not be mixed with knowledge documents.
+The structure remains simple, with few configuration files. These folders are created when needed. `packages/pkm/` contains the version of the package used by the base. The package source code must not be mixed with knowledge documents.
 
 ### 10.2. Extension code
 
@@ -445,6 +447,8 @@ src/
 └── validation/     Validation and diagnostics
 tests/              Unit and integration tests
 ```
+
+Only `extension/`, `commands/` and `views/` import `vscode`. Outside `src/`, `base/` and `templates/` contain the files copied into a new knowledge base.
 
 The Typst package has its own separate directory, `packages/pkm/`, with its own tests and documentation.
 

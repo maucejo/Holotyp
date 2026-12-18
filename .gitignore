@@ -6,3 +6,4 @@ dist/
 Tessera.md
 CLAUDE.md
 target/
+.vscode-test/
