@@ -1,0 +1,537 @@
+# Tessera
+
+> **Build your knowledge, one piece at a time.**
+> A personal knowledge environment for Typst (VSCode extension)
+
+Design document, version 1.1
+
+## Contents
+
+1. [Vision](#1-vision)
+2. [Architecture decisions](#2-architecture-decisions)
+3. [Document model](#3-document-model)
+4. [Metadata](#4-metadata)
+5. [Links and inclusions](#5-links-and-inclusions)
+6. [`pkm` Typst package](#6-pkm-typst-package)
+7. [PKM engine](#7-pkm-engine)
+8. [Typst parser](#8-typst-parser)
+9. [Storage](#9-storage)
+10. [File organization](#10-file-organization)
+11. [Technology stack](#11-technology-stack)
+12. [Usage scenario](#12-usage-scenario)
+13. [Risks and responses](#13-risks-and-responses)
+14. [Roadmap](#14-roadmap)
+
+## 1. Vision
+
+Tessera is a personal knowledge management (PKM) environment in VSCode, where notes, metadata, links and documents form a coherent system built around Typst. Here, Typst is not merely a storage format but a programmable document layer.
+
+Tessera is not just another note-taking extension. It brings together three environments that are usually separate:
+
+- **Knowledge**: organizing knowledge;
+- **Documents**: writing and typesetting with Typst;
+- **Graph**: relations and navigation.
+
+**Guiding principle.** A piece of knowledge is simultaneously a standalone document unit, an element of a knowledge graph and a resource that can be composed into larger documents. This property guides the entire architecture.
+
+It must therefore be possible for a note to be:
+
+- read and compiled independently;
+- indexed without full compilation;
+- referenced by another note;
+- included in a composite document;
+- used as a fragment without losing its document identity.
+
+## 2. Architecture decisions
+
+| ID | Decision | Status | Details |
+|---|---|---|---|
+| ADR-001 | Typst is the native format for notes | Accepted | [§ 3](#3-document-model) |
+| ADR-002 | Metadata is declared in Typst | Accepted | [§ 4](#4-metadata) |
+| ADR-003 | A Typst package provides the document API | Accepted | [§ 6](#6-pkm-typst-package) |
+| ADR-004 | Notes are standalone and composable | Accepted | [§ 3](#3-document-model) |
+| ADR-005 | Identifiers are independent of paths | Accepted | [§ 3.4](#34-identifiers) |
+| ADR-006 | Files are the source of truth | Accepted | [§ 9.1](#91-sources-of-truth) |
+| ADR-007 | SQLite contains only the index and derived data | Accepted | [§ 9](#9-storage) |
+| ADR-008 | The document graph is distinct from the semantic graph | Accepted | [§ 3.5](#35-two-distinct-graphs) |
+| ADR-009 | The PKM engine is independent of VSCode | Accepted | [§ 7](#7-pkm-engine) |
+| ADR-010 | Compilation relies on a deterministic manifest | Accepted | [§ 5.3](#53-resolution-manifest) |
+| ADR-011 | A note is declared by a single `note(...)` call at the top of the file, with literal values | Proposed | [Spec. § 3](document-specification.md#3-note-declaration) |
+| ADR-012 | Notes import `/pkm.typ`, which pins the package version | Proposed | [Spec. § 2](document-specification.md#2-files) |
+| ADR-013 | `anchor` identifies sections and fragments, without relying on native labels | Proposed | [Spec. § 4.2](document-specification.md#42-anchors) |
+| ADR-014 | Inclusion cycles are detected between notes, not between sections | Proposed | [Spec. § 6](document-specification.md#6-inclusions) |
+| ADR-015 | Custom properties are grouped in `extra` | Proposed | [Spec. § 3.3](document-specification.md#33-properties) |
+
+## 3. Document model
+
+### 3.1. Levels of representation
+
+| Level | Name | Content |
+|---|---|---|
+| 1 | Knowledge Entity | Identity and metadata: identifier, title, type, status, tags |
+| 2 | Document Structure | Typst content: sections, fragments, links, equations, figures, references |
+| 3 | Compiled Representation | PDF, composite document, link manifest, final rendering |
+
+These levels are complementary but must not be confused. In particular, a compiled representation is never the source of truth for a note.
+
+### 3.2. Document objects
+
+| Object | Identity | Standalone | Reusable |
+|---|---|---|---|
+| Note | UUID | Yes | Yes |
+| Section | Local ID | No | Yes |
+| Fragment | Local ID or UUID | No | Yes |
+| Composite document | UUID | Yes | Yes |
+| Resource | ID or stable path | Yes | Yes |
+
+**Note.** A unit of knowledge that is always identifiable. It has its own metadata, identifier, title, content, sections, links and references. It can be opened, edited, previewed and compiled independently.
+
+**Fragment.** A reusable part of a document. It has a fragment identifier, Typst content, a position in the parent document and, optionally, local metadata. It does not necessarily have a global identifier.
+
+A fragment does not become a note merely by being included in another document. If it becomes important enough, it can be extracted into a standalone note, preserving its references and original identity where possible.
+
+> **Example.** The note *Proper Complex Gaussian Processes* contains sections on the definition of complex Gaussian processes, the *properness* property, covariance and pseudo-covariance, complex kernels and positivity properties. It is standalone, but its section on complex kernels can be included in a broader document on force reconstruction methods. It must therefore be possible to reference the whole note or a single section.
+
+### 3.3. Categories of Typst documents
+
+- **Knowledge documents**: regular notes, with PKM metadata, that can be indexed.
+- **Composition documents**: documents intended to produce a report, an article or a synthesis from notes and fragments.
+
+A composite document is itself a standalone Typst note: it can be indexed, with its own metadata and relations.
+
+### 3.4. Identifiers
+
+- **Notes**: global UUID, independent of the file path.
+- **Sections**: identifier local to the note.
+- **Fragments**: local identifier, and an optional global identifier.
+
+A reference to a section combines the note's identifier with the section's. It thus remains stable even if the section heading changes.
+
+### 3.5. Two distinct graphs
+
+| Graph | Describes |
+|---|---|
+| Knowledge graph | The intellectual relations between notes |
+| Dependency graph | The inclusions needed to compose a document |
+
+A note can be linked to ten others without including any of them. Conversely, a report can include fifteen fragments that have no particular semantic relation to one another.
+
+## 4. Metadata
+
+### 4.1. Principle
+
+Metadata consists of native Typst declarations, without a second language such as YAML or TOML. This choice provides:
+
+- consistency with the native format and no auxiliary files;
+- typed properties and the possibility of validation functions;
+- extensibility and natural integration with templates.
+
+**Constraint: static declarations.** Since Typst is programmable, a declaration may depend on variables, functions or conditions. However, statically reading metadata and evaluating a document are two different operations, and the engine must not have to execute a document to discover its identifier. Metadata therefore follows a strict convention: static values and a defined schema.
+
+### 4.2. Schema
+
+The full definition (values, constraints, diagnostics) is given in the [document format specification](document-specification.md).
+
+| Property | Type | Required |
+|---|---|---|
+| `id` | Identifier | Yes |
+| `title` | String | Yes |
+| `type` | Extensible enumeration | Yes |
+| `created` | Date | Yes |
+| `modified` | Date | No |
+| `status` | Enumeration | Yes |
+| `tags` | Array of strings | No |
+| `aliases` | Array of strings | No |
+| `description` | String | No |
+| `projects` | Array of identifiers | No |
+
+In addition, there are:
+
+- a required `schema-version` property, so that the format can evolve without breaking old notes;
+- custom properties, grouped in `extra`.
+
+### 4.3. Declared and computed metadata
+
+Declarative metadata is stored in Typst; computed information is kept in the index.
+
+| Metadata | Source |
+|---|---|
+| Identifier, title, tags, creation date | Typst |
+| Last modification date | File system / document management |
+| Number of backlinks, words, relations | SQLite index |
+
+The modification date is kept in the index, so that updating it automatically does not modify the Typst file on every save. The optional `modified` property holds an editorial modification date, if needed.
+
+## 5. Links and inclusions
+
+### 5.1. Link families
+
+| Family | Usage |
+|---|---|
+| Note | Reference to another note |
+| Section | Reference to an identified section |
+| Fragment | Inclusion of a fragment |
+| Resource | Reference to a PDF or an image |
+
+Semantic relations remain distinct from document links: a link between two notes does not automatically imply a `supports` or `derived-from` relation.
+
+### 5.2. Separation between resolution and rendering
+
+The Typst package can produce a consistent link, but never looks up a note in the knowledge base. Resolving identifiers is the extension's responsibility, which avoids turning Typst compilation into a document search engine.
+
+The process is deterministic:
+
+1. The package declares a reference.
+2. The extension (PKM Link Resolver) resolves the identifier and checks the destination.
+3. The manifest describes the destination.
+4. The compiler produces the final link in the document.
+
+The extension and the package must therefore share a well-defined reference protocol.
+
+### 5.3. Resolution manifest
+
+The engine generates a manifest that allows documents to be compiled outside VSCode. It contains:
+
+- note identifiers;
+- relative paths;
+- available anchors;
+- aliases;
+- document destinations;
+- the schema version.
+
+Paths are relative to the PKM root, never absolute, to ensure portability. The manifest can be regenerated and is not a second database.
+
+### 5.4. Inclusion rules
+
+- A note can include another note or a section.
+- A section can be included in several documents.
+- An inclusion keeps a reference to its source.
+- Circular inclusions are forbidden.
+- Dependencies must be identifiable.
+- The host document controls its presentation environment.
+
+**Separation between content and presentation.** A fragment mainly contains document content and does not implicitly import the global styles of its original document. General styles are applied by the host document or by the composition template.
+
+## 6. `pkm` Typst package
+
+The package, provisionally named `pkm`, is the document interface of the system. It is a library independent of the extension, whose stable API remains usable when VSCode is not open.
+
+### 6.1. Scope
+
+| Submodule | Responsibility |
+|---|---|
+| Metadata | Declaring and presenting metadata |
+| Links | Links to notes |
+| Anchors | Section and fragment identifiers |
+| Includes | Content inclusion |
+| Bibliography | Bibliographic references |
+| Document | Document composition functions |
+
+The following belong to the PKM engine, not to the package: the search engine, the SQLite database, the knowledge graph, the extension's file system and project management.
+
+### 6.2. API
+
+The API must remain consistent, stable and reasonably small. Its names avoid `include`, a reserved Typst keyword, as well as `link` and `ref`, which are native functions.
+
+| Function | Role |
+|---|---|
+| `note` | Declare a note's metadata |
+| `note-link` | Create a link, with free text, to a note, section or fragment |
+| `note-ref` | Reference a note, section or fragment, with automatically generated text |
+| `resource-link` | Create a link to a resource |
+| `anchor` | Define a document anchor |
+| `transclude` | Include a note, section or fragment |
+| `embed` | Include content in the current document |
+| `citation` | Produce a bibliographic citation |
+| `note-info` | Display information about a note |
+
+`transclude` refers to the structural insertion of content into a document; `embed`, to an inclusion presented as an element embedded in the current document. Among other things, this distinction allows different styles.
+
+## 7. PKM engine
+
+### 7.1. Layered architecture
+
+Dependencies point towards the business domain.
+
+| Layer | Components |
+|---|---|
+| VSCode Adapter | Commands, events, views, configuration |
+| Application Services | Note, Link, Search, Project, Composition, Task |
+| Domain Core | Knowledge Model, Metadata Model, Link Model, Graph Model, Document Model, Validation Rules |
+| Infrastructure | Filesystem, SQLite, Typst, Git |
+| Processing | Parser, Indexer, Resolver, Validator |
+
+### 7.2. Business domain
+
+The domain is independent of Typst and VSCode, which would make it possible to create another interface without changing the data model.
+
+| Entity | Description |
+|---|---|
+| `KnowledgeBase` | Knowledge base |
+| `Note` | Identifiable document unit |
+| `Section` | Structured part of a note |
+| `Fragment` | Reusable content |
+| `Document` | Composite document |
+| `Link` | Document link |
+| `Relation` | Semantic relation |
+| `Tag` | Tag |
+| `Project` | Project |
+| `Task` | Task |
+| `Resource` | External resource |
+| `Citation` | Bibliographic reference |
+
+### 7.3. Application services
+
+Services communicate with storage and processing interfaces, not directly with SQLite or the file system.
+
+| Service | Main operations |
+|---|---|
+| `WorkspaceService` | Open, close and configure a knowledge base |
+| `NoteService` | Create, edit, move and archive |
+| `MetadataService` | Read, validate and normalize metadata |
+| `LinkService` | Create and resolve links |
+| `GraphService` | Build the graphs |
+| `SearchService` | Perform searches |
+| `IndexService` | Index and rebuild the index |
+| `CompositionService` | Build composite documents |
+| `TemplateService` | Manage templates |
+| `BibliographyService` | Manage references |
+| `ValidationService` | Check integrity |
+| `AssetService` | Manage attachments |
+| `ProjectService` | Manage projects (step 7) |
+| `TaskService` | Manage tasks (step 7) |
+
+### 7.4. Types of processing
+
+| Type | Usage | Operations |
+|---|---|---|
+| Synchronous | Fast operations | Read a note, look up indexed metadata, resolve a link, display backlinks |
+| Asynchronous | Potentially long operations | Indexing, global search, graph rebuilding, knowledge base validation, composite document generation |
+| Scheduled or event-driven | Automatic operations | Change detection, cleanup of stale indexes, periodic link checking, document state synchronization |
+
+A local processing queue is sufficient; a distributed messaging system is not necessary.
+
+## 8. Typst parser
+
+The parser is the most sensitive technical component: the reliability of the entire PKM depends on it. It must understand enough Typst to extract document information without compiling documents in full.
+
+### 8.1. Limits of regular expressions
+
+A text search is sufficient for a simple declaration, but becomes fragile in the presence of comments, strings, nested blocks, conditions, dynamic expressions, custom functions or function calls. It risks mistaking ordinary text for an actual PKM declaration.
+
+### 8.2. Components
+
+| Component | Function |
+|---|---|
+| Syntax Parser | Analyzes the Typst syntactic structure |
+| PKM Extractor | Extracts recognized PKM constructs |
+| Semantic Validator | Checks the consistency of the extracted data |
+
+The parser recognizes a limited list of conventional constructs, without trying to interpret the user's custom functions:
+
+- metadata declaration;
+- reference to a note or section;
+- anchor declaration;
+- fragment inclusion.
+
+### 8.3. Technology choice
+
+| Strategy | Advantages | Disadvantages |
+|---|---|---|
+| Specialized TypeScript parser | Simple integration with VSCode | Grammar maintenance |
+| Parser based on Typst's Rust ecosystem | Closer to Typst syntax | More complex integration and distribution |
+
+**Recommendation.** Start with a TypeScript layer following a very restrictive document grammar, behind an abstraction that allows the parser to be replaced. A more mature version would preferably rely on Typst's syntax libraries, once the stability of their public interfaces has been verified.
+
+### 8.4. Error handling
+
+The parser distinguishes between:
+
+- a Typst syntax error;
+- a PKM declaration error;
+- missing metadata;
+- an invalid link;
+- an unsupported PKM construct.
+
+An indexing failure must never, on its own, prevent a note from being opened or compiled.
+
+## 9. Storage
+
+Storage is hybrid, with a clear separation between persistent data and derived data.
+
+### 9.1. Sources of truth
+
+| Medium | Status | Content |
+|---|---|---|
+| Typst files | Source of truth | Notes, metadata, sections, composite documents |
+| Local resources | Source of truth | PDFs, images, data files, other attachments |
+| SQLite | Derived data | Index, backlinks, computed relations, search, cache |
+| PKM manifest | Derived data | Identifier resolution, destinations, composition information |
+
+### 9.2. Relational schema
+
+| Group | Tables |
+|---|---|
+| Documents | `notes`, `sections`, `fragments` |
+| Taxonomy | `tags`, `note_tags`, `aliases` |
+| Relations | `links`, `relations` |
+| Organization | `projects`, `project_notes`, `tasks` |
+| Resources | `resources`, `note_resources` |
+| Bibliography | `citations`, `note_citations` |
+| Search | `note_fts` |
+| Infrastructure | `index_state`, `schema_migrations` |
+
+`sections` and `fragments` are indexed representations of the Typst files; they must not become competing editable copies.
+
+### 9.3. Version management
+
+Three versions evolve independently:
+
+1. the Typst metadata schema;
+2. the SQLite schema;
+3. the Typst package API.
+
+This independence is particularly important if the package is used in documents compiled outside VSCode.
+
+## 10. File organization
+
+### 10.1. Knowledge base
+
+```text
+MyPKM/
+├── notes/          General notes, concepts and permanent knowledge
+├── inbox/          Temporary captures and ideas
+├── daily/          Daily notes
+├── projects/       Projects and associated documents
+├── publications/   Articles, reports and composite documents
+├── resources/      PDFs, images and external files
+├── bibliography/   BibTeX files
+├── templates/      Note and document templates
+├── packages/       Local Typst packages, including pkm
+├── .pkm/           Index, cache, manifest and internal configuration
+└── pkm.typ         Shared document configuration
+```
+
+The structure remains simple, with few configuration files. `packages/` can contain a local version of the `pkm` package; documents can also use a published version where appropriate. The package source code must not be mixed with knowledge documents.
+
+### 10.2. Extension code
+
+```text
+src/
+├── extension/      VSCode initialization
+├── commands/       Commands
+├── views/          Explorer, Dashboard, Graph
+├── application/    Application services
+├── domain/         Business model
+├── parser/         Typst parsing
+├── extraction/     Extraction of PKM constructs
+├── indexing/       Indexing
+├── graph/          Graph
+├── search/         Search
+├── storage/        SQLite and file system
+├── resolution/     Link resolution
+├── composition/    Composite documents
+├── typst/          Typst integration
+├── bibliography/   Bibliography
+└── validation/     Validation and diagnostics
+tests/              Unit and integration tests
+```
+
+The Typst package has its own separate directory, with its own tests and documentation.
+
+## 11. Technology stack
+
+Stack selected for the first implementation:
+
+| Layer | Technology |
+|---|---|
+| VSCode extension | TypeScript |
+| Business model | TypeScript |
+| Interface | VSCode API |
+| Advanced graphical interfaces | Webviews |
+| Documents | Typst |
+| Document package | Typst package |
+| Initial parsing | Specialized TypeScript parser |
+| Future advanced parsing | Typst's Rust syntax ecosystem |
+| Document storage | File system |
+| Index | SQLite |
+| Search | SQLite FTS5 |
+| Graph | Internal graph model |
+| Visualization | Cytoscape.js |
+| Bibliography | BibTeX |
+| Tests | Vitest |
+| Version control | Git |
+
+A local extension with a modular engine is more than sufficient. The following are ruled out for now: a PostgreSQL database, a separate Node.js backend, a permanent local server, a microservices architecture and any mandatory dependency on an external API.
+
+## 12. Usage scenario
+
+This scenario checks the consistency of the architecture: creating a note on complex Gaussian process kernels, then reusing it.
+
+**Creation**
+
+1. The user runs the *Create Note* command and selects the `concept` type.
+2. The extension generates a unique identifier.
+3. It creates a Typst file from the template.
+4. The document opens in VSCode.
+
+**Editing.** The user writes in Typst and adds a reference to a note about *properness*. The extension suggests existing notes as the user types.
+
+**Indexing**, on save:
+
+1. The file is detected.
+2. The parser analyzes the metadata.
+3. References are extracted.
+4. Sections are identified.
+5. The data is validated.
+6. SQLite is updated.
+7. The graph is updated.
+
+**Reuse.** In a synthesis document on Gaussian processes, the user includes only the section on complex kernels. The engine resolves the note and section identifiers, then the composition system prepares the content to include. The synthesis document is compiled independently.
+
+**Navigation.** From the initial note, the user can:
+
+- view its backlinks;
+- display its local graph;
+- find associated publications;
+- access the projects that use it;
+- identify the composite documents that include it.
+
+## 13. Risks and responses
+
+| Risk | Response |
+|---|---|
+| Dynamic metadata that is difficult to analyze | Static, declarative convention |
+| Unresolved links outside VSCode | Resolution manifest |
+| Circular inclusions | Dependency graph and validation |
+| Typst style conflicts | Content / presentation separation |
+| External file changes | File system watching |
+| Stale index | Incremental and full rebuilds |
+| Moving a note | Path-independent identifiers |
+| Format evolution | Independent schema versions |
+
+## 14. Roadmap
+
+Priority is given to the document format and the composition mechanism.
+
+### 14.1. Steps
+
+| Step | Content | Deliverable |
+|---|---|---|
+| 1. Format specification | Metadata syntax, property schema, identifiers, document types, sections and anchors, link conventions | Document format specification |
+| 2. Typst package | Metadata, link, anchor and inclusion API; document templates | Standalone document library |
+| 3. PKM Core | Business model, parser, Metadata Engine, Link Resolver, SQLite index, validation | Document engine independent of VSCode |
+| 4. VSCode extension | Explorer, commands, search, backlinks, navigation, Typst integration | First usable version |
+| 5. Knowledge Graph | Typed relations, global and local graph, filters, orphan note analysis | Relational navigation system |
+| 6. Composite documents | Inclusion of notes and sections, dependency management, compilation, PDF export | Complete document environment |
+| 7. Advanced features | Daily Notes, Inbox, projects and tasks, bibliography, Dashboard | Integrated personal environment |
+
+### 14.2. Next action
+
+Before developing the extension, write the three specifications that form the foundation of the project:
+
+1. **PKM Document Specification**: Typst note format, metadata, identifiers, sections and fragments.
+2. **PKM Typst Package Specification**: public package API, management of links, anchors, inclusions and composition.
+3. **PKM Core Specification**: business model, SQLite schema, parser, indexing, link resolution and service architecture.
+
+Once these documents are defined, developing the extension will be more straightforward and the fundamental decisions will no longer be called into question with each new feature.
