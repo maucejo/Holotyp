@@ -12,7 +12,13 @@ const allowed: Record<string, string[]> = {
   graph: ["domain", "resolution"],
   validation: ["domain", "resolution", "graph"],
   indexing: ["domain", "resolution", "bibliography"],
+  search: ["domain"],
   storage: ["domain"],
+  // The only layer that chooses implementations.
+  application: [
+    "domain", "parser", "extraction", "resolution", "graph", "validation", "indexing", "search",
+    "storage",
+  ],
 };
 
 const root = join(import.meta.dirname, "../src");

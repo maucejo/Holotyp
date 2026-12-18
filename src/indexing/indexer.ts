@@ -54,6 +54,11 @@ export class Indexer {
     });
   }
 
+  /** Resolves when the updates already requested are finished. */
+  async idle(): Promise<void> {
+    await this.#queue;
+  }
+
   #enqueue<T>(task: () => Promise<T>): Promise<T> {
     const result = this.#queue.then(task);
     this.#queue = result.catch(() => {});

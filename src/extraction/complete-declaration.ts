@@ -1,10 +1,11 @@
+import type { CalendarDate } from "../domain/environment.ts";
 import type { NoteParser } from "../domain/parsed-file.ts";
 import { quote } from "./values.ts";
 
 export interface NewNote {
   id: string;
   title: string;
-  created: { year: number; month: number; day: number };
+  created: CalendarDate;
   /** Replaces the type of the template. */
   type?: string;
 }

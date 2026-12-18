@@ -17,6 +17,8 @@ export interface FileStore {
   read(path: string): Promise<string>;
   /** Replaces a file atomically, creating its folder if necessary. */
   write(path: string, content: string): Promise<void>;
+  /** Creates a file and its folder. Returns `false`, without writing, if it already exists. */
+  create(path: string, content: string): Promise<boolean>;
 }
 
 export interface FileState extends FileInfo {
@@ -47,6 +49,34 @@ export interface CitationKey {
   path: string;
 }
 
+export interface SearchFilters {
+  type?: string;
+  status?: string;
+  /** Compared without case. */
+  tag?: string;
+  /** UUID of a project. */
+  project?: string;
+}
+
+export interface SearchQuery extends SearchFilters {
+  /**
+   * Terms that must all be present, each with its spelling variants. A term is the beginning
+   * of a word. Without any term, every note is selected.
+   */
+  terms: string[][];
+  limit: number;
+}
+
+export interface SearchResult {
+  path: string;
+  id: string;
+  title?: string;
+  type?: string;
+  status?: string;
+  /** Extract of the content, with the position of the matches. */
+  excerpt: { text: string; matches: Range[] };
+}
+
 /** Derived data: it can be cleared and rebuilt from the files at any time. */
 export interface IndexStore {
   /** Analyzed files, including those that are not notes. */
@@ -59,6 +89,10 @@ export interface IndexStore {
   diagnostics(): Map<string, Diagnostic[]>;
   citations(): CitationKey[];
   setCitations(citations: CitationKey[]): void;
+  /** Best results first. */
+  search(query: SearchQuery): SearchResult[];
+  /** Changes whenever the index is modified, including by another process. */
+  revision(): string;
   clear(): void;
   close(): void;
 }

@@ -1,0 +1,48 @@
+import type { IndexedNote, IndexStore } from "../domain/stores.ts";
+import { inclusionKinds, linkKinds, ReferenceGraph } from "../graph/reference-graph.ts";
+import { Resolver } from "../resolution/resolver.ts";
+
+/** Notes of the index at a given time, with what is computed from them. */
+export class Snapshot {
+  readonly notes: IndexedNote[];
+  readonly resolver: Resolver;
+  readonly #byPath: Map<string, IndexedNote>;
+  #links?: ReferenceGraph;
+  #inclusions?: ReferenceGraph;
+
+  constructor(notes: IndexedNote[]) {
+    this.notes = notes;
+    this.resolver = new Resolver(notes);
+    this.#byPath = new Map(notes.map((note) => [note.path, note]));
+  }
+
+  note(path: string): IndexedNote | undefined {
+    return this.#byPath.get(path);
+  }
+
+  get links(): ReferenceGraph {
+    return (this.#links ??= new ReferenceGraph(this.notes, this.resolver, linkKinds));
+  }
+
+  get inclusions(): ReferenceGraph {
+    return (this.#inclusions ??= new ReferenceGraph(this.notes, this.resolver, inclusionKinds));
+  }
+}
+
+/** Gives the current snapshot, read again only when the index has changed. */
+export class SnapshotProvider {
+  readonly #index: Pick<IndexStore, "notes" | "revision">;
+  #cached: { revision: string; snapshot: Snapshot } | undefined;
+
+  constructor(index: Pick<IndexStore, "notes" | "revision">) {
+    this.#index = index;
+  }
+
+  current(): Snapshot {
+    const revision = this.#index.revision();
+    if (this.#cached?.revision !== revision) {
+      this.#cached = { revision, snapshot: new Snapshot(this.#index.notes()) };
+    }
+    return this.#cached.snapshot;
+  }
+}

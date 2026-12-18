@@ -64,6 +64,18 @@ export class NodeFileStore implements FileStore {
     }
   }
 
+  async create(path: string, content: string): Promise<boolean> {
+    const location = this.#locateOrThrow(path);
+    await mkdir(dirname(location), { recursive: true });
+    try {
+      await writeFile(location, content, { flag: "wx" });
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+      throw error;
+    }
+  }
+
   /** Absolute location of a path, or `undefined` if it is outside the base. */
   #locate(path: string): string | undefined {
     const location = resolve(this.#root, path);

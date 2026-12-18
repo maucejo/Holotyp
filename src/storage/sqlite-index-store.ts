@@ -9,10 +9,18 @@ import type {
   IndexChange,
   IndexedNote,
   IndexStore,
+  SearchQuery,
+  SearchResult,
 } from "../domain/stores.ts";
 import { indexVersion, schema } from "./schema.ts";
 
 type Row = Record<string, string | number | null>;
+
+/** Weights of the columns of `note_fts`: title, aliases, tags, description and body. */
+const weights = "10, 5, 5, 2, 1";
+
+/** Delimiters of the matches in an excerpt: control characters, absent from documents. */
+const [matchStart, matchEnd] = ["\u0002", "\u0003"];
 
 /** SQLite result codes that mean that the file is not a usable database. */
 const unusable = [11 /* SQLITE_CORRUPT */, 26 /* SQLITE_NOTADB */];
@@ -128,6 +136,55 @@ export class SqliteIndexStore implements IndexStore {
     });
   }
 
+  search({ terms, type, status, tag, project, limit }: SearchQuery): SearchResult[] {
+    const conditions: string[] = [];
+    const values: (string | number)[] = [];
+    const filter = (condition: string, value: string | undefined) => {
+      if (value === undefined) return;
+      conditions.push(condition);
+      values.push(value);
+    };
+    // Quoting makes FTS5 operators ordinary text.
+    const quoted = (term: string) => `"${term.replaceAll('"', '""')}"*`;
+    const match = terms.map((variants) => `(${variants.map(quoted).join(" OR ")})`).join(" AND ");
+    if (terms.length > 0) filter("note_fts MATCH ?", match);
+    filter("notes.type = ?", type);
+    filter("notes.status = ?", status);
+    filter(
+      "EXISTS (SELECT 1 FROM note_tags WHERE file = notes.file AND key = ?)",
+      tag?.toLowerCase(),
+    );
+    filter("EXISTS (SELECT 1 FROM project_notes WHERE file = notes.file AND project = ?)", project);
+    const [excerpt, order] =
+      terms.length > 0
+        ? [`snippet(note_fts, 4, '${matchStart}', '${matchEnd}', '…', 24)`, `bm25(note_fts, ${weights}),`]
+        : ["substr(note_fts.body, 1, 160)", ""];
+    return this.#all(
+      `SELECT files.path, notes.id, notes.title, notes.type, notes.status, ${excerpt} AS excerpt
+       FROM note_fts JOIN notes ON notes.file = note_fts.rowid JOIN files ON files.id = notes.file
+       ${conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : ""}
+       ORDER BY ${order} notes.title COLLATE NOCASE, files.path LIMIT ?`,
+      ...values,
+      limit,
+    ).map((row) => ({
+      path: row.path as string,
+      id: row.id as string,
+      ...optional({
+        title: row.title as string | null,
+        type: row.type as string | null,
+        status: row.status as string | null,
+      }),
+      excerpt: toExcerpt(row.excerpt as string),
+    }));
+  }
+
+  revision(): string {
+    // `data_version` follows the other connections, and `total_changes` this one.
+    const { data_version: others } = this.#all("PRAGMA data_version")[0]!;
+    const { changes } = this.#all("SELECT total_changes() AS changes")[0]!;
+    return `${others}:${changes}`;
+  }
+
   clear(): void {
     this.#transaction(() => {
       for (const table of ["files", "citations", "note_fts"]) this.#run(`DELETE FROM ${table}`);
@@ -202,8 +259,8 @@ export class SqliteIndexStore implements IndexStore {
     return Map.groupBy(rows, (row) => row.file as number);
   }
 
-  #all(sql: string): Row[] {
-    return this.#prepare(sql).all() as Row[];
+  #all(sql: string, ...values: (string | number)[]): Row[] {
+    return this.#prepare(sql).all(...values) as Row[];
   }
 
   #run(sql: string, ...values: (string | number | null)[]) {
@@ -285,6 +342,18 @@ function toReference(row: Row): Reference {
   if (kind === "resource") return { kind, path: target, range: position };
   if (kind === "citation") return { kind, key: target, range: position };
   return { kind, id: target, ...optional({ anchor: row.anchor as string | null }), range: position };
+}
+
+function toExcerpt(marked: string): SearchResult["excerpt"] {
+  let text = "";
+  const matches: Range[] = [];
+  let start = 0;
+  for (const part of marked.replace(/\s+/g, " ").split(/([\u0002\u0003])/)) {
+    if (part === matchStart) start = text.length;
+    else if (part === matchEnd) matches.push({ start, end: text.length });
+    else text += part;
+  }
+  return { text, matches };
 }
 
 function range(start: Row[string] | undefined, end: Row[string] | undefined): Range | undefined {

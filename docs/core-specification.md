@@ -17,7 +17,8 @@ The engine is a TypeScript library that runs in Node.js. It does not import `vsc
 | `src/extraction/` | Syntax tree to `ParsedFile` (§ 3.2) | `domain`, `parser` |
 | `src/bibliography/` | BibTeX keys | Nothing |
 | `src/resolution/` | Resolution and manifest (§ 5 and 6) | `domain` |
-| `src/graph/`, `src/search/` | Graphs and search (§ 7) | `domain`, `resolution` |
+| `src/graph/` | Graphs (§ 7) | `domain`, `resolution` |
+| `src/search/` | Search terms and completion (§ 7) | `domain` |
 | `src/validation/` | Diagnostics that require the index (§ 6) | `domain`, `resolution`, `graph` |
 | `src/indexing/` | Index updates (§ 5) | `domain`, `resolution`, `bibliography` |
 | `src/storage/` | SQLite and file system implementations | `domain` |
@@ -77,7 +78,7 @@ Diagnostic messages are in English. The code is the stable part, on which tests 
 |---|---|
 | `SyntaxParser` | `parse(source): SyntaxTree`, in `src/parser/`. Implemented by `typst-syntax` |
 | `NoteParser` | `parse(source): ParsedFile`. Implemented by the extractor |
-| `FileStore` | List, read and atomically write the files of a base |
+| `FileStore` | List, read, create and atomically write the files of a base |
 | `IndexStore` | Update and query the index |
 | `Clock`, `IdGenerator` | Current date and UUIDs, fixed in tests |
 
@@ -249,11 +250,13 @@ A reference to a duplicated identifier is reported as PKM401, with a message tha
 ## 7. Graphs and search
 
 - **Dependency graph**: resolved `transclude` and `embed` references between notes. It is used for cycles and for the notes that depend on a given note.
-- **Link graph**: resolved `link` and `ref` references. It provides backlinks and orphan notes.
+- **Link graph**: resolved `link` and `ref` references. It provides backlinks.
 
-The two graphs are exposed separately. The knowledge graph, made of semantic relations, will be added in step 5.
+The two graphs are exposed separately. A note's references to itself are never listed as backlinks or dependencies. An orphan note has neither links nor inclusions, in either direction, with another note. The knowledge graph, made of semantic relations, will be added in step 5.
 
-**Search** uses `note_fts`, ignoring case and diacritics. Each word typed is a prefix, and all words must be present. The user's input is escaped: FTS5 operators are not exposed. Results are ranked with `bm25`, giving more weight to the title, then to aliases and tags. They can be filtered by type, status, tag and project.
+**Search** uses `note_fts`, ignoring case, diacritics and ligatures. Each word typed is a prefix, and all words must be present. The user's input is escaped: FTS5 operators are not exposed. Results are ranked with `bm25`, giving more weight to the title, then to aliases and tags. They can be filtered by type, status, tag and project, and come with an excerpt of the content.
+
+**Completion** suggests targets for references: notes whose title or an alias contains the text typed. Labels that start with it come first, then those with a word that does. Duplicated notes are left out, since they cannot be referenced.
 
 ## 8. Services
 
@@ -261,15 +264,17 @@ Step 3 implements the following services:
 
 | Service | Operations |
 |---|---|
-| `WorkspaceService` | Open a base (creating `.pkm/` if necessary) and close it |
-| `IndexService` | Update changed paths, update everything, rebuild |
-| `NoteService` | Create a note from a template, get a note by path or identifier, list notes |
+| `WorkspaceService` | Open a base (creating `.pkm/` if necessary), giving access to the other services, and close it |
+| `Indexer` | Update changed paths, update everything, rebuild |
+| `NoteService` | Create a note from a template, list templates, get a note by path or identifier, list notes |
 | `LinkService` | Resolve a target, list backlinks and outgoing links |
 | `GraphService` | Dependencies, dependents, orphan notes |
 | `SearchService` | Search, complete titles and aliases |
 | `ValidationService` | Diagnostics of a file or of the whole base |
 
-`NoteService.create` takes a title, a type, a template and a folder. The file name is derived from the title: lowercase, without diacritics, words separated by hyphens, with a numeric suffix if the file already exists. It never overwrites a file.
+`WorkspaceService.open` does not update the index, so that the adapter can do it in the background. The services keep the notes in memory and read them again when the index has changed, including from another window.
+
+`NoteService.create` takes a title, the path of a template and, optionally, a type and a folder. By default, the type is the template's, and the folder is the [usual one](document-specification.md#34-document-types) for this type. The file name is derived from the title: lowercase, without diacritics, words separated by hyphens, with a numeric suffix if the file already exists. It never overwrites a file. Creation fails, without writing anything, if the template is missing or the resulting note would be invalid.
 
 Besides note creation, the engine writes only in `.pkm/`.
 
