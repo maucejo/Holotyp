@@ -1,0 +1,358 @@
+import {
+  diagnostic,
+  type Diagnostic,
+  type DiagnosticCode,
+  type Range,
+} from "../domain/diagnostic.ts";
+import { isAnchor, isUuid } from "../domain/identifiers.ts";
+import type {
+  Fragment,
+  NoteParser,
+  NoteReferenceKind,
+  ParsedFile,
+  Reference,
+  Section,
+} from "../domain/parsed-file.ts";
+import {
+  childOf,
+  isTrivia,
+  textOf,
+  type SyntaxNode,
+  type SyntaxParser,
+  type SyntaxTree,
+} from "../parser/syntax.ts";
+import { readDeclaration } from "./metadata.ts";
+import { plainText, searchableText } from "./text.ts";
+import { expressions, NotStatic, readPair, readValue } from "./values.ts";
+
+const noteReferences: Record<string, NoteReferenceKind> = {
+  "note-link": "link",
+  "note-ref": "ref",
+  transclude: "transclude",
+  embed: "embed",
+};
+
+const apiNames = new Set([
+  "note", "anchor", "resource-link", "citation", "image", ...Object.keys(noteReferences),
+]);
+
+/** Recognizes the PKM constructs of a Typst file, by name and without evaluating it. */
+export class NoteExtractor implements NoteParser {
+  readonly #parser: SyntaxParser;
+
+  constructor(parser: SyntaxParser) {
+    this.#parser = parser;
+  }
+
+  parse(source: string): ParsedFile {
+    return new Extraction(this.#parser.parse(source)).run();
+  }
+}
+
+interface Call {
+  name: string;
+  node: SyntaxNode;
+  topLevel: boolean;
+}
+
+interface Arguments {
+  positional: SyntaxNode[];
+  named: Map<string, SyntaxNode>;
+}
+
+class Extraction {
+  readonly #tree: SyntaxTree;
+  readonly #diagnostics: Diagnostic[] = [];
+  readonly #sections: Section[] = [];
+  readonly #fragments: Fragment[] = [];
+  readonly #references: Reference[] = [];
+  /** Anchors of sections, by heading. */
+  readonly #headingAnchors = new Map<SyntaxNode, string>();
+  readonly #anchors = new Set<string>();
+
+  constructor(tree: SyntaxTree) {
+    this.#tree = tree;
+  }
+
+  run(): ParsedFile {
+    for (const { message, range } of this.#tree.errors) {
+      this.#report("PKM001", `Invalid Typst syntax: ${message}.`, range);
+    }
+
+    const calls = this.#findCalls();
+    const declarations = calls.filter((call) => call.name === "note");
+    const main = declarations.find((call) => call.topLevel) ?? declarations[0];
+    if (!main) {
+      this.#report("PKM101", "This file does not declare a note.", { start: 0, end: 0 });
+      return this.#result({});
+    }
+
+    for (const other of declarations) {
+      if (other !== main) {
+        this.#report("PKM102", "A file can only declare one note.", other.node);
+      }
+    }
+    if (!main.topLevel || !this.#isFirst(main.node)) {
+      this.#report(
+        "PKM103",
+        "`note` must be at the top level, preceded only by comments and imports.",
+        main.node,
+      );
+    }
+    const { diagnostics, type, ...declaration } = readDeclaration(this.#tree, main.node);
+    this.#diagnostics.push(...diagnostics);
+
+    for (const call of calls) {
+      if (call.name === "anchor") this.#readAnchor(call);
+      else if (call.name !== "note") this.#readReference(call);
+    }
+    this.#readSections();
+    if (type !== undefined && type !== "composite") this.#checkStyles();
+    this.#checkNames(this.#tree.root);
+    return this.#result(declaration, searchableText(this.#tree, [main.node]));
+  }
+
+  #result(declaration: Pick<ParsedFile, "note" | "declaration">, text = ""): ParsedFile {
+    return {
+      ...declaration,
+      sections: this.#sections,
+      fragments: this.#fragments,
+      references: this.#references,
+      text,
+      diagnostics: this.#diagnostics.sort((a, b) => a.range.start - b.range.start),
+    };
+  }
+
+  #report(code: DiagnosticCode, message: string, range: Range): void {
+    this.#diagnostics.push(diagnostic(code, message, range));
+  }
+
+  /** Calls to the functions of the API, in document order. */
+  #findCalls(): Call[] {
+    const calls: Call[] = [];
+    const visit = (node: SyntaxNode, topLevel: boolean): void => {
+      if (node.kind === "FuncCall" || node.kind === "MathCall") {
+        const callee = node.children[0];
+        const name = callee && textOf(this.#tree, callee);
+        if (callee && ["Ident", "MathIdent"].includes(callee.kind) && name && apiNames.has(name)) {
+          calls.push({ name, node, topLevel });
+          if (name === "note") return;
+        }
+      }
+      for (const child of node.children) visit(child, node === this.#tree.root);
+    };
+    visit(this.#tree.root, false);
+    return calls;
+  }
+
+  #isFirst(declaration: SyntaxNode): boolean {
+    const allowed = ["Hash", "ModuleImport", "Semicolon"];
+    return this.#tree.root.children
+      .slice(0, this.#tree.root.children.indexOf(declaration))
+      .every((node) => isTrivia(node) || allowed.includes(node.kind));
+  }
+
+  #arguments(call: SyntaxNode): Arguments {
+    const result: Arguments = { positional: [], named: new Map() };
+    const args = childOf(call, "Args", "MathArgs");
+    for (const node of args ? expressions(args) : []) {
+      const pair = readPair(node);
+      if (pair) result.named.set(textOf(this.#tree, pair.key), pair.value);
+      else if (node.kind !== "Error") result.positional.push(node);
+    }
+    return result;
+  }
+
+  /** String literal, or `undefined` after reporting that the argument is dynamic. */
+  #literal(node: SyntaxNode | undefined, call: Call): string | undefined {
+    const value = node && readValue(this.#tree, node);
+    if (value && !(value instanceof NotStatic) && value.type === "string") return value.value;
+    this.#report(
+      "PKM403",
+      `The target of \`${call.name}\` is not a string literal: it is not indexed.`,
+      node ?? call.node,
+    );
+    return undefined;
+  }
+
+  #readAnchor(call: Call): void {
+    const { positional, named } = this.#arguments(call.node);
+    const [idNode, body] = positional;
+    const id = this.#literal(idNode, call);
+    if (id === undefined || !idNode) return;
+    if (!isAnchor(id)) {
+      this.#report(
+        "PKM301",
+        "An anchor must be made of lowercase letters, digits and hyphens.",
+        idNode,
+      );
+      return;
+    }
+    if (!call.topLevel) {
+      this.#report("PKM303", "An anchor must be at the top level of the file.", call.node);
+      return;
+    }
+    const heading = body ? undefined : this.#headingAfter(call.node);
+    if (!body && !heading) {
+      this.#report(
+        "PKM303",
+        "An anchor without content must be immediately followed by a heading.",
+        call.node,
+      );
+      return;
+    }
+    if (this.#anchors.has(id)) {
+      this.#report("PKM302", `The anchor \`${id}\` is already defined in this note.`, idNode);
+      return;
+    }
+    this.#anchors.add(id);
+    if (heading) {
+      this.#headingAnchors.set(heading, id);
+    } else if (body) {
+      const uid = this.#readUid(named.get("uid"), call);
+      this.#fragments.push({
+        anchor: id,
+        ...(uid && { uid: uid.value, uidRange: uid.range }),
+        range: { start: body.start, end: body.end },
+      });
+    }
+  }
+
+  #readUid(
+    node: SyntaxNode | undefined,
+    call: Call,
+  ): { value: string; range: Range } | undefined {
+    if (!node || node.kind === "None") return undefined;
+    const uid = this.#literal(node, call);
+    if (uid === undefined) return undefined;
+    if (isUuid(uid)) return { value: uid, range: { start: node.start, end: node.end } };
+    this.#report("PKM106", "`uid` must be a lowercase UUID with hyphens.", node);
+    return undefined;
+  }
+
+  #headingAfter(anchor: SyntaxNode): SyntaxNode | undefined {
+    const siblings = this.#tree.root.children;
+    const next = siblings
+      .slice(siblings.indexOf(anchor) + 1)
+      .find((node) => !isTrivia(node) && node.kind !== "Semicolon");
+    return next?.kind === "Heading" ? next : undefined;
+  }
+
+  #readReference(call: Call): void {
+    const { positional, named } = this.#arguments(call.node);
+    const target = this.#literal(positional[0], call);
+    if (target === undefined) return;
+    const range = { start: call.node.start, end: call.node.end };
+    const kind = noteReferences[call.name];
+    if (kind) {
+      const anchorNode = named.get("anchor");
+      const hasAnchor = anchorNode !== undefined && anchorNode.kind !== "None";
+      const anchor = hasAnchor ? this.#literal(anchorNode, call) : undefined;
+      if (hasAnchor && anchor === undefined) return;
+      this.#references.push({ kind, id: target, ...(anchor !== undefined && { anchor }), range });
+    } else if (call.name === "citation") {
+      this.#references.push({ kind: "citation", key: target, range });
+    } else if (call.name === "resource-link" || target.startsWith("/")) {
+      this.#references.push({ kind: "resource", path: target, range });
+    }
+  }
+
+  #readSections(): void {
+    const siblings = this.#tree.root.children;
+    const level = (heading: SyntaxNode) => {
+      const marker = childOf(heading, "HeadingMarker");
+      return marker ? marker.end - marker.start : 1;
+    };
+    const isSeparator = (index: number) => {
+      const node = siblings[index]!;
+      if (isTrivia(node) || node.kind === "Hash" || node.kind === "Semicolon") return true;
+      const callee = node.kind === "FuncCall" ? node.children[0] : undefined;
+      // The anchor of the next section is not part of this one.
+      return (
+        callee !== undefined &&
+        textOf(this.#tree, callee) === "anchor" &&
+        this.#arguments(node).positional.length < 2
+      );
+    };
+    siblings.forEach((heading, index) => {
+      if (heading.kind !== "Heading") return;
+      const depth = level(heading);
+      let end = index + 1;
+      while (end < siblings.length) {
+        const node = siblings[end]!;
+        if (node.kind === "Heading" && level(node) <= depth) break;
+        end++;
+      }
+      while (end > index + 1 && isSeparator(end - 1)) end--;
+      const title = childOf(heading, "Markup");
+      const anchor = this.#headingAnchors.get(heading);
+      this.#sections.push({
+        ...(anchor !== undefined && { anchor }),
+        title: title ? plainText(this.#tree, title) : "",
+        level: depth,
+        range: { start: heading.start, end: siblings[end - 1]!.end },
+      });
+    });
+  }
+
+  #checkStyles(): void {
+    for (const node of this.#tree.root.children) {
+      if (node.kind === "SetRule" || node.kind === "ShowRule") {
+        this.#report(
+          "PKM501",
+          "Global `set` and `show` rules are not applied when the note is included.",
+          node,
+        );
+      }
+    }
+  }
+
+  /** Reports definitions and imports that change the meaning of an API name. */
+  #checkNames(node: SyntaxNode): void {
+    for (const ident of definedNames(node)) {
+      const name = textOf(this.#tree, ident);
+      if (apiNames.has(name)) {
+        this.#report(
+          "PKM502",
+          `\`${name}\` is redefined or renamed: its calls may not be indexed correctly.`,
+          ident,
+        );
+      }
+    }
+    for (const child of node.children) this.#checkNames(child);
+  }
+}
+
+function definedNames(node: SyntaxNode): SyntaxNode[] {
+  switch (node.kind) {
+    case "LetBinding": {
+      const pattern = expressions(node).find((child) => child.kind !== "Let");
+      if (!pattern) return [];
+      if (pattern.kind === "Ident") return [pattern];
+      if (pattern.kind === "Closure") return pattern.children.slice(0, 1);
+      if (pattern.kind === "Destructuring") return boundNames(pattern);
+      return [];
+    }
+    case "RenamedImportItem": {
+      const path = childOf(node, "ImportItemPath");
+      const original = path?.children.filter((child) => child.kind === "Ident").at(-1);
+      const renamed = childOf(node, "Ident");
+      return [original, renamed].filter((ident) => ident !== undefined);
+    }
+    case "ModuleImport": {
+      // `import "file.typ" as name`
+      const alias = node.children.findIndex((child) => child.kind === "As");
+      return alias < 0 ? [] : node.children.slice(alias).filter((child) => child.kind === "Ident");
+    }
+    default:
+      return [];
+  }
+}
+
+function boundNames(pattern: SyntaxNode): SyntaxNode[] {
+  return expressions(pattern).flatMap((node) => {
+    if (node.kind === "Ident") return [node];
+    if (node.kind === "Named") return boundNames({ ...node, children: expressions(node).slice(1) });
+    return ["Destructuring", "Parenthesized", "Spread"].includes(node.kind) ? boundNames(node) : [];
+  });
+}

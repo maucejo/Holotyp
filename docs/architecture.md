@@ -56,11 +56,19 @@ It must therefore be possible for a note to be:
 | ADR-008 | The document graph is distinct from the semantic graph | Accepted | [§ 3.5](#35-two-distinct-graphs) |
 | ADR-009 | The PKM engine is independent of VSCode | Accepted | [§ 7](#7-pkm-engine) |
 | ADR-010 | Compilation relies on a deterministic manifest | Accepted | [§ 5.3](#53-resolution-manifest) |
-| ADR-011 | A note is declared by a single `note(...)` call at the top of the file, with literal values | Proposed | [Spec. § 3](document-specification.md#3-note-declaration) |
-| ADR-012 | Notes import `/pkm.typ`, which pins the package version | Proposed | [Spec. § 2](document-specification.md#2-files) |
-| ADR-013 | `anchor` identifies sections and fragments, without relying on native labels | Proposed | [Spec. § 4.2](document-specification.md#42-anchors) |
-| ADR-014 | Inclusion cycles are detected between notes, not between sections | Proposed | [Spec. § 6](document-specification.md#6-inclusions) |
-| ADR-015 | Custom properties are grouped in `extra` | Proposed | [Spec. § 3.3](document-specification.md#33-properties) |
+| ADR-011 | A note is declared by a single `note(...)` call at the top of the file, with literal values | Accepted | [Spec. § 3](document-specification.md#3-note-declaration) |
+| ADR-012 | Notes import `/pkm.typ`, which pins the package version | Accepted | [Spec. § 2](document-specification.md#2-files) |
+| ADR-013 | `anchor` identifies sections and fragments, without relying on native labels | Accepted | [Spec. § 4.2](document-specification.md#42-anchors) |
+| ADR-014 | Inclusion cycles are detected between notes, not between sections | Accepted | [Spec. § 6](document-specification.md#6-inclusions) |
+| ADR-015 | Custom properties are grouped in `extra` | Accepted | [Spec. § 3.3](document-specification.md#33-properties) |
+| ADR-016 | The manifest is a JSON file read by `/pkm.typ`, which passes it to the package with a file loading function | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
+| ADR-017 | The manifest lists the inclusions of each note, so that the package can refuse cycles | Accepted | [Pkg. § 5](package-specification.md#5-inclusions) |
+| ADR-018 | The package does not validate metadata; invalid declarations still compile | Accepted | [Pkg. § 3](package-specification.md#3-declarations) |
+| ADR-019 | Templates are ordinary Typst files without placeholders; the engine completes their `note(...)` declaration | Accepted | [Pkg. § 8](package-specification.md#8-templates) |
+| ADR-020 | SQLite is accessed through the built-in `node:sqlite` module, without a native dependency | Accepted | [Core § 4.1](core-specification.md#41-database) |
+| ADR-021 | The index is rebuilt rather than migrated when its schema changes | Accepted | [Core § 4.1](core-specification.md#41-database) |
+| ADR-022 | Links store their target as written; resolution is computed on request | Accepted | [Core § 4.2](core-specification.md#42-tables) |
+| ADR-023 | Typst's official parser, `typst-syntax`, is compiled to WebAssembly; extraction is written in TypeScript | Accepted | [Core § 3.1](core-specification.md#31-syntax) |
 
 ## 3. Document model
 
@@ -197,7 +205,10 @@ The engine generates a manifest that allows documents to be compiled outside VSC
 - available anchors;
 - aliases;
 - document destinations;
-- the schema version.
+- the inclusions of each note;
+- the manifest version.
+
+Its format is defined in the [package specification](package-specification.md#2-manifest).
 
 Paths are relative to the PKM root, never absolute, to ensure portability. The manifest can be regenerated and is not a second database.
 
@@ -336,12 +347,9 @@ The parser recognizes a limited list of conventional constructs, without trying 
 
 ### 8.3. Technology choice
 
-| Strategy | Advantages | Disadvantages |
-|---|---|---|
-| Specialized TypeScript parser | Simple integration with VSCode | Grammar maintenance |
-| Parser based on Typst's Rust ecosystem | Closer to Typst syntax | More complex integration and distribution |
+The syntax parser is `typst-syntax`, Typst's official parser, compiled to WebAssembly. A single file works on all platforms, there is no Typst grammar to maintain, and syntax errors are those of Typst. In return, it requires a small Rust bridge, whose version must be updated with Typst.
 
-**Recommendation.** Start with a TypeScript layer following a very restrictive document grammar, behind an abstraction that allows the parser to be replaced. A more mature version would preferably rely on Typst's syntax libraries, once the stability of their public interfaces has been verified.
+The extraction of PKM constructs is written in TypeScript. It depends on the parser only through an interface.
 
 ### 8.4. Error handling
 
@@ -372,14 +380,15 @@ Storage is hybrid, with a clear separation between persistent data and derived d
 
 | Group | Tables |
 |---|---|
-| Documents | `notes`, `sections`, `fragments` |
-| Taxonomy | `tags`, `note_tags`, `aliases` |
-| Relations | `links`, `relations` |
-| Organization | `projects`, `project_notes`, `tasks` |
-| Resources | `resources`, `note_resources` |
-| Bibliography | `citations`, `note_citations` |
+| Documents | `files`, `notes`, `sections`, `fragments` |
+| Taxonomy | `note_tags`, `aliases` |
+| Relations | `links`, `relations` (step 5) |
+| Organization | `project_notes`, `tasks` (step 7) |
+| Bibliography | `citations` |
 | Search | `note_fts` |
-| Infrastructure | `index_state`, `schema_migrations` |
+| Infrastructure | `index_state`, `diagnostics` |
+
+Their definition is given in the [Core specification](core-specification.md#42-tables).
 
 `sections` and `fragments` are indexed representations of the Typst files; they must not become competing editable copies.
 
@@ -437,7 +446,7 @@ src/
 tests/              Unit and integration tests
 ```
 
-The Typst package has its own separate directory, with its own tests and documentation.
+The Typst package has its own separate directory, `packages/pkm/`, with its own tests and documentation.
 
 ## 11. Technology stack
 
@@ -451,10 +460,9 @@ Stack selected for the first implementation:
 | Advanced graphical interfaces | Webviews |
 | Documents | Typst |
 | Document package | Typst package |
-| Initial parsing | Specialized TypeScript parser |
-| Future advanced parsing | Typst's Rust syntax ecosystem |
+| Parsing | `typst-syntax`, compiled to WebAssembly |
 | Document storage | File system |
-| Index | SQLite |
+| Index | SQLite (`node:sqlite`) |
 | Search | SQLite FTS5 |
 | Graph | Internal graph model |
 | Visualization | Cytoscape.js |

@@ -1,0 +1,182 @@
+import { describe, expect, test } from "vitest";
+import { codes, fixtures, note, parser, syntaxParser } from "../support/parser.ts";
+
+const id = "8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19";
+
+function slices(source: string, items: { range: { start: number; end: number } }[]): string[] {
+  return items.map(({ range }) => source.slice(range.start, range.end));
+}
+
+describe("syntax tree", () => {
+  test("offsets count UTF-16 units", () => {
+    const source = "é𝒳 #f()";
+    const call = syntaxParser.parse(source).root.children.find((n) => n.kind === "FuncCall")!;
+    expect(source.slice(call.start, call.end)).toBe("f()");
+  });
+
+  test("deep nesting and odd characters", () => {
+    for (const source of ["", "\0", "\ud800", "#" + "(".repeat(50_000), "[".repeat(50_000)]) {
+      expect(() => parser.parse(source)).not.toThrow();
+    }
+  });
+});
+
+describe("metadata", () => {
+  test("all properties", () => {
+    const { source } = fixtures("valid").find(({ path }) => path.includes("gaussian-processes"))!;
+    expect(parser.parse(source).note).toEqual({
+      id,
+      schemaVersion: 1,
+      title: "Proper Complex Gaussian Processes",
+      type: "concept",
+      status: "stable",
+      created: "2026-12-01",
+      modified: "2026-12-18",
+      tags: ["gaussian processes"],
+      aliases: ["PCGP", '"proper" processes'],
+      description: "Definition and properties, Karhunen–Loève expansion.",
+      projects: ["b7c1d9e4-52af-4c36-8e0b-90a1b2c3d4e5"],
+      extra: { read: true, score: -1.5, "free key": null, sources: [], misc: {} },
+    });
+  });
+
+  test("string escapes", () => {
+    expect(parser.parse(note("", { title: String.raw`"a\\b \"c\" \u{e9}\n"` })).note?.title).toBe(
+      'a\\b "c" é\n',
+    );
+  });
+
+  test("comments between arguments", () => {
+    const result = parser.parse(note("", { tags: '( // one\n "a", /* two */ "b" )' }));
+    expect(result.note?.tags).toEqual(["a", "b"]);
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  test("a note keeps its valid properties", () => {
+    const { note: metadata, diagnostics } = parser.parse(note("", { status: '"x"', tags: '("a", 1)' }));
+    expect(metadata).toMatchObject({ title: "Title", tags: ["a"] });
+    expect(metadata).not.toHaveProperty("status");
+    expect(diagnostics.map(({ code }) => code)).toEqual(["PKM106", "PKM105"]);
+  });
+
+  test("a note with an invalid identifier is not indexed", () => {
+    expect(parser.parse(note("", { id: '"x"' })).note).toBeUndefined();
+  });
+
+  test.each([
+    ["a variable", "title", "name", "PKM104"],
+    ["none outside extra", "description", "none", "PKM105"],
+    ["an incomplete date", "modified", "datetime(year: 2026, month: 1)", "PKM104"],
+    ["February 29 of a common year", "modified", "datetime(year: 2100, month: 2, day: 29)", "PKM106"],
+    ["an uppercase type", "type", '"Concept"', "PKM106"],
+    ["an uppercase UUID", "projects", `("${id.toUpperCase()}",)`, "PKM106"],
+    ["a dynamic custom property", "extra", "(a: 1 + 1)", "PKM104"],
+  ])("%s", (_, name, value, code) => {
+    expect(codes(note("", { [name]: value }))).toEqual([code]);
+  });
+
+  test("a single item without comma is explained", () => {
+    expect(parser.parse(note("", { tags: '("a")' })).diagnostics[0]?.message).toContain("comma");
+  });
+
+  test("unknown properties of a newer schema are not reported", () => {
+    expect(codes(note("", { "schema-version": "2", future: "1" }))).toEqual(["PKM108"]);
+  });
+
+  test("a nested declaration is misplaced", () => {
+    expect(codes(`#[${note("").replace(/.*\n\n#/, "#")}]`)).toEqual(["PKM103"]);
+  });
+});
+
+describe("anchors and sections", () => {
+  test("ranges and titles", () => {
+    const source = note(`#anchor("a")
+= One _two_ $x^2$ \\#
+Text.
+== Sub
+More.
+
+#anchor("b") // comment
+= Next
+#anchor("f", uid: "${id}")[
+  = Not a section
+]`);
+    const { sections, fragments, diagnostics } = parser.parse(source);
+    expect(diagnostics).toEqual([]);
+    expect(sections.map(({ anchor, title, level }) => [anchor, title, level])).toEqual([
+      ["a", "One two x^2 #", 1],
+      [undefined, "Sub", 2],
+      ["b", "Next", 1],
+    ]);
+    expect(slices(source, sections)[0]).toMatch(/^= One[^]*More\.$/);
+    expect(slices(source, sections)[1]).toBe("== Sub\nMore.");
+    expect(fragments).toMatchObject([{ anchor: "f", uid: id }]);
+    expect(slices(source, fragments)).toEqual(["[\n  = Not a section\n]"]);
+  });
+
+  test("invalid fragment uid", () => {
+    const { fragments, diagnostics } = parser.parse(note('#anchor("f", uid: "x")[a]'));
+    expect(diagnostics.map(({ code }) => code)).toEqual(["PKM106"]);
+    expect(fragments).toMatchObject([{ anchor: "f" }]);
+  });
+});
+
+describe("references", () => {
+  test("every form and every context", () => {
+    const source = note(`- #note-link("${id}", anchor: "a")[text #citation("key")]
+$ x #note-ref("${id}") $
+#{ if false { transclude("${id}") } }
+#let later() = embed("${id}", anchor: none)
+#image("/resources/a.png") #image("relative.png") #resource-link("/resources/b.pdf")`);
+    const { references, diagnostics } = parser.parse(source);
+    expect(diagnostics).toEqual([]);
+    expect(references.map(({ range, ...reference }) => reference)).toEqual([
+      { kind: "link", id, anchor: "a" },
+      { kind: "citation", key: "key" },
+      { kind: "ref", id },
+      { kind: "transclude", id },
+      { kind: "embed", id },
+      { kind: "resource", path: "/resources/a.png" },
+      { kind: "resource", path: "/resources/b.pdf" },
+    ]);
+    expect(slices(source, references)[2]).toBe(`note-ref("${id}")`);
+  });
+
+  test("comments, strings and raw blocks are ignored", () => {
+    const source = note('// #note-ref(x)\n/* #note-ref(x) */ `#note-ref(x)` #"#note-ref(x)"\n\n```typ\n#note(x)\n```');
+    expect(parser.parse(source)).toMatchObject({ references: [], diagnostics: [] });
+  });
+
+  test("extraction continues after a syntax error", () => {
+    const { note: metadata, references } = parser.parse(note(`#f(1 2)\n\n#note-ref("${id}")`));
+    expect(metadata).toBeDefined();
+    expect(references).toHaveLength(1);
+  });
+
+  test.each([
+    '#let note-ref(x) = x',
+    '#let (a, embed) = (1, 2)',
+    '#let image = 1',
+    '#import "/pkm.typ": note-ref as see',
+    '#import "x.typ": other as citation',
+    '#import "x.typ" as note',
+  ])("redefinition: %s", (source) => {
+    expect(codes(note(source))).toContain("PKM502");
+  });
+
+  test("unrelated names", () => {
+    expect(codes(note('#let see = note-ref\n#import "x.typ": a as b\n#f(note: 1)'))).toEqual([]);
+  });
+});
+
+test("global styles", () => {
+  expect(codes(note("#show: x => x\n#[#set text(red)]\n#set text(red)"))).toEqual(["PKM501", "PKM501"]);
+  expect(codes(note("#set text(red)", { type: '"composite"' }))).toEqual([]);
+});
+
+test("searchable text", () => {
+  const { text } = parser.parse(
+    note('= Title _here_\n\nOne *two* `raw` $x + y$ three. // no\n\n- item #emph[inside] #f("no", k: [yes])\n#let a = 1'),
+  );
+  expect(text.replace(/\s+/g, " ")).toBe("Title here One two raw three. item inside yes");
+});

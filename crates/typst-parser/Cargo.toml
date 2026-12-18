@@ -1,0 +1,20 @@
+[package]
+name = "typst-parser"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "WebAssembly bridge between typst-syntax and the Tessera engine."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Pinned: the API of typst-syntax changes between Typst versions.
+typst-syntax = "=0.15.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true
+codegen-units = 1

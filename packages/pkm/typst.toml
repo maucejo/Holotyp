@@ -1,0 +1,7 @@
+[package]
+name = "pkm"
+version = "0.1.0"
+entrypoint = "lib.typ"
+description = "Document layer of Tessera: notes, anchors, links and inclusions."
+compiler = "0.15.0"
+exclude = ["tests"]

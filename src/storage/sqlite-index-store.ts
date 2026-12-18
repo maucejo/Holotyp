@@ -1,0 +1,303 @@
+import { mkdirSync, rmSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
+import type { Diagnostic, Range } from "../domain/diagnostic.ts";
+import type { Fragment, ParsedFile, Reference, Section } from "../domain/parsed-file.ts";
+import type {
+  CitationKey,
+  FileState,
+  IndexChange,
+  IndexedNote,
+  IndexStore,
+} from "../domain/stores.ts";
+import { indexVersion, schema } from "./schema.ts";
+
+type Row = Record<string, string | number | null>;
+
+/** SQLite result codes that mean that the file is not a usable database. */
+const unusable = [11 /* SQLITE_CORRUPT */, 26 /* SQLITE_NOTADB */];
+
+export class SqliteIndexStore implements IndexStore {
+  readonly #db: DatabaseSync;
+  readonly #statements = new Map<string, StatementSync>();
+
+  /** Opens an index. One that is corrupted or of another version is replaced with an empty one. */
+  constructor(path: string, { busyTimeout = 5000 } = {}) {
+    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+    let db = open(path, busyTimeout);
+    if (!db) {
+      for (const suffix of ["", "-wal", "-shm"]) rmSync(path + suffix, { force: true });
+      db = open(path, busyTimeout);
+      if (!db) throw new Error(`Cannot create the index: ${path}`);
+    }
+    this.#db = db;
+  }
+
+  files(): FileState[] {
+    return this.#all("SELECT path, mtime, size, hash FROM files ORDER BY path").map((row) => ({
+      path: row.path as string,
+      mtime: row.mtime as number,
+      size: row.size as number,
+      hash: row.hash as string,
+    }));
+  }
+
+  apply(changes: IndexChange[]): void {
+    this.#transaction(() => {
+      for (const change of changes) {
+        if (change.type === "delete") {
+          this.#delete(change.path);
+        } else if (change.type === "touch") {
+          const { path, mtime, size, hash } = change.file;
+          this.#run("UPDATE files SET mtime = ?, size = ?, hash = ? WHERE path = ?", mtime, size, hash, path);
+        } else {
+          this.#delete(change.file.path);
+          this.#insert(change.file, change.parsed);
+        }
+      }
+    });
+  }
+
+  notes(): IndexedNote[] {
+    const sections = this.#byFile("sections");
+    const fragments = this.#byFile("fragments");
+    const tags = this.#byFile("note_tags");
+    const aliases = this.#byFile("aliases");
+    const projects = this.#byFile("project_notes");
+    const links = this.#byFile("links");
+    return this.#all(
+      "SELECT notes.*, files.path FROM notes JOIN files ON files.id = notes.file ORDER BY path",
+    ).map((row) => {
+      const file = row.file as number;
+      return {
+        ...optional({
+          schemaVersion: row.schema_version as number | null,
+          title: row.title as string | null,
+          type: row.type as string | null,
+          status: row.status as string | null,
+          created: row.created as string | null,
+          modified: row.modified as string | null,
+          description: row.description as string | null,
+          projectsRange: range(row.projects_start, row.projects_end),
+        }),
+        id: row.id as string,
+        path: row.path as string,
+        tags: (tags.get(file) ?? []).map(({ name }) => name as string),
+        aliases: (aliases.get(file) ?? []).map(({ name }) => name as string),
+        projects: (projects.get(file) ?? []).map(({ project }) => project as string),
+        extra: JSON.parse(row.extra as string),
+        wordCount: row.word_count as number,
+        idRange: range(row.id_start, row.id_end)!,
+        sections: (sections.get(file) ?? []).map(toSection),
+        fragments: (fragments.get(file) ?? []).map(toFragment),
+        references: (links.get(file) ?? []).map(toReference),
+      };
+    });
+  }
+
+  diagnostics(): Map<string, Diagnostic[]> {
+    const result = new Map<string, Diagnostic[]>();
+    for (const row of this.#all(
+      "SELECT d.*, files.path FROM diagnostics d JOIN files ON files.id = d.file ORDER BY path, position",
+    )) {
+      const path = row.path as string;
+      if (!result.has(path)) result.set(path, []);
+      result.get(path)!.push({
+        code: row.code as Diagnostic["code"],
+        severity: row.severity as Diagnostic["severity"],
+        message: row.message as string,
+        range: range(row.start, row.end)!,
+      });
+    }
+    return result;
+  }
+
+  citations(): CitationKey[] {
+    return this.#all("SELECT key, path FROM citations ORDER BY key").map((row) => ({
+      key: row.key as string,
+      path: row.path as string,
+    }));
+  }
+
+  setCitations(citations: CitationKey[]): void {
+    this.#transaction(() => {
+      this.#run("DELETE FROM citations");
+      for (const { key, path } of citations) {
+        this.#run("INSERT OR IGNORE INTO citations VALUES (?, ?)", key, path);
+      }
+    });
+  }
+
+  clear(): void {
+    this.#transaction(() => {
+      for (const table of ["files", "citations", "note_fts"]) this.#run(`DELETE FROM ${table}`);
+    });
+  }
+
+  close(): void {
+    this.#statements.clear();
+    this.#db.close();
+  }
+
+  #delete(path: string): void {
+    this.#run("DELETE FROM note_fts WHERE rowid = (SELECT id FROM files WHERE path = ?)", path);
+    this.#run("DELETE FROM files WHERE path = ?", path);
+  }
+
+  #insert({ path, mtime, size, hash }: FileState, parsed: ParsedFile): void {
+    const file = Number(
+      this.#run("INSERT INTO files (path, mtime, size, hash) VALUES (?, ?, ?, ?)", path, mtime, size, hash)
+        .lastInsertRowid,
+    );
+    parsed.diagnostics.forEach(({ code, severity, message, range: { start, end } }, position) => {
+      this.#values("diagnostics", file, position, code, severity, message, start, end);
+    });
+
+    const { note, declaration } = parsed;
+    if (!note || !declaration) return;
+    const argument = (name: string) => declaration.args.find((arg) => arg.name === name)?.value;
+    const id = argument("id") ?? declaration.range;
+    const projects = argument("projects");
+    this.#values(
+      "notes", file, note.id, note.schemaVersion, note.title, note.type, note.status, note.created,
+      note.modified, note.description, JSON.stringify(note.extra), countWords(parsed.text),
+      id.start, id.end, projects?.start, projects?.end,
+    );
+    parsed.sections.forEach(({ anchor, title, level, range: { start, end } }, position) => {
+      this.#values("sections", file, position, anchor, title, level, start, end);
+    });
+    parsed.fragments.forEach(({ anchor, uid, uidRange, range: { start, end } }, position) => {
+      this.#values("fragments", file, position, anchor, uid, uidRange?.start, uidRange?.end, start, end);
+    });
+    note.tags.forEach((name, position) => {
+      this.#values("note_tags", file, position, name.toLowerCase(), name);
+    });
+    note.aliases.forEach((name, position) => this.#values("aliases", file, position, name));
+    note.projects.forEach((project, position) => {
+      this.#values("project_notes", file, position, project);
+    });
+    parsed.references.forEach((reference, position) => {
+      const { start, end } = reference.range;
+      const [target, anchor] =
+        reference.kind === "resource" ? [reference.path]
+        : reference.kind === "citation" ? [reference.key]
+        : [reference.id, reference.anchor];
+      this.#values("links", file, position, reference.kind, target, anchor, start, end);
+    });
+    this.#run(
+      "INSERT INTO note_fts (rowid, title, aliases, tags, description, body) VALUES (?, ?, ?, ?, ?, ?)",
+      file, note.title ?? "", note.aliases.join("\n"), note.tags.join("\n"),
+      note.description ?? "", parsed.text,
+    );
+  }
+
+  /** Inserts a row, with a value for each column. */
+  #values(table: string, ...values: (string | number | undefined)[]): void {
+    const row = values.map((value) => value ?? null);
+    this.#run(`INSERT INTO ${table} VALUES (${row.map(() => "?").join(", ")})`, ...row);
+  }
+
+  #byFile(table: string): Map<number, Row[]> {
+    const rows = this.#all(`SELECT * FROM ${table} ORDER BY file, position`);
+    return Map.groupBy(rows, (row) => row.file as number);
+  }
+
+  #all(sql: string): Row[] {
+    return this.#prepare(sql).all() as Row[];
+  }
+
+  #run(sql: string, ...values: (string | number | null)[]) {
+    return this.#prepare(sql).run(...values);
+  }
+
+  #prepare(sql: string): StatementSync {
+    let statement = this.#statements.get(sql);
+    if (!statement) {
+      statement = this.#db.prepare(sql);
+      this.#statements.set(sql, statement);
+    }
+    return statement;
+  }
+
+  #transaction(action: () => void): void {
+    this.#db.exec("BEGIN IMMEDIATE");
+    try {
+      action();
+      this.#db.exec("COMMIT");
+    } catch (error) {
+      // SQLite may already have rolled back, for instance if the disk is full.
+      if (this.#db.isTransaction) this.#db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+}
+
+/** Returns `undefined` if the file must be replaced. */
+function open(path: string, busyTimeout: number): DatabaseSync | undefined {
+  let db: DatabaseSync | undefined;
+  try {
+    db = new DatabaseSync(path);
+    // Another VSCode window may have opened the same base.
+    db.exec(`PRAGMA busy_timeout = ${Math.trunc(busyTimeout)}`);
+    db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    db.exec("BEGIN IMMEDIATE");
+    if (!db.prepare("SELECT 1 FROM sqlite_schema LIMIT 1").get()) {
+      db.exec(schema);
+      db.prepare("INSERT INTO index_state VALUES ('version', ?)").run(String(indexVersion));
+    }
+    db.exec("COMMIT");
+    const hasState = db.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'index_state'").get();
+    const version = hasState
+      ? (db.prepare("SELECT value FROM index_state WHERE key = 'version'").get() as Row | undefined)
+      : undefined;
+    if (version?.value === String(indexVersion)) return db;
+    db.close();
+    return undefined;
+  } catch (error) {
+    db?.close();
+    // Any other error, such as a locked database, does not justify deleting the index.
+    if (unusable.includes((error as { errcode?: number }).errcode ?? 0)) return undefined;
+    throw error;
+  }
+}
+
+function toSection(row: Row): Section {
+  return {
+    ...optional({ anchor: row.anchor as string | null }),
+    title: row.title as string,
+    level: row.level as number,
+    range: range(row.start, row.end)!,
+  };
+}
+
+function toFragment(row: Row): Fragment {
+  return {
+    anchor: row.anchor as string,
+    ...optional({ uid: row.uid as string | null, uidRange: range(row.uid_start, row.uid_end) }),
+    range: range(row.start, row.end)!,
+  };
+}
+
+function toReference(row: Row): Reference {
+  const kind = row.kind as Reference["kind"];
+  const target = row.target as string;
+  const position = range(row.start, row.end)!;
+  if (kind === "resource") return { kind, path: target, range: position };
+  if (kind === "citation") return { kind, key: target, range: position };
+  return { kind, id: target, ...optional({ anchor: row.anchor as string | null }), range: position };
+}
+
+function range(start: Row[string] | undefined, end: Row[string] | undefined): Range | undefined {
+  return typeof start === "number" && typeof end === "number" ? { start, end } : undefined;
+}
+
+/** Removes null and undefined properties. */
+function optional<T extends object>(value: T): { [K in keyof T]?: NonNullable<T[K]> } {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== null && item !== undefined),
+  ) as { [K in keyof T]?: NonNullable<T[K]> };
+}
+
+function countWords(text: string): number {
+  return text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
+}

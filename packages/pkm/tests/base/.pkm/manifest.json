@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "notes": {
+    "source": {
+      "path": "notes/source.typ", "title": "Source note", "type": "concept", "status": "stable",
+      "tags": ["a", "b"], "destination": "notes/source.pdf",
+      "anchors": {
+        "first": { "kind": "section", "title": "First" },
+        "second": { "kind": "section", "title": "Second" },
+        "result": { "kind": "fragment" },
+        "stale": { "kind": "section", "title": "Stale" }
+      }
+    },
+    "nested": { "path": "notes/nested.typ", "title": "Nested note", "includes": ["source"],
+      "anchors": { "outer": { "kind": "section", "title": "Outer" } } },
+    "cycle-a": { "path": "notes/cycle-a.typ", "title": "Cycle A", "includes": ["cycle-b"] },
+    "cycle-b": { "path": "notes/cycle-b.typ", "title": "Cycle B", "includes": ["cycle-a"] },
+    "self": { "path": "notes/self.typ", "title": "Self", "includes": ["self"],
+      "anchors": { "s": { "kind": "section", "title": "S" } } }
+  },
+  "fragments": { "result-uid": { "note": "source", "anchor": "result" } },
+  "citations": ["known"]
+}

@@ -1,6 +1,6 @@
 # Document format specification
 
-Schema version: **1**. Status: **proposal**.
+Schema version: **1**. Status: **accepted**.
 
 This document defines what a Tessera note is: its declaration, anchors, references and inclusions. It is intended for developers of the `pkm` Typst package and of the parser. The overall architecture is described in [architecture.md](architecture.md).
 
@@ -196,7 +196,7 @@ The parser extracts the following calls, recognized by name: `note`, `anchor`, `
 
 If an error occurs, extraction continues as far as possible. If `id` is valid, the note is indexed with its valid properties; otherwise, it is not indexed. In all cases, it remains editable and compilable.
 
-For its part, the package must not abort compilation when a reference is unresolved or the manifest is missing. It then displays a visible marker in place of the link or content.
+For its part, the package must not abort compilation when a reference is unresolved. It then displays a visible marker in place of the link or content. The same applies without a manifest, provided that compilation is started with the [corresponding option](package-specification.md#1-configuration).
 
 ## 9. Diagnostics
 
@@ -237,8 +237,8 @@ Codes PKM401, 402 and 404 to 407 require the index of the base. The others can b
 
 - **Semantic relations** (`supports`, `derived-from`). They will have to be declared in the files, which are the source of truth. The property name `relations` is reserved; its syntax will be defined before step 5.
 - **Tasks.** Their syntax will be defined before step 7.
-- **`note-info`.** This display function belongs to the package specification: it produces no data to extract.
-- **Manifest format.** It belongs to the package specification.
+- **`note-info`.** This display function belongs to the [package specification](package-specification.md#6-information-about-a-note): it produces no data to extract.
+- **Manifest format.** It belongs to the [package specification](package-specification.md#2-manifest).
 
 ## 12. Example notes
 
