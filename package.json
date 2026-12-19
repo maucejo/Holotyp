@@ -26,7 +26,7 @@
     "test:extension": "npm run build && node tests/extension/run.mjs"
   },
   "displayName": "Holotyp",
-  "publisher": "holotyp",
+  "publisher": "aucejom",
   "icon": "media/icon.png",
   "main": "./dist/extension.cjs",
   "categories": [

@@ -30,7 +30,7 @@ export async function run(): Promise<void> {
       .filter(({ source }) => source === "Holotyp")
       .map(({ code }) => code);
 
-  const extension = vscode.extensions.getExtension<HolotypApi>("holotyp.holotyp")!;
+  const extension = vscode.extensions.getExtension<HolotypApi>("aucejom.holotyp")!;
   const { bases, graph, tasks, dashboard, handleUri } = await extension.activate();
   assert.deepEqual(await bases.all(), [], "an ordinary folder is not a base");
   assert.ok(!existsSync(path(".pkm")), "an ordinary folder is not modified");
@@ -48,6 +48,8 @@ export async function run(): Promise<void> {
   // Language of VSCode.
   const isFrench = vscode.env.language === "fr";
   assert.match(readFileSync(path("pkm.typ"), "utf8"), isFrench ? /lang: "fr"/ : /lang: "en"/);
+  // The links of compiled notes depend on the publisher and on the name of the extension.
+  assert.ok(readFileSync(path("pkm.typ"), "utf8").includes(`"vscode://${extension.id}/note/"`));
 
   // Created, modified, moved and deleted files.
   write("notes/a.typ", note(`é\n#note-ref("${uuid(2)}")`, { id: `"${uuid(1)}"` }));
@@ -122,7 +124,7 @@ export async function run(): Promise<void> {
   assert.equal(opened.document.getText(opened.selection), `note-ref("${uuid(3)}", anchor: "s")`);
 
   // Links of compiled documents. VSCode would pass a real one to the installed application.
-  await handleUri(vscode.Uri.parse(`vscode://holotyp.holotyp/note/${uuid(3)}#s`));
+  await handleUri(vscode.Uri.parse(`vscode://aucejom.holotyp/note/${uuid(3)}#s`));
   const reached = vscode.window.activeTextEditor!;
   assert.equal(reached.document.uri.fsPath, path("notes/c.typ"));
   assert.equal(reached.selection.active.line, heading);

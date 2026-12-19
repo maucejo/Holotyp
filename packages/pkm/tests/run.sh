@@ -107,7 +107,7 @@ has 'href="https://example.org/notes/source.pdf">custom' \
   'href="https://example.org/resources/x.pdf">x.pdf'
 
 doc "no destination" '#note-ref("nested") #note-ref("nested", anchor: "outer") #embed("nested", anchor: "outer")'
-has "Nested note" 'href="vscode://holotyp.holotyp/note/nested"' 'href="vscode://holotyp.holotyp/note/nested#outer"'
+has "Nested note" 'href="vscode://aucejom.holotyp/note/nested"' 'href="vscode://aucejom.holotyp/note/nested#outer"'
 # HTML export ignores colors.
 typst compile --root "$tmp/base" "$tmp/base/host.typ" "$tmp/out.svg" 2>"$tmp/log"
 grep -q 'fill="#1a5fb4"' "$tmp/out.svg"

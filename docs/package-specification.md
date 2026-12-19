@@ -20,7 +20,7 @@ The package is used through `/pkm.typ`, at the root of the knowledge base:
   manifest: if sys.inputs.at("pkm-manifest", default: "on") != "off" { json("/.pkm/manifest.json") },
   load: path => include path,
   base-url: sys.inputs.at("pkm-base-url", default: ""),
-  note-url: sys.inputs.at("pkm-note-url", default: "vscode://holotyp.holotyp/note/"),
+  note-url: sys.inputs.at("pkm-note-url", default: "vscode://aucejom.holotyp/note/"),
 )
 ```
 
@@ -112,7 +112,7 @@ The destination is chosen in this order:
 3. `note-url`, followed by the identifier and by `#anchor` where applicable;
 4. none: the text is displayed without a link.
 
-With the `pkm.typ` provided, the third case gives `vscode://holotyp.holotyp/note/<uuid>#anchor`, which the extension opens in the editor. This address contains no path and works from the preview and from an exported PDF, on a computer where the base is open in VSCode. To share a document without these links, compile it with `--input pkm-note-url=`. An editor derived from VSCode may need another scheme, to be set in `pkm.typ`.
+With the `pkm.typ` provided, the third case gives `vscode://aucejom.holotyp/note/<uuid>#anchor`, which the extension opens in the editor. This address contains no path and works from the preview and from an exported PDF, on a computer where the base is open in VSCode. To share a document without these links, compile it with `--input pkm-note-url=`. An editor derived from VSCode may need another scheme, to be set in `pkm.typ`.
 
 Links are displayed in `link-color`, including in documents that do not use `theme`.
 

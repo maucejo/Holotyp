@@ -4,7 +4,7 @@ import type { BaseRegistry } from "./base-registry.ts";
 import { textColumn } from "./text-column.ts";
 
 /**
- * Opens `vscode://holotyp.holotyp/note/<id>#<anchor>`, the links that `/pkm.typ` gives to
+ * Opens `vscode://aucejom.holotyp/note/<id>#<anchor>`, the links that `/pkm.typ` gives to
  * references in compiled documents. They contain an identifier, never a path.
  */
 export async function openNoteUri(bases: BaseRegistry, uri: vscode.Uri): Promise<void> {

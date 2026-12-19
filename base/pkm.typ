@@ -12,7 +12,7 @@
   load: path => include path,
   base-url: sys.inputs.at("pkm-base-url", default: ""),
   // Links to notes open them in VSCode. To share a document without these links, use `--input pkm-note-url=`.
-  note-url: sys.inputs.at("pkm-note-url", default: "vscode://holotyp.holotyp/note/"),
+  note-url: sys.inputs.at("pkm-note-url", default: "vscode://aucejom.holotyp/note/"),
   // `none` keeps the color of the text.
   link-color: rgb("#1a5fb4"),
   // Fonts of the base, applied by `#show: theme`. Each one can be a list, by preference.
