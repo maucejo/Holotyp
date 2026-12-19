@@ -1,5 +1,10 @@
 <h1 align="center"><img src="docs/images/logo.png" alt="Holotyp" width="440"></h1>
 
+<p align="center">
+  <a href="https://maucejo.github.io/Holotyp/"><img src="https://img.shields.io/badge/docs-stable-4f5bea" alt="Documentation: stable"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/github/package-json/v/maucejo/Holotyp?label=version&color=0fa5c4" alt="Version"></a>
+</p>
+
 Holotyp turns a folder of [Typst](https://typst.app) files into a personal knowledge base, inside VSCode. Each note is a document that compiles on its own, a node in a graph of knowledge, and a piece that other documents can include.
 
 Your notes are plain `.typ` files. The index is rebuilt from them at any time, nothing is sent to a server, and the documents still compile with the `typst` command if you stop using the extension.
