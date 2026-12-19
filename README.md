@@ -1,0 +1,120 @@
+# Holotyp
+
+Holotyp turns a folder of [Typst](https://typst.app) files into a personal knowledge base, inside VSCode. Each note is a document that compiles on its own, a node in a graph of knowledge, and a piece that other documents can include.
+
+Your notes are plain `.typ` files. The index is rebuilt from them at any time, nothing is sent to a server, and the documents still compile with the `typst` command if you stop using the extension.
+
+![Graph of a knowledge base, with a symbol for each type of note and the list of filters](docs/images/graph.png)
+
+## Features
+
+- **References between notes**: complete them by title, jump to their target, and see the notes that point to the current one in the *Backlinks* view. References use stable identifiers, so that you can rename and move files.
+- **Search and Notes view**: search the text of the notes, with filters such as `type:concept` or `tag:kernels`. Group notes by type, tag, project or status.
+- **Graph**: the whole base or the surroundings of a note, with typed relations (*supports*, *contradicts*, *extends*...), filters and orphan notes.
+- **Composite documents**: include a note, a section or a fragment in a report, follow its dependencies, and export it to PDF.
+- **Tasks**: every checkbox of every note in one view, with due dates and priorities.
+- **Daily note and inbox**: capture an idea without leaving your work, then turn it into a note.
+- **Bibliography**: complete citations from your `.bib` files, and keep a reading note for each reference.
+- **Dashboard**: tasks, ideas to process, projects and recent notes on one page.
+- **Diagnostics**: broken references, duplicate identifiers, circular inclusions and invalid metadata are reported as you work.
+
+![Dashboard with tasks by due date, ideas to process, projects and recent notes](docs/images/dashboard.png)
+
+## Getting started
+
+1. Open a folder in VSCode, empty or not.
+2. Run **Holotyp: Initialize Knowledge Base** from the Command Palette. It adds `pkm.typ`, the `pkm` Typst package and note templates, without changing your existing files.
+3. Run **Holotyp: Create Note**, then choose a type and a title.
+4. Write. To refer to another note, type `#note-ref("` and choose its title.
+
+Open the Holotyp icon in the Activity Bar to find the *Notes*, *Tasks*, *Backlinks* and *Dependencies* views.
+
+### Requirements
+
+- VSCode 1.103 or later.
+- Optional: the [Tinymist Typst](https://marketplace.visualstudio.com/items?itemName=myriad-dreamin.tinymist) extension, to preview notes and export them to PDF. The export also works with the `typst` command, version 0.15 or later.
+- The first compilation downloads one Typst package, [`equate`](https://typst.app/universe/package/equate), which numbers equations. Documents then compile offline.
+
+Holotyp runs programs and reads files of the base, so it is only active in a [trusted workspace](https://code.visualstudio.com/docs/editor/workspace-trust).
+
+## Writing notes
+
+```typst
+#import "/pkm.typ": *
+
+#note(
+  schema-version: 1,
+  id: "3f2b8c1e-7a4d-4e9b-9c55-1d2e3f4a5b6c",
+  title: "Complex Gaussian processes",
+  type: "concept",
+  status: "stable",
+  created: datetime(year: 2026, month: 12, day: 18),
+  tags: ("kernels", "probability"),
+)
+
+#show: theme.with(toc: true)
+
+= Definition
+
+See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19").
+
+#info-box[The process is *proper* if its pseudo-covariance is zero.]
+
+- [ ] Compare the kernels #due("2027-01-15") #priority("high")
+```
+
+*Create Note* fills in the declaration, including the identifier. `theme` gives the note its appearance: title, abstract, outline, numbered equations and colored boxes. It is optional, and you can replace it with your own styles.
+
+<img src="docs/images/note.png" alt="Compiled note with a title, tags, an abstract, an outline, an equation, colored boxes and tasks" width="560">
+
+| To | Write |
+|---|---|
+| Refer to a note, or to one of its sections | `#note-ref("<id>")`, `#note-ref("<id>", anchor: "<name>")` |
+| Link to a note with your own text | `#note-link("<id>")[text]` |
+| Cite a reference of a `.bib` file | `#citation("<key>")` |
+| Include a note or a section | `#transclude("<id>", anchor: "<name>")` |
+| Add a task | `- [ ] Text #due("2027-01-15") #priority("high")` |
+
+Edit `pkm.typ` to choose the fonts, the author, the types of notes, and the language of the words displayed in notes, English or French. The [document format](docs/document-specification.md) describes the whole syntax.
+
+## Commands
+
+All commands start with *Holotyp:* in the Command Palette.
+
+| Command | Effect |
+|---|---|
+| Show Dashboard | Opens the summary of the base |
+| Create Note | Creates a note from a template |
+| Open Daily Note | Opens today's note, created if necessary |
+| Capture an Idea... / Process Capture... | Adds an idea to the inbox / turns it into a note |
+| Open or Create Reading Note... | Opens the note of a bibliography entry |
+| Search Notes | Searches titles and text |
+| Show Graph / Show Graph Around Note | Opens the graph of the base / of the active note |
+| Include a Note in Document... | Inserts a note, a section or a fragment |
+| Preview Note / Export Note to PDF... | Displays the compiled note / saves it |
+| Copy Reference to Note | Copies a reference, ready to paste |
+| Check or Uncheck Task | Changes the task under the cursor |
+| Set Modification Date to Today | Updates `modified` in the note |
+| Group Notes By... | Changes the grouping of the *Notes* view |
+| Update pkm Package | Installs the version of the package provided with the extension, after a backup |
+| Rebuild Index | Recreates the index from the files |
+
+The titles displayed next to identifiers can be hidden with the `holotyp.titleHints.enabled` setting.
+
+## Contributing
+
+Building requires Node.js 22.17 or later.
+
+```sh
+npm install
+npm run typecheck
+npm test                 # engine
+npm run test:extension   # extension, in a separate VSCode downloaded on first use
+npm run package          # creates the .vsix file
+```
+
+In VSCode, press F5 to try the extension in a new window. The [architecture document](docs/architecture.md) explains the design and its decisions. The [engine](docs/core-specification.md) and the [Typst package](docs/package-specification.md) have their own specifications.
+
+## License
+
+[MIT](LICENSE). The components included in the extension are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

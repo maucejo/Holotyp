@@ -3,6 +3,7 @@ name = "typst-parser"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "MIT"
 description = "WebAssembly bridge between typst-syntax and the Holotyp engine."
 
 [lib]

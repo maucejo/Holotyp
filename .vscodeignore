@@ -1,0 +1,14 @@
+# Only the files listed here are part of the extension.
+**
+!dist/extension.cjs
+!dist/typst-parser.wasm
+!dist/base/**
+!dist/webview/**
+!l10n/**
+!media/icon.png
+!media/holotyp.svg
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!THIRD-PARTY-NOTICES.txt

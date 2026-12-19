@@ -140,7 +140,7 @@ export async function run(): Promise<void> {
   rmSync(path("notes/c.typ"));
 
   // Note creation, with the answers the user would give.
-  write("templates/note.typ", readFileSync(join(extension.extensionPath, "templates/note.typ"), "utf8"));
+  write("templates/note.typ", readFileSync(join(extension.extensionPath, "dist/base/templates/note.typ"), "utf8"));
   const { showQuickPick, showInputBox } = vscode.window;
   Object.assign(vscode.window, {
     showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "capture"),

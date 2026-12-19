@@ -1,7 +1,14 @@
 {
   "name": "holotyp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maucejo/Holotyp.git"
+  },
+  "bugs": "https://github.com/maucejo/Holotyp/issues",
+  "homepage": "https://github.com/maucejo/Holotyp#readme",
   "description": "A personal knowledge environment for Typst",
   "type": "module",
   "engines": {
@@ -11,6 +18,9 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:parser": "crates/typst-parser/build.sh",
+    "notices": "node scripts/third-party-notices.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies",
     "typecheck": "tsc && tsc -p src/webview",
     "test": "vitest run",
     "test:extension": "npm run build && node tests/extension/run.mjs"
@@ -20,7 +30,18 @@
   "icon": "media/icon.png",
   "main": "./dist/extension.cjs",
   "categories": [
+    "Notebooks",
+    "Visualization",
     "Other"
+  ],
+  "keywords": [
+    "typst",
+    "pkm",
+    "notes",
+    "knowledge base",
+    "zettelkasten",
+    "backlinks",
+    "knowledge graph"
   ],
   "extensionKind": [
     "workspace"
@@ -310,6 +331,7 @@
     "@types/node": "^22.20.8",
     "@types/vscode": "1.103",
     "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
     "cytoscape": "^3.35.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",

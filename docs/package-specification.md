@@ -1,6 +1,6 @@
 # `pkm` package specification
 
-Package version: **0.10.0**. Manifest version: **1**. Status: **accepted**.
+Package version: **0.10.1**. Manifest version: **1**. Status: **accepted**.
 
 This document defines the behavior of the `pkm` Typst package and the manifest it reads. It is intended for developers of the package and of the engine that generates the manifest. The syntax of the calls is defined in the [document format specification](document-specification.md), which takes precedence.
 

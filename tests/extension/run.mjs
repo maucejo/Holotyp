@@ -1,13 +1,14 @@
 // Runs the integration tests in a real VSCode, with its own profile. VSCODE_VERSION selects
 // the version to download (default: the oldest supported one). TINYMIST_PATH, the folder of an
 // installed Tinymist extension, also tests the preview. VSCODE_LOCALE selects another language.
+// EXTENSION_PATH tests another copy of the extension, such as the content of a .vsix file.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runTests } from "@vscode/test-electron";
 import { build } from "esbuild";
 
-const root = join(import.meta.dirname, "../..");
+const extension = process.env.EXTENSION_PATH ?? join(import.meta.dirname, "../..");
 // A short path: on macOS, VSCode creates a socket in its profile.
 const temporary = mkdtempSync(join(tmpdir(), "tsr-"));
 const base = join(temporary, "base");
@@ -32,7 +33,7 @@ if (locale) {
   );
 }
 // In the folder of the extension, so that both share the same `vscode` API object.
-const tests = join(root, ".vscode-test/tests.cjs");
+const tests = join(extension, ".vscode-test/tests.cjs");
 try {
   await build({
     entryPoints: [join(import.meta.dirname, "extension.test.ts")],
@@ -44,7 +45,7 @@ try {
   });
   await runTests({
     version: process.env.VSCODE_VERSION ?? "1.103.0",
-    extensionDevelopmentPath: [root, process.env.TINYMIST_PATH].filter((path) => path),
+    extensionDevelopmentPath: [extension, process.env.TINYMIST_PATH].filter((path) => path),
     extensionTestsPath: tests,
     launchArgs: [
       base,

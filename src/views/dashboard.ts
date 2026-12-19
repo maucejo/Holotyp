@@ -132,9 +132,9 @@ export class DashboardView implements vscode.Disposable {
       subtitle: new Intl.DateTimeFormat("en", { dateStyle: "full" }).format(new Date()),
       actions: [
         { label: "Daily note", command: "holotyp.openDailyNote" },
-        { label: "Capture an Idea", command: "holotyp.capture" },
+        { label: "Capture an idea", command: "holotyp.capture" },
         { label: "New note", command: "holotyp.createNote" },
-        { label: "Reading Note", command: "holotyp.openReadingNote" },
+        { label: "Reading note", command: "holotyp.openReadingNote" },
         { label: "Search", command: "holotyp.searchNotes" },
         { label: "Graph", command: "holotyp.showGraph" },
       ],
@@ -193,7 +193,7 @@ export class DashboardView implements vscode.Disposable {
       empty: "The inbox is empty.",
       groups: grouped(items),
       ...(items.length > 0 && {
-        more: { label: "Process Capture", command: "holotyp.processCapture" },
+        more: { label: "Process a capture", command: "holotyp.processCapture" },
       }),
     };
   }

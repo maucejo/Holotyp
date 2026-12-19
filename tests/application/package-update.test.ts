@@ -104,8 +104,8 @@ describe("update", () => {
   });
 
   test("versions are compared as numbers", async () => {
-    write("packages/pkm/typst.toml", '[package]\nversion = "0.10.0"');
-    expect(await packageStatus(root, source)).toMatchObject({ installed: "0.10.0", outdated: false });
+    write("packages/pkm/typst.toml", '[package]\nversion = "0.9.0"');
+    expect(await packageStatus(root, source)).toMatchObject({ installed: "0.9.0", outdated: true });
     rmSync(join(root, "packages/pkm/typst.toml"));
     expect(await packageStatus(root, source)).not.toHaveProperty("installed");
   });
