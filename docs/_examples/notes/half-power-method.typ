@@ -16,7 +16,7 @@
 
 For light damping, the width $Delta omega$ of a
 resonance peak gives the damping ratio:
-$ zeta approx (Delta omega) / (2 omega_0). $
+$ xi approx (Delta omega) / (2 omega_0). $
 
 #tip-box(title: [In practice])[
   Check that several spectral lines fall

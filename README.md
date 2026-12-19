@@ -50,22 +50,34 @@ Holotyp runs programs and reads files of the base, so it is only active in a [tr
 #note(
   schema-version: 1,
   id: "3f2b8c1e-7a4d-4e9b-9c55-1d2e3f4a5b6c",
-  title: "Complex Gaussian processes",
+  title: "Spaced repetition",
+  description: "Why reviews spread over time work better than a single long session, and how to plan them.",
   type: "concept",
   status: "stable",
+  author: "Jane Doe",
   created: datetime(year: 2026, month: 12, day: 18),
-  tags: ("kernels", "probability"),
+  tags: ("learning", "memory"),
 )
 
 #show: theme.with(toc: true)
 
-= Definition
+= Forgetting curve
+
+Without review, the part $R$ of what is remembered decreases with the time $t$:
+$ R(t) = e^(-t \/ S) $ <repetition-curve>
+
+#info-box[The *stability* $S$ grows with each review: @repetition-curve then decreases more slowly.]
 
 See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19").
 
-#info-box[The process is *proper* if its pseudo-covariance is zero.]
+= Planning reviews
 
-- [ ] Compare the kernels #due("2027-01-15") #priority("high")
+#tip-box(title: [In practice])[
+  Review after one day, then three days, one week and one month.
+]
+
+- [x] Describe the forgetting curve #done("2026-12-18")
+- [ ] Compare the intervals #due("2027-01-15") #priority("high")
 ```
 
 *Create Note* fills in the declaration, including the identifier. `theme` gives the note its appearance: title, abstract, outline, numbered equations and colored boxes. It is optional, and you can replace it with your own styles.

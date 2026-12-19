@@ -62,7 +62,7 @@ Create a second `concept`, _Damping ratio_, with this text:
 = Definition
 
 The damping ratio compares the damping $c$ with its critical value:
-$ zeta = c / (2 sqrt(k m)). $
+$ xi = c / (2 sqrt(k m)). $
 
 It controls the height of the peak described in
 ```

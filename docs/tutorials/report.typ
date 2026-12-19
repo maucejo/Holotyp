@@ -37,7 +37,7 @@ In _Damping ratio_, add a section:
 
 For light damping, the ratio is read from the width $Delta omega$ of
 the peak, at $1 \/ sqrt(2)$ of its height:
-$ zeta approx (Delta omega) / (2 omega_0). $
+$ xi approx (Delta omega) / (2 omega_0). $
 
 #tip-box(title: [In practice])[
   Check that several spectral lines fall inside the peak before

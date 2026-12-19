@@ -20,7 +20,7 @@
 = Definition
 
 The damping ratio compares the damping $c$ with its critical value:
-$ zeta = c / (2 sqrt(k m)). $
+$ xi = c / (2 sqrt(k m)). $
 
 It controls the height of the peak described in #note-ref("6f1d2c3b-8a47-4e15-9b60-2c7d8e9f0a11", anchor: "definition").
 
@@ -28,7 +28,7 @@ It controls the height of the peak described in #note-ref("6f1d2c3b-8a47-4e15-9b
 = Half-power method
 
 For light damping, the ratio is read from the width $Delta omega$ of the peak, at $1 \/ sqrt(2)$ of its height:
-$ zeta approx (Delta omega) / (2 omega_0). $
+$ xi approx (Delta omega) / (2 omega_0). $
 
 #tip-box(title: [In practice])[
   Check that several spectral lines fall inside the peak before trusting the estimate.

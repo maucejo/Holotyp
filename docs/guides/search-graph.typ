@@ -22,7 +22,7 @@ Run #cmd[Search Notes]. Results are updated as you type, with an extract of the 
   [`damping type:concept`], [The same, among concepts only],
   [`status:draft`], [All drafts],
   [`tag:vibration`], [Notes with this tag],
-  [`tag:"gaussian processes"`], [A tag that contains a space needs quotes],
+  [`tag:"spaced repetition"`], [A tag that contains a space needs quotes],
 )
 
 = Open the graph

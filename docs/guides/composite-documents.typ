@@ -43,7 +43,7 @@ The presentation of the note is left out. An included section looks like the res
 = Write notes that are easy to include
 
 - Do not write `#set` or `#show` rules at the top level of a note, apart from `#show: theme`. Holotyp warns you about them.
-- If you use Typst labels such as `<covariance>`, give them a prefix that is specific to the note. Two notes with the same label conflict in a common document.
+- If you use Typst labels such as `<definition>`, give them a prefix that is specific to the note. Two notes with the same label conflict in a common document.
 - Prefer short sections on one subject: they are easier to reuse.
 
 = Cite references
