@@ -1,13 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
 <defs>
-<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f6bff"/><stop offset="1" stop-color="#2c3588"/></linearGradient>
-<linearGradient id="e" gradientUnits="userSpaceOnUse" x1="156" y1="34" x2="156" y2="166"><stop offset="0" stop-color="#4fdcf5"/><stop offset="1" stop-color="#c3a6ff"/></linearGradient>
+<linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c7e6"/><stop offset=".5" stop-color="#4f6bff"/><stop offset="1" stop-color="#8b3df0"/></linearGradient>
 </defs>
-<rect width="256" height="256" rx="56" fill="url(#t)"/>
-<g transform="translate(33 33) scale(.95)">
-<path d="M76 100H156" stroke="#fff" stroke-width="20"/>
-<path d="M156 34V166" stroke="url(#e)" stroke-width="20"/>
-<path d="M34 10H50L76 36V176a14 14 0 0 1-14 14H34a14 14 0 0 1-14-14V24a14 14 0 0 1 14-14z" fill="#fff"/>
-<path d="M50 10L76 36H60a10 10 0 0 1-10-10z" fill="#9fb0ff"/>
-<circle cx="156" cy="34" r="24" fill="#4fdcf5"/><circle cx="156" cy="100" r="19" fill="#fff"/><circle cx="156" cy="166" r="24" fill="#c3a6ff"/>
-</g></svg>
+<rect width="256" height="256" rx="56" fill="url(#h)"/><path d="M108 128H180" stroke="#fff" stroke-width="26"/><path d="M180 68V188" stroke="#fff" stroke-width="26"/><path d="M62 40H82L112 70V202a14 14 0 0 1-14 14H62a14 14 0 0 1-14-14V54a14 14 0 0 1 14-14z" fill="#fff"/><path d="M82 40L112 70H92a10 10 0 0 1-10-10z" fill="#b9c8ff"/><circle cx="180" cy="68" r="28" fill="#fff"/><circle cx="180" cy="188" r="28" fill="#fff"/>
+</svg>
