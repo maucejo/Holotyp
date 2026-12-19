@@ -16,4 +16,4 @@ First version.
 - Daily note, and inbox to capture and process ideas.
 - Bibliography: completion of citations and reading notes.
 - Dashboard with tasks, ideas, projects, recent notes and problems.
-- `pkm` Typst package 0.10.1: appearance of notes, boxes, abstract, outline and appendices, in English or French.
+- `pkm` Typst package 0.10.2: appearance of notes, boxes, abstract, outline and appendices, in English or French.

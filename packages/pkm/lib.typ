@@ -1,4 +1,4 @@
-// Public entry point of the `pkm` package. See docs/package-specification.md.
+// Public entry point of the `pkm` package. See internal_docs/package-specification.md.
 
 #import "src/content.typ": extract, mark
 #import "src/theme.typ": appendix, default-header, themed

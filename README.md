@@ -1,4 +1,4 @@
-# Holotyp
+<h1 align="center"><img src="docs/images/logo.png" alt="Holotyp" width="440"></h1>
 
 Holotyp turns a folder of [Typst](https://typst.app) files into a personal knowledge base, inside VSCode. Each note is a document that compiles on its own, a node in a graph of knowledge, and a piece that other documents can include.
 
@@ -75,7 +75,7 @@ See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19").
 | Include a note or a section | `#transclude("<id>", anchor: "<name>")` |
 | Add a task | `- [ ] Text #due("2027-01-15") #priority("high")` |
 
-Edit `pkm.typ` to choose the fonts, the author, the types of notes, and the language of the words displayed in notes, English or French. The [document format](docs/document-specification.md) describes the whole syntax.
+Edit `pkm.typ` to choose the fonts, the author, the types of notes, and the language of the words displayed in notes, English or French. The [document format](internal_docs/document-specification.md) describes the whole syntax.
 
 ## Commands
 
@@ -113,7 +113,7 @@ npm run test:extension   # extension, in a separate VSCode downloaded on first u
 npm run package          # creates the .vsix file
 ```
 
-In VSCode, press F5 to try the extension in a new window. The [architecture document](docs/architecture.md) explains the design and its decisions. The [engine](docs/core-specification.md) and the [Typst package](docs/package-specification.md) have their own specifications.
+In VSCode, press F5 to try the extension in a new window. The [architecture document](internal_docs/architecture.md) explains the design and its decisions. The [engine](internal_docs/core-specification.md) and the [Typst package](internal_docs/package-specification.md) have their own specifications.
 
 ## License
 

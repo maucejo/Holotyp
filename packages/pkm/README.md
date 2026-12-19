@@ -2,7 +2,7 @@
 
 Typst package that provides the document layer of Holotyp: note declaration, anchors, links, citations and inclusions. It works without VSCode.
 
-See the [package specification](../../docs/package-specification.md) for its configuration and behavior, and the [document format specification](../../docs/document-specification.md) for the syntax of notes.
+See the [package specification](../../internal_docs/package-specification.md) for its configuration and behavior, and the [document format specification](../../internal_docs/document-specification.md) for the syntax of notes.
 
 ## Installation
 

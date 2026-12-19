@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 
-// See § 1 of docs/core-specification.md.
+// See § 1 of internal_docs/core-specification.md.
 const allowed: Record<string, string[]> = {
   domain: [],
   parser: ["domain"],
