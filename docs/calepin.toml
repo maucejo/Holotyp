@@ -1,0 +1,151 @@
+# Holotyp documentation, built with Calepin (https://vincentarelbundock.github.io/calepin).
+#
+#   calepin compile .                         # build into _site/
+#   calepin watch . _site --serve --open      # live preview
+#
+# See README.md for details.
+
+title = "Holotyp"
+description = "A personal knowledge base made of Typst files, inside VSCode: linked notes, graph, tasks, bibliography and composite documents."
+base-url = "https://maucejo.github.io/Holotyp"
+
+theme = "./theme"
+logo = "images/logo.svg"
+logo-alt = "Holotyp"
+favicon = "assets/favicon.svg"
+image = "images/logo.png"
+theme-color = "#4f5bea"
+
+output-dir = "_site"
+asset-dir = "_calepin" # GitHub Pages does not serve dot-directories
+pdf = false
+typ = false
+minify = true
+search = "pagefind"
+
+[static]
+include = ["assets/**", "images/**"]
+
+# Components and example notes are not pages.
+[pages]
+exclude = ["_lib/**", "_examples/**", "_site/**"]
+
+[toc]
+enabled = true
+depth = 2
+floating = true
+
+[[menus.main]]
+target = "getting-started/installation.typ"
+label = "Get started"
+weight = 10
+
+[[menus.main]]
+target = "tutorials/first-base.typ"
+label = "Tutorials"
+weight = 20
+
+[[menus.main]]
+target = "guides/notes.typ"
+label = "Guides"
+weight = 30
+
+[[menus.main]]
+target = "reference/commands.typ"
+label = "Reference"
+weight = 40
+
+[[menus.social]]
+target = "https://github.com/maucejo/Holotyp"
+label = "{icon:github}"
+aria-label = "GitHub"
+
+[footer]
+
+[[footer.item]]
+label = "Released under the MIT License · © 2026 Mathieu Aucejo"
+
+[[footer.item]]
+label = "Made with Calepin"
+target = "https://vincentarelbundock.github.io/calepin"
+
+[sidebar]
+fold = false
+
+[[sidebar.section]]
+title = "Get started"
+
+  [[sidebar.section.item]]
+  target = "getting-started/installation.typ"
+
+  [[sidebar.section.item]]
+  target = "getting-started/quick-start.typ"
+
+  [[sidebar.section.item]]
+  target = "getting-started/concepts.typ"
+
+[[sidebar.section]]
+title = "Tutorials"
+
+  [[sidebar.section.item]]
+  target = "tutorials/first-base.typ"
+
+  [[sidebar.section.item]]
+  target = "tutorials/report.typ"
+
+  [[sidebar.section.item]]
+  target = "tutorials/literature.typ"
+
+  [[sidebar.section.item]]
+  target = "tutorials/daily-workflow.typ"
+
+[[sidebar.section]]
+title = "Guides"
+
+  [[sidebar.section.item]]
+  target = "guides/notes.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/links.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/search-graph.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/composite-documents.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/tasks.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/bibliography.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/preview-export.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/appearance.typ"
+
+  [[sidebar.section.item]]
+  target = "guides/maintenance.typ"
+
+[[sidebar.section]]
+title = "Reference"
+
+  [[sidebar.section.item]]
+  target = "reference/commands.typ"
+
+  [[sidebar.section.item]]
+  target = "reference/metadata.typ"
+
+  [[sidebar.section.item]]
+  target = "reference/functions.typ"
+
+  [[sidebar.section.item]]
+  target = "reference/configuration.typ"
+
+  [[sidebar.section.item]]
+  target = "reference/diagnostics.typ"
+
+  [[sidebar.section.item]]
+  target = "reference/troubleshooting.typ"

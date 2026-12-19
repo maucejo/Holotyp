@@ -464,6 +464,8 @@ Only `extension/`, `commands/` and `views/` import `vscode`. Outside `src/`, `ba
 
 **Translations.** Only the graph view is translated, with `vscode.l10n.t` in `src/views/graph-texts.ts` and `l10n/bundle.l10n.<language>.json`, where the English text is the key. A test checks that nothing is missing in French. The words displayed in notes are in `packages/pkm/src/style.typ`.
 
+**Documentation.** `docs/` contains the user documentation, a website built with Calepin, and `internal_docs/` the specifications.
+
 The Typst package has its own separate directory, `packages/pkm/`, with its own tests and documentation.
 
 ## 11. Technology stack

@@ -1,0 +1,106 @@
+#import "/.calepin/calepin.typ" as calepin
+#import "/_lib/ui.typ": *
+#show: doc
+
+#set document(title: [Notes])
+#metadata((title: "Notes", description: "Create, describe and organize notes.")) <website-metadata>
+
+#calepin.setup(fenced-chunks: false)
+
+#title()
+
+#lead[A note is a `.typ` file with a declaration at its top. This page explains how to create notes, describe them and find them by group.]
+
+= Create a note
+
+Run #cmd[Create Note], choose a type and enter a title. Holotyp copies the matching template, completes its declaration and puts the file in the usual folder of the type:
+
+#table(
+  columns: 3,
+  table.header([Type], [Use it for], [Folder]),
+  [`concept`], [Permanent knowledge: a definition, a method, an idea], [`notes/`],
+  [`literature`], [What you keep from a reference], [`notes/`],
+  [`capture`], [An idea to process later], [`inbox/`],
+  [`daily`], [The notes of a day], [`daily/`],
+  [`project`], [The goal and the tasks of a project], [`projects/`],
+  [`composite`], [A report, an article or a synthesis], [`publications/`],
+)
+
+The folder is only a habit: you can move a note anywhere in the base, except in `packages/` and `templates/`.
+
+= Describe a note
+
+The declaration comes first in the file, after the import of `pkm.typ`:
+
+```typst
+#import "/pkm.typ": *
+
+#note(
+  schema-version: 1,
+  id: "a2b3c4d5-6e7f-4081-92a3-b4c5d6e7f809",
+  title: "Damping ratio",
+  type: "concept",
+  status: "stable",
+  created: datetime(year: 2026, month: 12, day: 15),
+  tags: ("vibration", "identification"),
+  aliases: ("critical damping ratio",),
+)
+```
+
+- *Status* is `draft`, `stable` or `archived`. Tasks of an archived note are no longer listed.
+- *Tags* group notes by subject. Case does not matter.
+- *Aliases* are other names, which search and completion also find.
+
+Values are written directly: Holotyp reads them without running the file, so a variable or a function call is an error. All properties are described in #link("../reference/metadata.html")[Metadata].
+
+= Add your own properties
+
+Put them in `extra`. Anything else in the declaration is reported as unknown, which catches typing errors:
+
+```typc
+  extra: (reviewed: true, laboratory: "Room 12"),
+```
+
+= Use your own types
+
+Any name in lowercase letters, digits and hyphens is a valid type, such as `experiment`. To create such notes from the Command Palette, add a template.
+
+= Make your own templates <templates>
+
+The files in `templates/` are ordinary notes whose declaration is incomplete. Edit them to change what new notes contain.
+
+- `templates/note.typ` is the default model, and `templates/composite.typ` that of composite documents.
+- A template named after a type, such as `templates/daily.typ`, is used for this type.
+- Any other template appears in #cmd[Create Note] under its own name.
+
+For example, `templates/experiment.typ`:
+
+```typst
+#import "/pkm.typ": *
+
+#note(
+  schema-version: 1,
+  title: "",
+  type: "experiment",
+  status: "draft",
+  tags: (),
+)
+
+#show: theme
+
+= Setup
+
+= Results
+
+- [ ] Archive the raw data
+```
+
+Holotyp adds the identifier, the title and the date.
+
+= Browse notes
+
+The *Notes* view lists every note. Run #cmd[Group Notes By...] to group them by type, tag, project or status. A note with several tags is in several groups. Right-click on a note to copy a reference to it or to export it.
+
+= Record a modification date
+
+Holotyp never changes a note by itself. When a revision is worth noting, run #cmd[Set Modification Date to Today]: it writes `modified` in the declaration, which the header of the compiled note displays.

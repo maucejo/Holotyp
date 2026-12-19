@@ -113,7 +113,7 @@ npm run test:extension   # extension, in a separate VSCode downloaded on first u
 npm run package          # creates the .vsix file
 ```
 
-In VSCode, press F5 to try the extension in a new window. The [architecture document](internal_docs/architecture.md) explains the design and its decisions. The [engine](internal_docs/core-specification.md) and the [Typst package](internal_docs/package-specification.md) have their own specifications.
+The [user documentation](docs/README.md) is a website built from Typst pages, in `docs/`. In VSCode, press F5 to try the extension in a new window. The [architecture document](internal_docs/architecture.md) explains the design and its decisions. The [engine](internal_docs/core-specification.md) and the [Typst package](internal_docs/package-specification.md) have their own specifications.
 
 ## License
 

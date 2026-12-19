@@ -1,0 +1,28 @@
+{#- Same as the calepin partial, after the fonts. Their URL depends on the depth of the page. -#}
+{% set ht_root = (site.home_url | default("index.html")) | replace("index.html", "") %}
+    <link rel="preload" href="{{ ht_root }}assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+      @font-face { font-family: "Inter"; src: url("{{ ht_root }}assets/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+      @font-face { font-family: "JetBrains Mono"; src: url("{{ ht_root }}assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+    </style>
+{% for file in css %}
+    <style>
+{{ file.content }}
+    </style>
+{% endfor %}
+
+{% if site.pagefind %}
+    <link rel="stylesheet" href="{{ site.pagefind.css }}">
+    <pagefind-config bundle-path="{{ site.pagefind.bundle }}"></pagefind-config>
+    <script>
+      (() => {
+        const config = document.querySelector("pagefind-config[bundle-path]");
+        if (config) {
+          let bundlePath = config.getAttribute("bundle-path") || "";
+          if (bundlePath && !bundlePath.endsWith("/")) bundlePath += "/";
+          config.setAttribute("bundle-path", new URL(bundlePath, window.location.href).toString());
+        }
+      })();
+    </script>
+    <script src="{{ site.pagefind.js }}" type="module"></script>
+{% endif %}

@@ -1,0 +1,2 @@
+# The "calepin" documentation theme, with the colors of Holotyp (css/holotyp.css).
+extends = "calepin"

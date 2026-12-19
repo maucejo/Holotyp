@@ -1,0 +1,441 @@
+/* Holotyp: colors of the logo, from cyan to violet, on the public --calepin-* tokens. */
+
+:root {
+  --ht-cyan: #0fa5c4;
+  --ht-blue: #4f5bea;
+  --ht-violet: #8143e0;
+  --ht-gradient: linear-gradient(100deg, #0fa5c4, #4f5bea 48%, #8143e0);
+  --ht-shadow: 0 1px 2px rgb(25 30 70 / 6%), 0 18px 48px -18px rgb(45 50 130 / 28%);
+  --ht-tint: #f6f7fd;
+
+  --calepin-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --calepin-font-heading: var(--calepin-font-body);
+  --calepin-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --pico-font-family-sans-serif: var(--calepin-font-body);
+  --pico-font-family-monospace: var(--calepin-font-mono);
+  --pf-font: var(--calepin-font-body);
+
+  --calepin-color-background: #ffffff;
+  --calepin-color-text: #20243a;
+  --calepin-color-muted: #5b6180;
+  --calepin-color-border: #e3e6f2;
+  --calepin-color-accent: #4650d8;
+  --calepin-color-accent-hover: #343db4;
+  --calepin-color-accent-strong: #4650d8;
+  --calepin-color-accent-strong-hover: #343db4;
+  --calepin-color-accent-contrast: #ffffff;
+  --calepin-surface: #ffffff;
+  --calepin-surface-muted: var(--ht-tint);
+  --calepin-surface-raised: #ffffff;
+  --calepin-surface-code: var(--ht-tint);
+
+  --calepin-radius-sm: 6px;
+  --calepin-radius-md: 10px;
+  --calepin-radius-lg: 16px;
+  --calepin-sidebar-width: 14.5rem;
+  --calepin-toc-width: 13rem;
+  --calepin-shell-gap: 2.5rem;
+  --calepin-wide-width: 72rem;
+  --calepin-topbar-height: 3.75rem;
+}
+
+html[data-theme="dark"] {
+  --ht-cyan: #4fd3ec;
+  --ht-blue: #8f9bff;
+  --ht-violet: #b794ff;
+  --ht-gradient: linear-gradient(100deg, #4fd3ec, #8f9bff 48%, #b794ff);
+  --ht-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 24px 60px -20px rgb(0 0 0 / 70%);
+  --ht-tint: #171a2b;
+  --calepin-color-background: #0f111d;
+  --calepin-color-text: #dfe2f2;
+  --calepin-color-muted: #9ca2c0;
+  --calepin-color-border: #272b42;
+  --calepin-color-accent: #9aa4ff;
+  --calepin-color-accent-hover: #bcc3ff;
+  --calepin-color-accent-strong: #5560ea;
+  --calepin-color-accent-strong-hover: #6a74f2;
+  --calepin-color-accent-contrast: #ffffff;
+  --calepin-surface: #0f111d;
+  --calepin-surface-muted: #171a2b;
+  --calepin-surface-raised: #171a2b;
+  --calepin-surface-inset: #0b0d17;
+  --calepin-surface-code: #151828;
+  --calepin-surface-output: #171a2b;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --ht-cyan: #4fd3ec;
+    --ht-blue: #8f9bff;
+    --ht-violet: #b794ff;
+    --ht-gradient: linear-gradient(100deg, #4fd3ec, #8f9bff 48%, #b794ff);
+    --ht-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 24px 60px -20px rgb(0 0 0 / 70%);
+    --ht-tint: #171a2b;
+    --calepin-color-background: #0f111d;
+    --calepin-color-text: #dfe2f2;
+    --calepin-color-muted: #9ca2c0;
+    --calepin-color-border: #272b42;
+    --calepin-color-accent: #9aa4ff;
+    --calepin-color-accent-hover: #bcc3ff;
+    --calepin-color-accent-strong: #5560ea;
+    --calepin-color-accent-strong-hover: #6a74f2;
+    --calepin-color-accent-contrast: #ffffff;
+    --calepin-surface: #0f111d;
+    --calepin-surface-muted: #171a2b;
+    --calepin-surface-raised: #171a2b;
+    --calepin-surface-inset: #0b0d17;
+    --calepin-surface-code: #151828;
+    --calepin-surface-output: #171a2b;
+  }
+}
+
+body { -webkit-font-smoothing: antialiased; }
+
+/* ---------------------------------------------------------------- Top bar */
+
+.calepin-website-topbar .calepin-site-logo { height: 1.75rem; }
+.calepin-website-topbar .calepin-site-brand svg { fill: none; }
+
+.calepin-website-topbar nav a:not(.calepin-site-brand) {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.calepin-website-topbar nav a:not(.calepin-site-brand):hover,
+.calepin-website-topbar nav a:not(.calepin-site-brand)[aria-current] { color: var(--calepin-color-accent); }
+
+.calepin-website-topbar nav a .calepin-nav-icon svg {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* ---------------------------------------------------------------- Sidebar */
+
+.calepin-website-sidebar { scrollbar-width: none; }
+.calepin-website-sidebar::-webkit-scrollbar { display: none; }
+
+.calepin-website-sidebar nav p {
+  margin: 1.4rem 0 0.35rem;
+  color: var(--calepin-color-text);
+  font-size: 0.8rem;
+}
+
+.calepin-website-sidebar nav p:first-child { margin-top: 0; }
+
+.calepin-website-sidebar a {
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--calepin-radius-sm);
+  color: var(--calepin-color-muted);
+  font-size: 0.88rem;
+  font-weight: 450;
+  text-decoration: none;
+}
+
+.calepin-website-sidebar a:hover { color: var(--calepin-color-text); background: var(--calepin-surface-muted); }
+
+.calepin-website-sidebar a.active,
+.calepin-website-sidebar a[aria-current] {
+  color: var(--calepin-color-accent);
+  background: color-mix(in srgb, var(--calepin-color-accent) 10%, transparent);
+  font-weight: 450;
+}
+
+/* ---------------------------------------------------------------- Content */
+
+.calepin-website-main:not(.calepin-website-main--landing) { max-width: 50rem; font-size: 0.97rem; }
+
+.calepin-website-main h1,
+.calepin-website-main h2,
+.calepin-website-main h3 { letter-spacing: -0.02em; text-wrap: balance; }
+
+.calepin-website-main h1 { font-size: 2.2rem; font-weight: 750; line-height: 1.15; }
+.calepin-website-main h2 { margin-top: 3rem; font-size: 1.45rem; font-weight: 680; }
+.calepin-website-main h3 { margin-top: 2rem; font-size: 1.12rem; font-weight: 650; }
+
+.calepin-website-main :is(h2, h3) { scroll-margin-top: calc(var(--calepin-topbar-height) + 1rem); }
+
+.calepin-website-main :is(p, li, td) a { font-weight: 500; text-decoration: none; }
+.calepin-website-main :is(p, li, td) a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.ht-lead { margin-bottom: 2rem; color: var(--calepin-color-muted); font-size: 1.12rem; line-height: 1.6; }
+
+/* Plain inline element: Pico makes it a block that cannot wrap. */
+.calepin-website-main :is(p, li, dd, td, th, span, figcaption, .calepin-callout) code:not(pre code) {
+  display: inline;
+  padding: 0.14em 0.38em;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--calepin-color-accent) 9%, transparent);
+  color: inherit;
+  font-size: 0.86em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.calepin-website-main pre { border: 1px solid var(--calepin-color-border); border-radius: var(--calepin-radius-md); }
+.calepin-website-main pre code { font-size: 0.82rem; line-height: 1.65; }
+
+.calepin-website-main table { width: 100%; font-size: 0.9rem; }
+.calepin-website-main table :is(td, th) { padding: 0.6rem 0.8rem; text-align: left; vertical-align: top; background: none; }
+.calepin-website-main table thead th {
+  border-bottom: 1px solid var(--calepin-color-border);
+  color: var(--calepin-color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Steps */
+.calepin-website-main ol { padding-left: 0; counter-reset: step; list-style: none; }
+.calepin-website-main ol > li {
+  position: relative;
+  margin-bottom: 0.9rem;
+  padding-left: 2.4rem;
+  counter-increment: step;
+  list-style: none;
+}
+.calepin-website-main ol > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0.05rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--calepin-color-accent) 13%, transparent);
+  color: var(--calepin-color-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ht-cmd {
+  padding: 0.16em 0.5em;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 6px;
+  background: var(--calepin-surface-muted);
+  font-size: 0.88em;
+  font-weight: 550;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.calepin-website-main kbd {
+  padding: 0.12em 0.45em;
+  border: 1px solid var(--calepin-color-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-text);
+  font-family: var(--calepin-font-body);
+  font-size: 0.8em;
+  font-weight: 550;
+}
+
+.ht-overview {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 2.2rem;
+  padding: 1.1rem 1.3rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: var(--calepin-radius-md);
+  background: var(--calepin-surface-muted);
+}
+.ht-overview-item { display: grid; grid-template-columns: 5rem 1fr; gap: 0.8rem; font-size: 0.93rem; }
+.ht-overview-label { color: var(--calepin-color-muted); font-weight: 600; }
+
+/* ---------------------------------------------------------------- Images */
+
+.ht-shot figure, .ht-page figure { margin: 2rem 0; }
+.ht-shot img, .ht-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 12px;
+  box-shadow: var(--ht-shadow);
+}
+.ht-page img { max-width: 34rem; margin-inline: auto; }
+:is(.ht-shot, .ht-page) figcaption {
+  margin-top: 1rem;
+  color: var(--calepin-color-muted);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- Cards */
+
+.ht-cards { display: grid; gap: 1rem; margin: 1.6rem 0; }
+.ht-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ht-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.ht-cyan { --tone: var(--ht-cyan); }
+.ht-blue { --tone: var(--ht-blue); }
+.ht-violet { --tone: var(--ht-violet); }
+
+.ht-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.35rem 1.4rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: var(--calepin-radius-lg);
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-text);
+  text-decoration: none;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+a.ht-card:hover, a.ht-card:focus-visible {
+  border-color: var(--tone);
+  box-shadow: var(--ht-shadow);
+  color: var(--calepin-color-text);
+  text-decoration: none;
+}
+.ht-card-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: var(--tone);
+}
+.ht-icon { width: 1.3rem; height: 1.3rem; }
+.ht-card-title { font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; }
+.ht-card-body { color: var(--calepin-color-muted); font-size: 0.9rem; line-height: 1.55; }
+
+/* ---------------------------------------------------------------- Landing */
+
+.calepin-website-main--landing { padding-top: 4.5rem; }
+
+.ht-hero { position: relative; text-align: center; }
+.ht-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -8rem -20vw auto;
+  height: 40rem;
+  background:
+    radial-gradient(36rem 20rem at 32% 30%, color-mix(in srgb, var(--ht-cyan) 17%, transparent), transparent 70%),
+    radial-gradient(38rem 22rem at 68% 36%, color-mix(in srgb, var(--ht-violet) 17%, transparent), transparent 70%);
+}
+.calepin-website-main--landing { position: relative; z-index: 0; overflow-x: clip; background: none; width: 100%; max-width: none; }
+.calepin-website-main--landing .landing-page { width: min(100% - 2.5rem, var(--calepin-wide-width)); margin-inline: auto; }
+
+.calepin-website-main .ht-hero h1 {
+  max-width: 48rem;
+  margin: 0 auto;
+  font-size: clamp(2.4rem, 5.6vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+.ht-hero h1 span {
+  background: var(--ht-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ht-tagline { max-width: 40rem; margin: 1.5rem auto 0; color: var(--calepin-color-muted); font-size: 1.15rem; line-height: 1.6; }
+
+.ht-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin: 2rem 0 0; }
+.ht-button {
+  padding: 0.68rem 1.4rem;
+  border: 1px solid var(--calepin-color-border);
+  border-radius: 10px;
+  background: var(--calepin-surface-raised);
+  color: var(--calepin-color-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.18s, background-color 0.18s;
+}
+.ht-button:hover { border-color: var(--calepin-color-accent); color: var(--calepin-color-accent); text-decoration: none; }
+.ht-button.ht-primary { border-color: transparent; background: var(--calepin-color-accent-strong); color: #fff; }
+.ht-button.ht-primary:hover { background: var(--calepin-color-accent-strong-hover); color: #fff; }
+
+.ht-hero .ht-shot figure { margin: 3.5rem auto 0; }
+
+.calepin-website-main--landing h2 { margin: 6rem 0 0.6rem; font-size: clamp(1.6rem, 3vw, 2.15rem); font-weight: 750; letter-spacing: -0.03em; }
+.calepin-website-main--landing h2 + .ht-lead { max-width: 44rem; }
+
+.ht-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: center; }
+.ht-split figure { margin: 0; }
+.ht-split pre { margin: 0; }
+
+@media (max-width: 60rem) {
+  .ht-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ht-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .ht-cols-2, .ht-cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .ht-overview-item { grid-template-columns: 1fr; gap: 0; }
+  .calepin-website-main--landing { padding-top: 2.5rem; }
+  .calepin-website-main--landing h2 { margin-top: 4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { .ht-card, .ht-button { transition: none; } }
+
+.calepin-site-footer { margin-top: 3rem; border-top: 1px solid var(--calepin-color-border); font-size: 0.85rem; }
+
+/* ---------------------------------------------------------------- Adjustments of the parent theme */
+
+.calepin-website-topbar nav li > a[aria-label="GitHub"],
+.calepin-website-topbar nav a .calepin-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.calepin-website-topbar .calepin-website-search .calepin-website-search-input[type="search"] {
+  border-radius: 10px;
+  background-color: var(--calepin-surface-muted);
+}
+
+.calepin-website-sidebar nav { overflow: visible; }
+.calepin-website-sidebar nav p, .calepin-website-sidebar nav p strong, .calepin-website-toc-title {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.calepin-website-sidebar nav p { padding-left: 0.7rem; font-size: 0.86rem; }
+.calepin-website-sidebar nav :is(ul, li) { margin: 0; padding: 0; }
+.calepin-website-sidebar nav li a { display: block; margin: 0.05rem 0; }
+
+.calepin-website-toc a { color: var(--calepin-color-muted); font-size: 0.84rem; }
+.calepin-website-toc a:is(.active, [aria-current]) {
+  background: none;
+  color: var(--calepin-color-accent);
+  font-weight: 550;
+}
+
+.calepin-website-main .calepin-callout {
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: var(--calepin-radius-md);
+}
+
+@media (min-width: 40rem) {
+  .calepin-website-main:not(.calepin-website-main--landing) table { display: table; width: 100%; max-width: 100%; }
+}
+
+.calepin-website-main ul:not(.ht-cards ul) > li { list-style: disc; }
+.calepin-website-main ul > li::marker { color: var(--calepin-color-accent); }
+
+.ht-separator { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.calepin-website-main td, .calepin-website-main th { position: relative; }
+
+.calepin-website-sidebar nav li a { line-height: 1.35; }
+.calepin-website-sidebar nav li { line-height: 1; }
+
+.calepin-website-main :is(.ht-shot, .ht-page) figcaption { max-width: none; width: 100%; margin-inline: auto; text-align: center; }
+
+.calepin-website-search .calepin-website-search-results {
+  overflow-x: hidden;
+  border-radius: 12px !important;
+  background: var(--calepin-surface-raised);
+}
+.calepin-website-search-results * { max-width: 100%; border-radius: 6px; }
+
+#calepin-website-sidebar nav li { margin: 0; padding: 0; line-height: 1; }
+#calepin-website-sidebar nav li a { margin: 0; padding: 0.36rem 0.7rem; }
