@@ -8,6 +8,7 @@ Website built with [Calepin](https://vincentarelbundock.github.io/calepin), from
 | `index.typ` | Home page |
 | `getting-started/`, `tutorials/`, `guides/`, `reference/` | Pages |
 | `theme/` | Colors and layout, on top of the `calepin` theme |
+| `theme/js/search.js` | Search dialog, with the behavior of VitePress, on the Pagefind index |
 | `_lib/ui.typ` | Components of the pages: commands, keys, cards, images |
 | `_examples/` | Notes of the tutorials |
 | `assets/`, `images/` | Fonts, icon, images. `images/` is also used by the README of the extension |
