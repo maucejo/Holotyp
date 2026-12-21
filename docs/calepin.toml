@@ -84,6 +84,9 @@ title = "Get started"
   [[sidebar.section.item]]
   target = "getting-started/concepts.typ"
 
+  [[sidebar.section.item]]
+  target = "getting-started/why-typst.typ"
+
 [[sidebar.section]]
 title = "Tutorials"
 

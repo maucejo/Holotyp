@@ -1,7 +1,5 @@
 // Markers placed in documents, and extraction of notes, sections and fragments.
-//
-// Every construct of the package produces a `metadata` element whose value holds
-// a `pkm` key, either alone or as the first child of a sequence.
+// Every construct of the package produces a `metadata` element whose value holds a `pkm` key, either alone or as the first child of a sequence.
 
 #let sequence = [a *b*].func()
 #let styled = text(red)[a].func()
@@ -21,7 +19,7 @@
   none
 }
 
-/// Records the source note in an anchor, so that it stays identifiable in the host.
+// Records the source note in an anchor, so that it stays identifiable in the host.
 #let _tag(it, note) = {
   let value = mark-of(it)
   if value == none or value.pkm != "anchor" or value.note != none { return it }
@@ -31,11 +29,8 @@
 
 #let _is-presentation(value) = value != none and value.pkm in ("theme", "appendix")
 
-/// Top-level elements of a note, without its global styles.
-///
-/// A top-level `set` or `show` rule wraps everything up to the end of the file, so
-/// it appears as a styled last child. `theme` and `appendix` give access to the content they
-/// style. Locally styled content does not come last, as it is followed at least by the final line break.
+// Top-level elements of a note, without its global styles.
+// A top-level `set` or `show` rule wraps everything up to the end of the file, so it appears as a styled last child. `theme` and `appendix` give access to the content they style. Locally styled content does not come last, as it is followed at least by the final line break.
 #let _top-level(body) = {
   if body.func() == styled { return _top-level(body.child) }
   let value = mark-of(body)
@@ -79,8 +74,7 @@
   children.slice(start, end)
 }
 
-/// Extracts a whole note (`anchor: none`), a section or a fragment from the content
-/// of a note file. Returns `none` if the anchor is not found.
+// Extracts a whole note (`anchor: none`), a section or a fragment from the content of a note file. Returns `none` if the anchor is not found.
 #let extract(body, note, anchor) = {
   let children = _top-level(body)
   if anchor == none {
@@ -98,8 +92,7 @@
     children = if mark-of(children.at(start)).fragment {
       (children.at(start),)
     } else {
-      // A bibliography at the end of the note is part of its last section, but belongs to the
-      // standalone document, as with a whole note.
+      // A bibliography at the end of the note is part of its last section, but belongs to the standalone document, as with a whole note.
       let section = _section(children, start)
       if section != none { section.filter(it => it.func() != bibliography) }
     }

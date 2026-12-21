@@ -11,6 +11,8 @@
 
 #lead[Holotyp relies on a few ideas. Knowing them makes the rest of the documentation easy to follow.]
 
+#link("why-typst.html")[Why Typst?] explains why notes are written in Typst rather than Markdown.
+
 = Your files are the only source
 
 A _base_ is a folder with a `pkm.typ` file at its root. Your notes are the `.typ` files it contains, in the folders you like. The index that makes search and the graph fast is in `.pkm/`. It is derived from your files: delete it, and Holotyp builds it again.

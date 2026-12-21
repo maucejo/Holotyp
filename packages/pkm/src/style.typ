@@ -2,9 +2,8 @@
 
 #let _palette(primary, secondary) = (primary: rgb(primary), secondary: rgb(secondary))
 
-/// Colors of a note by type. The last ones are not standard types, but are common in notes.
-/// Each type has its own hue. On white, and on the light background of tags and of the abstract,
-/// both colors have a contrast of at least 5:1, above the 4.5:1 of WCAG AA.
+// Colors of a note by type. The last ones are not standard types, but are common in notes.
+// Each type has its own hue. On white, and on the light background of tags and of the abstract, both colors have a contrast of at least 5:1, above the 4.5:1 of WCAG AA.
 #let _palettes = (
   concept: _palette("#3949ab", "#4f5fb8"),
   literature: _palette("#00695c", "#1f7a6e"),
@@ -20,23 +19,22 @@
 )
 #let _default-palette = _palette("#616161", "#6e6e6e")
 
-/// Words displayed in notes, one JSON file per language in `i18n/`.
+// Words displayed in notes, one JSON file per language in `i18n/`.
 #let _languages = ("en", "fr", "de", "es", "it", "pt", "zh", "ru")
 #let _words = _languages.map(lang => (lang, json("i18n/" + lang + ".json"))).to-dict()
 
-/// Words in the language of the text, or in English. Requires context.
+// Words in the language of the text, or in English. Requires context.
 #let words() = _words.at(text.lang, default: _words.en)
 
-/// Whether the document is exported to HTML, where pages do not exist. Requires context.
+// Whether the document is exported to HTML, where pages do not exist. Requires context.
 #let is-html() = {
   // `target` only exists when HTML export is enabled.
   let target = dictionary(std).at("target", default: none)
   target != none and target() == "html"
 }
 
-/// Name and colors of a type of note. Requires context.
-///
-/// - custom (dictionary): types of the base: `(name: (label: .., color: ..))`.
+// Name and colors of a type of note. Requires context.
+// - custom (dictionary): types of the base: `(name: (label: .., color: ..))`.
 #let type-style(name, custom) = {
   let name = if type(name) == str { name } else { "" }
   let chosen = custom.at(name, default: (:))
@@ -69,7 +67,7 @@
 
 #let _icon-size = 1.15em
 
-/// Box with a colored title. `kind` gives the color, the icon and the default title.
+// Box with a colored title. `kind` gives the color, the icon and the default title.
 #let callout(kind, title: auto, body) = {
   let color = _box-colors.at(kind)
   let dark = color.darken(20%)
@@ -83,8 +81,7 @@
       fill: color.lighten(92%),
       radius: 0.5em,
       inset: (x: 1.1em, y: 0.95em),
-      // The header of a grid is never left alone at the bottom of a page. A sticky block would
-      // always move the box to the next page.
+      // The header of a grid is never left alone at the bottom of a page. A sticky block would always move the box to the next page.
       grid(
         columns: (auto, 1fr),
         column-gutter: 0.8em,
@@ -112,7 +109,7 @@
   )
 }
 
-/// Date written `YYYY-MM-DD`, in the format of the language. Any other text is kept.
+// Date written `YYYY-MM-DD`, in the format of the language. Any other text is kept.
 #let _date(value) = {
   let parts = if type(value) == str { value.match(regex("^(\\d{4})-(\\d{2})-(\\d{2})$")) }
   if parts == none { return [#value] }
@@ -120,13 +117,13 @@
   words().date.replace("[year]", year).replace("[month]", month).replace("[day]", day)
 }
 
-/// Date by which a task must be done: `#due("2027-01-15")`.
+// Date by which a task must be done: `#due("2027-01-15")`.
 #let due(date) = context _detail(words().due + _date(date))
 
-/// Date on which a task was done: `#done("2027-01-15")`.
+// Date on which a task was done: `#done("2027-01-15")`.
 #let done(date) = context _detail(words().done + _date(date))
 
-/// Priority of a task: `#priority("high")`, `"normal"` or `"low"`.
+// Priority of a task: `#priority("high")`, `"normal"` or `"low"`.
 #let priority(level) = context {
   let label = words().priorities.at(if type(level) == str { level } else { "" }, default: none)
   let color = if level == "high" { rgb("#c62828") } else { luma(90) }
@@ -166,7 +163,7 @@
   },
 )
 
-/// Displays the items of a list that start with `[ ]` or `[x]` with a checkbox.
+// Displays the items of a list that start with `[ ]` or `[x]` with a checkbox.
 #let with-checkboxes(color, it) = {
   let tasks = it.children.map(_task)
   if tasks.all(task => task == none) { return it }

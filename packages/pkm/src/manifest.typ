@@ -2,7 +2,7 @@
 
 #let supported-version = 1
 
-/// Returns a usable manifest, empty when it is absent or of an unsupported version.
+// Returns a usable manifest, empty when it is absent or of an unsupported version.
 #let normalize(manifest) = {
   if manifest == none or manifest.at("version", default: none) != supported-version {
     return (notes: (:), fragments: (:), citations: none)
@@ -14,8 +14,7 @@
   )
 }
 
-/// Resolves a note UUID, or a fragment `uid`, to `(id, note, anchor, anchor-info)`.
-/// Returns `none` if the target is unknown.
+// Resolves a note UUID, or a fragment `uid`, to `(id, note, anchor, anchor-info)`.  Returns `none` if the target is unknown.
 #let resolve(manifest, id, anchor) = {
   if id in manifest.fragments and anchor == none {
     let fragment = manifest.fragments.at(id)
@@ -31,7 +30,7 @@
   (id: id, note: note, anchor: anchor, anchor-info: info)
 }
 
-/// Whether a note includes itself, directly or not.
+// Whether a note includes itself, directly or not.
 #let is-circular(manifest, id) = {
   let includes(id) = manifest.notes.at(id, default: (:)).at("includes", default: ())
   let seen = ()

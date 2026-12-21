@@ -54,7 +54,7 @@
   _rule
 }
 
-/// Title of the abstract and of the outline. It is not a heading of the document.
+// Title of the abstract and of the outline. It is not a heading of the document.
 #let _label(body, style) = block(
   below: 0.9em,
   sticky: true,
@@ -74,7 +74,7 @@
   },
 )
 
-/// Outline without leaders: the first level stands out, and a line links the next ones.
+// Outline without leaders: the first level stands out, and a line links the next ones.
 #let _contents(depth, style) = {
   let headings = query(heading.where(outlined: true)).filter(it => it.level <= depth)
   if headings.len() == 0 { return }
@@ -106,13 +106,12 @@
   _rule
 }
 
-/// Applies the design. The arguments given to `setup` can be changed for a document.
-///
-/// - toc (bool, int): displays an outline, with two levels or the given number.
-/// - abstract (auto, content, none): text under the header. By default, the note's `description`.
-/// - author (auto, str, array, none): by default, that of the note, or else of the base.
-/// - numbering (str, function, none): numbering of headings.
-/// - page (dictionary): other arguments of `set page`, such as `margin`.
+// Applies the design. The arguments given to `setup` can be changed for a document.
+// - toc (bool, int): displays an outline, with two levels or the given number.
+// - abstract (auto, content, none): text under the header. By default, the note's `description`.
+// - author (auto, str, array, none): by default, that of the note, or else of the base.
+// - numbering (str, function, none): numbering of headings.
+// - page (dictionary): other arguments of `set page`, such as `margin`.
 #let themed(
   toc: false,
   abstract: auto,
@@ -195,13 +194,12 @@
   }
 }
 
-/// Options of `themed`, which `theme` also passes to the design of the base.
+// Options of `themed`, which `theme` also passes to the design of the base.
 #let _options = (
   "toc", "abstract", "numbering", "page", "lang", "author", "default-author", "types", "note-header", "fonts",
 )
 
-/// Applies a design given to `setup(theme: ..)`: `design(note, body)`, where `note` describes the
-/// note. See the presentation in internal_docs/package-specification.md.
+// Applies a design given to `setup(theme: ..)`: `design(note, body)`, where `note` describes the note. See the presentation in internal_docs/package-specification.md.
 #let custom-themed(design, body, ..options) = {
   let options = options.named()
   let lang = options.at("lang", default: none)
@@ -231,13 +229,13 @@
   }
 }
 
-/// The design of Holotyp, for a design that builds on it: `default-theme(note, body)`.
+// The design of Holotyp, for a design that builds on it: `default-theme(note, body)`.
 #let default-theme(note, body) = themed(
   ..note.options.pairs().filter(((name, _)) => name in _options).to-dict(),
   body,
 )
 
-/// Numbers what follows as appendices: `#show: appendix`.
+// Numbers what follows as appendices: `#show: appendix`.
 #let appendix(body) = {
   mark("appendix", body: body)
   counter(heading).update(0)
