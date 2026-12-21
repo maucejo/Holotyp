@@ -13,12 +13,14 @@
 
 = Add references
 
-Put one or more bibliography files in the `bibliography/` folder, at the root of the base. Holotyp reads the two formats of Typst:
+Holotyp reads every bibliography file of the base, in the two formats of Typst:
 
 - *BibTeX*, in `.bib` files.
 - *Hayagriva*, the YAML format of Typst, in `.yml` or `.yaml` files.
 
-Files are indexed when they change, so a reference manager can export its library directly to this folder. You can mix both formats in the same base.
+Put them where it suits you: in a `bibliography/` folder at the root for the references you share between notes, or next to the notes of a project, such as `projects/footbridge/assets/references.bib`. You can mix both formats in the same base. Files are indexed when they change, so a reference manager can export its library directly to the base.
+
+A YAML file that is not a bibliography, such as data, is ignored: an entry needs at least one of the fields `type`, `title`, `author`, `editor`, `date` or `parent`.
 
 A Hayagriva file lists the entries by key:
 
@@ -42,7 +44,7 @@ See #citation("ewins2000").
 #bibliography("/bibliography/references.bib")
 ```
 
-With a Hayagriva file, write `#bibliography("/bibliography/references.yml")`. Use the native options of Typst to choose a style, such as `#bibliography("/bibliography/references.bib", style: "apa")`.
+The path follows the #link("links.html#files")[rules of Typst]: from the root if it starts with `/`, or else from the folder of the note, such as `#bibliography("assets/references.bib")`. With a Hayagriva file, write `#bibliography("/bibliography/references.yml")`. Use the native options of Typst to choose a style, such as `#bibliography("/bibliography/references.bib", style: "apa")`.
 
 #calepin.elements.callout(kind: "note")[
   The native syntax `@ewins2000` also works in Typst, but Holotyp does not index it: it looks the same as a reference to a label. Use `citation` if you want Holotyp to count the citation and to check its key.
@@ -56,4 +58,4 @@ A reading note is a note of type `literature` with the title of the reference. I
 
 = If a key is not found
 
-The *Problems* panel reports a citation whose key is not in any bibliography file of `bibliography/`. Check the spelling, and that the file is in this folder.
+The *Problems* panel reports a citation whose key is not in any bibliography file of the base. Check the spelling, and that the file is saved in the base, outside `packages/`, `templates/` and hidden folders.

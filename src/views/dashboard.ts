@@ -65,7 +65,7 @@ export class DashboardView implements vscode.Disposable {
     this.#open?.panel.dispose();
     const panel = vscode.window.createWebviewPanel(
       "holotyp.dashboard",
-      "Dashboard",
+      vscode.l10n.t("Dashboard"),
       vscode.ViewColumn.Active,
       { enableScripts: true, localResourceRoots: [this.#files] },
     );
@@ -77,7 +77,7 @@ export class DashboardView implements vscode.Disposable {
     });
     panel.webview.onDidReceiveMessage((message: FromDashboard) => this.receive(message));
     panel.webview.html = await webviewHtml(panel.webview, this.#files, "dashboard", {
-      title: "Dashboard",
+      title: vscode.l10n.t("Dashboard"),
     });
   }
 
@@ -128,15 +128,15 @@ export class DashboardView implements vscode.Disposable {
 
   #content(base: BaseController, summary: Dashboard): DashboardContent {
     return {
-      title: vscode.workspace.getWorkspaceFolder(base.folder)?.name ?? "Dashboard",
-      subtitle: new Intl.DateTimeFormat("en", { dateStyle: "full" }).format(new Date()),
+      title: vscode.workspace.getWorkspaceFolder(base.folder)?.name ?? vscode.l10n.t("Dashboard"),
+      subtitle: new Intl.DateTimeFormat(vscode.env.language, { dateStyle: "full" }).format(new Date()),
       actions: [
-        { label: "Daily note", command: "holotyp.openDailyNote" },
-        { label: "Capture an idea", command: "holotyp.capture" },
-        { label: "New note", command: "holotyp.createNote" },
-        { label: "Reading note", command: "holotyp.openReadingNote" },
-        { label: "Search", command: "holotyp.searchNotes" },
-        { label: "Graph", command: "holotyp.showGraph" },
+        { label: vscode.l10n.t("Daily note"), command: "holotyp.openDailyNote" },
+        { label: vscode.l10n.t("Capture an idea"), command: "holotyp.capture" },
+        { label: vscode.l10n.t("New note"), command: "holotyp.createNote" },
+        { label: vscode.l10n.t("Reading note"), command: "holotyp.openReadingNote" },
+        { label: vscode.l10n.t("Search"), command: "holotyp.searchNotes" },
+        { label: vscode.l10n.t("Graph"), command: "holotyp.showGraph" },
       ],
       sections: [
         this.#tasks(summary),
@@ -158,25 +158,25 @@ export class DashboardView implements vscode.Disposable {
     });
     return {
       id: "tasks",
-      title: "Tasks",
+      title: vscode.l10n.t("Tasks"),
       count,
-      empty: "No task to do.",
+      empty: vscode.l10n.t("No task to do."),
       groups: displayed,
       ...(count > limits.tasks && {
-        more: { label: "Show all tasks", command: "holotyp.tasks.focus" },
+        more: { label: vscode.l10n.t("Show all tasks"), command: "holotyp.tasks.focus" },
       }),
     };
   }
 
   #task(task: NoteTask): DashboardItem {
     const { label, due, priority, note, range } = task;
-    const text = label || "Task without text";
+    const text = label || vscode.l10n.t("Task without text");
     return {
       id: this.#target({ path: note.path, start: range.start, task }),
       text,
       detail: [due && displayDate(due), titleOf(note)].filter((part) => part).join(" · "),
-      ...(priority === "high" && { badge: "High priority" }),
-      checkbox: `Check “${text}”`,
+      ...(priority === "high" && { badge: vscode.l10n.t("High priority") }),
+      checkbox: vscode.l10n.t("Check “{0}”", text),
     };
   }
 
@@ -188,12 +188,12 @@ export class DashboardView implements vscode.Disposable {
     }));
     return {
       id: "inbox",
-      title: "Ideas to process",
+      title: vscode.l10n.t("Ideas to process"),
       count: inbox.length,
-      empty: "The inbox is empty.",
+      empty: vscode.l10n.t("The inbox is empty."),
       groups: grouped(items),
       ...(items.length > 0 && {
-        more: { label: "Process a capture", command: "holotyp.processCapture" },
+        more: { label: vscode.l10n.t("Process a capture"), command: "holotyp.processCapture" },
       }),
     };
   }
@@ -205,20 +205,20 @@ export class DashboardView implements vscode.Disposable {
         id: this.#target({ path: note.path, start: 0 }),
         text: titleOf(note),
         detail: [
-          ...(tasks > 0 ? [`Tasks done: ${doneTasks}/${tasks}`] : []),
-          `Notes: ${notes}`,
+          ...(tasks > 0 ? [vscode.l10n.t("Tasks done: {0}/{1}", doneTasks, tasks)] : []),
+          vscode.l10n.t("Notes: {0}", notes),
         ].join(" · "),
         ...(tasks > 0 && { progress: doneTasks / tasks }),
       };
     });
     return {
       id: "projects",
-      title: "Projects",
+      title: vscode.l10n.t("Projects"),
       count: projects.length,
-      empty: "No active project.",
+      empty: vscode.l10n.t("No active project."),
       groups: grouped(items),
       ...(projects.length > items.length && {
-        more: { label: "Show all notes", command: "holotyp.notes.focus" },
+        more: { label: vscode.l10n.t("Show all notes"), command: "holotyp.notes.focus" },
       }),
     };
   }
@@ -231,8 +231,8 @@ export class DashboardView implements vscode.Disposable {
     }));
     return {
       id: "recent",
-      title: "Recently modified",
-      empty: "This knowledge base has no notes yet.",
+      title: vscode.l10n.t("Recently modified"),
+      empty: vscode.l10n.t("This knowledge base has no notes yet."),
       groups: grouped(items),
     };
   }
@@ -242,17 +242,17 @@ export class DashboardView implements vscode.Disposable {
       id: this.#target({ path, start: first.range.start }),
       text: note ? titleOf(note) : path,
       detail: [
-        ...(errors > 0 ? [`Errors: ${errors}`] : []),
-        ...(warnings > 0 ? [`Warnings: ${warnings}`] : []),
+        ...(errors > 0 ? [vscode.l10n.t("Errors: {0}", errors)] : []),
+        ...(warnings > 0 ? [vscode.l10n.t("Warnings: {0}", warnings)] : []),
       ].join(" · "),
     }));
     return {
       id: "problems",
-      title: "Problems",
+      title: vscode.l10n.t("Problems"),
       count: problems.length,
       empty: "",
       groups: grouped(items),
-      more: { label: "Show all problems", command: "workbench.actions.view.problems" },
+      more: { label: vscode.l10n.t("Show all problems"), command: "workbench.actions.view.problems" },
     };
   }
 

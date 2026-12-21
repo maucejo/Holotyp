@@ -20,80 +20,9 @@
 )
 #let _default-palette = _palette("#616161", "#6e6e6e")
 
-#let _words = (
-  en: (
-    types: (
-      concept: "Concept",
-      literature: "Reading note",
-      capture: "Capture",
-      daily: "Daily note",
-      project: "Project",
-      composite: "Synthesis",
-      research: "Research note",
-      technical: "Technical note",
-      method: "Method note",
-      teaching: "Teaching",
-      collaboration: "Collaboration",
-    ),
-    created: "Created on",
-    modified: "Modified on",
-    unresolved: "Unresolved: ",
-    circular: "Circular inclusion: ",
-    date: "[year]-[month]-[day]",
-    draft: "Draft",
-    archived: "Archived",
-    due: "Due ",
-    done: "Done on ",
-    priorities: (high: "High priority", low: "Low priority"),
-    abstract: "Abstract",
-    contents: "Contents",
-    appendix: "Appendix",
-    boxes: (
-      info: "Note",
-      tip: "Tip",
-      warning: "Warning",
-      important: "Important",
-      proof: "Proof",
-      question: "Question",
-    ),
-  ),
-  fr: (
-    types: (
-      concept: "Concept",
-      literature: "Note de lecture",
-      capture: "Capture",
-      daily: "Note quotidienne",
-      project: "Projet",
-      composite: "Synthèse",
-      research: "Note de recherche",
-      technical: "Note technique",
-      method: "Note méthodologique",
-      teaching: "Enseignement",
-      collaboration: "Collaboration",
-    ),
-    created: "Créé le",
-    modified: "Modifié le",
-    unresolved: "Introuvable : ",
-    circular: "Inclusion circulaire : ",
-    date: "[day]/[month]/[year]",
-    draft: "Brouillon",
-    archived: "Archivé",
-    due: "Échéance : ",
-    done: "Fait le ",
-    priorities: (high: "Priorité haute", low: "Priorité basse"),
-    abstract: "Résumé",
-    contents: "Sommaire",
-    appendix: "Annexe",
-    boxes: (
-      info: "Note",
-      tip: "Astuce",
-      warning: "Attention",
-      important: "Important",
-      proof: "Démonstration",
-      question: "Question",
-    ),
-  ),
-)
+/// Words displayed in notes, one JSON file per language in `i18n/`.
+#let _languages = ("en", "fr", "de", "es", "it", "pt", "zh", "ru")
+#let _words = _languages.map(lang => (lang, json("i18n/" + lang + ".json"))).to-dict()
 
 /// Words in the language of the text, or in English. Requires context.
 #let words() = _words.at(text.lang, default: _words.en)

@@ -15,7 +15,7 @@ export function registerTitleHints(bases: BaseRegistry): vscode.Disposable {
       const located = await bases.locate(document.uri);
       if (!located) return [];
       return located.base.workspace.links
-        .destinations(document.getText())
+        .destinations(document.getText(), located.path)
         .filter(({ kind }) => kind === "note")
         .map(({ origin, title, path }) => {
           const label = title.length > maxLength ? `${title.slice(0, maxLength).trimEnd()}…` : title;

@@ -46,8 +46,18 @@ export async function run(): Promise<void> {
   }
 
   // Language of VSCode.
-  const isFrench = vscode.env.language === "fr";
-  assert.match(readFileSync(path("pkm.typ"), "utf8"), isFrench ? /lang: "fr"/ : /lang: "en"/);
+  const [code = "en"] = vscode.env.language.split("-");
+  const lang = ["fr", "de", "es", "it", "pt", "zh", "ru"].includes(code) ? code : "en";
+  assert.ok(readFileSync(path("pkm.typ"), "utf8").includes(`lang: "${lang}"`));
+  // The graph view is translated into the language of VSCode, if there is a bundle for it.
+  const bundle = join(extension.extensionPath, `l10n/bundle.l10n.${vscode.env.language}.json`);
+  const graphTitle = existsSync(bundle) ? (JSON.parse(readFileSync(bundle, "utf8")) as Record<string, string>).Graph : "Graph";
+  assert.equal(vscode.l10n.t("Graph"), graphTitle);
+  // So are the names of the views, from package.nls.<language>.json.
+  const names = join(extension.extensionPath, `package.nls.${vscode.env.language}.json`);
+  const tasksName = existsSync(names) ? (JSON.parse(readFileSync(names, "utf8")) as Record<string, string>)["view.tasks"] : "Tasks";
+  const views = (extension.packageJSON as { contributes: { views: { holotyp: { id: string; name: string }[] } } }).contributes.views.holotyp;
+  assert.equal(views.find(({ id }) => id === "holotyp.tasks")?.name, tasksName);
   // The links of compiled notes depend on the publisher and on the name of the extension.
   assert.ok(readFileSync(path("pkm.typ"), "utf8").includes(`"vscode://${extension.id}/note/"`));
 
@@ -322,8 +332,8 @@ export async function run(): Promise<void> {
   );
   assert.equal(entry!.targetUri.fsPath, path("bibliography/refs.bib"));
   assert.equal(entry!.targetRange.start.line, 1);
-  // The same with a Hayagriva file, watched like the BibTeX ones.
-  write("bibliography/more.yml", "# References\nhay:\n  type: article\n  title: Hayagriva\n");
+  // The same with a Hayagriva file in another folder, watched like the BibTeX ones.
+  write("notes/assets/more.yml", "# References\nhay:\n  type: article\n  title: Hayagriva\n");
   write("notes/cite.typ", note('#citation("gp") #citation("hay")', { id: `"${uuid(8)}"` }));
   await eventually("Hayagriva entry indexed", () =>
     base.workspace.bibliography.list().some(({ key, citedBy }) => key === "hay" && citedBy === 1));
@@ -331,7 +341,7 @@ export async function run(): Promise<void> {
   const [yaml] = await vscode.commands.executeCommand<vscode.LocationLink[]>(
     "vscode.executeDefinitionProvider", both.uri, both.positionAt(both.getText().indexOf('"hay"') + 1),
   );
-  assert.equal(yaml!.targetUri.fsPath, path("bibliography/more.yml"));
+  assert.equal(yaml!.targetUri.fsPath, path("notes/assets/more.yml"));
   assert.equal(yaml!.targetRange.start.line, 1);
   Object.assign(vscode.window, {
     showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "Processes"),
@@ -363,7 +373,7 @@ export async function run(): Promise<void> {
   await eventually("dashboard updated", () => dashboard.rendered?.tasks === 0);
   await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   await eventually("dashboard closed", () => dashboard.rendered === undefined);
-  for (const file of ["notes/cite.typ", "notes/processes.typ", "bibliography"]) {
+  for (const file of ["notes/cite.typ", "notes/processes.typ", "bibliography", "notes/assets"]) {
     rmSync(path(file), { recursive: true });
   }
   await eventually("reading note deleted", () => base.workspace.notes.list().length === 2);

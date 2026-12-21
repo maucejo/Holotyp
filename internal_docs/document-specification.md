@@ -37,7 +37,7 @@ See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19", anchor: "covariance")
 - A note is a UTF-8 encoded `.typ` file. A file contains at most one note.
 - The file name and location are free: they are not part of the note's identity.
 - A note should import `/pkm.typ`, the configuration file located at the root of the knowledge base. This file loads the package and provides its API in a single place.
-- Paths starting with `/` are relative to the root of the base. Outside VSCode, documents are therefore compiled with `typst compile --root <base>`.
+- Paths starting with `/` are relative to the root of the base. Outside VSCode, documents are therefore compiled with `typst compile --root <base>`. Other paths are relative to the folder of the file, as in Typst.
 - `pkm.typ`, `packages/`, `templates/` and `.pkm/` are not parsed as notes.
 - A `.typ` file without a `note` declaration is not a note. It is reported for information (PKM101) and is not indexed.
 
@@ -186,7 +186,7 @@ Native labels (`<covariance>`) can still be used in a note, but Holotyp does not
 - The text of `note-link` and `resource-link` is optional. It defaults to the target's title and to the file name, respectively.
 - `note-link` and `note-ref` also accept the `uid` of a fragment instead of a note's UUID, in which case `anchor` is not used.
 - Aliases are used for search and completion. They are not valid targets.
-- A resource is identified by its path from the root of the base, starting with `/`. Native `image("/...")` calls with a literal path are also indexed as resource references.
+- A resource is a file of the base, given by a path from the root (`/x`) or from the folder of the note (`x`, `../x`), as Typst resolves it. Literal paths of the native `image`, `bibliography` (a string or an array), `read`, `json`, `yaml`, `csv`, `toml`, `xml` and `cbor` are also indexed as resource references; other arguments, such as bytes, are ignored. URLs are not resources. A path that leaves the base, or a missing file, is reported (PKM404).
 - Native `@key` citations work in Typst but are not indexed: nothing statically distinguishes them from a reference to a label.
 
 A reference is a documentary link. It does not express any semantic relation ([§ 3.5](#35-relations)).
@@ -231,7 +231,7 @@ A list item (`-`) whose text starts with `[ ]` or `[x]`, followed by a space, is
 
 ## 8. Extraction rules
 
-The parser extracts the following calls, recognized by name: `note`, `anchor`, `note-link`, `note-ref`, `resource-link`, `citation`, `transclude`, `embed`, `due`, `priority`, `done`, as well as the native `image` function.
+The parser extracts the following calls, recognized by name: `note`, `anchor`, `note-link`, `note-ref`, `resource-link`, `citation`, `transclude`, `embed`, `due`, `priority`, `done`, as well as the native functions that read a file: `image`, `bibliography`, `read`, `json`, `yaml`, `csv`, `toml`, `xml`, `cbor`. Only the redefinition of the names of the package and of `image` is reported (PKM502).
 
 1. The content of comments, strings and `raw` blocks is ignored.
 2. Except for `note` and `anchor`, a call is extracted wherever it appears: text, list, equation, block or conditional branch. Extraction is syntactic; it does not indicate whether the call will be evaluated.
@@ -263,7 +263,7 @@ For its part, the package must not abort compilation when a reference is unresol
 | PKM401 | Error | Target note not found or malformed identifier |
 | PKM402 | Error | Anchor not found in the target note |
 | PKM403 | Warning | Dynamic reference, not indexed |
-| PKM404 | Warning | Resource or bibliography key not found |
+| PKM404 | Warning | Resource or bibliography key not found, or resource path outside the base |
 | PKM405 | Error | Duplicate global identifier in the base |
 | PKM406 | Error | Circular inclusion |
 | PKM407 | Warning | An item of `projects` does not refer to a `project` note |

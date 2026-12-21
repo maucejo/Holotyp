@@ -92,7 +92,7 @@ See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19").
 | Include a note or a section | `#transclude("<id>", anchor: "<name>")` |
 | Add a task | `- [ ] Text #due("2027-01-15") #priority("high")` |
 
-Edit `pkm.typ` to choose the fonts, the author, the types of notes, and the language of the words displayed in notes, English or French. The [document format](internal_docs/document-specification.md) describes the whole syntax.
+Edit `pkm.typ` to choose the fonts, the author, the types of notes, and the language of the words displayed in notes, in English, French, German, Spanish, Italian, Portuguese, Chinese and Russian. The [document format](internal_docs/document-specification.md) describes the whole syntax.
 
 ## Commands
 

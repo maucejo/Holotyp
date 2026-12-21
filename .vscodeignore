@@ -8,6 +8,7 @@
 !media/icon.png
 !media/holotyp.svg
 !package.json
+!package.nls*.json
 !README.md
 !CHANGELOG.md
 !LICENSE

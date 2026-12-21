@@ -26,6 +26,7 @@ export function graphTexts(): GraphTexts {
     relations: vscode.l10n.t("Relations"),
     links: vscode.l10n.t("Links"),
     inclusions: vscode.l10n.t("Inclusions"),
+    projects: vscode.l10n.t("Projects"),
     anyStatus: vscode.l10n.t("Any status"),
     anyTag: vscode.l10n.t("Any tag"),
     noType: vscode.l10n.t("no type"),
@@ -37,6 +38,7 @@ export function graphTexts(): GraphTexts {
     orphan: vscode.l10n.t("Orphan: no connection with another note"),
     linksTo: vscode.l10n.t("links to"),
     includes: vscode.l10n.t("includes"),
+    belongsTo: vscode.l10n.t("belongs to the project"),
     times: vscode.l10n.t("{0} ({1} times)"),
   };
 }

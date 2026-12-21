@@ -24,6 +24,27 @@
 
 Type the opening quote to get the list of notes, then a part of the title or of an alias. You can also run #cmd[Copy Reference to Note] from the target, then paste.
 
+= Refer to images and files <files>
+
+Paths to files follow the rules of Typst, in `#image`, `#bibliography`, `#read`, data functions such as `#json`, and `#resource-link`:
+
+- a path that starts with `/` starts from the root of the base, such as `/resources/plan.pdf`;
+- any other path starts from the folder of the note, such as `images/fig.png` or `../shared/data.csv`.
+
+You can therefore keep the files of a note next to it, and move the folder as a whole:
+
+```
+projects/
+└── footbridge/
+    ├── measurements.typ
+    ├── images/
+    │   └── setup.png        #image("images/setup.png")
+    └── assets/
+        └── references.bib   #bibliography("assets/references.bib")
+```
+
+Holotyp checks that these files exist, reports a path that leaves the base, opens the file on #keys("Ctrl")-click, and completes paths as you type: from the root after `/`, or else from the folder of the note. A note included in another document keeps its files: its paths still start from its own folder.
+
 = Move between notes
 
 - Hold #keys("Ctrl"), or #keys("Cmd") on macOS, and click on an identifier to open its target. #keys("F12") also works.

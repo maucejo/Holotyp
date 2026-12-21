@@ -43,16 +43,11 @@ export class GraphService {
     return [...new Set(edges.map(({ relation }) => relation.type))].sort();
   }
 
-  /** Notes without any link, inclusion or relation from or to another note. */
+  /** Notes without any link, inclusion, relation or project membership from or to another note. */
   orphans(): IndexedNote[] {
-    const { notes, links, inclusions, relations } = this.#snapshots.current();
-    return notes.filter((note) =>
-      [links, inclusions, relations].every(
-        (graph) =>
-          graph.successors(note, false).length === 0 &&
-          graph.predecessors(note, false).length === 0,
-      ),
-    );
+    const snapshot = this.#snapshots.current();
+    const orphans = new Set(buildNetwork(snapshot.notes, snapshot).nodes.filter(({ orphan }) => orphan).map(({ path }) => path));
+    return snapshot.notes.filter(({ path }) => orphans.has(path));
   }
 
   #at(path: string) {

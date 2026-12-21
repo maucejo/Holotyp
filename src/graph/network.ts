@@ -3,7 +3,8 @@ import type { Edge, NoteGraph, ReferenceEdge, RelationEdge } from "./note-graph.
 
 // Plain data for the graph view. This module also runs in the webview: it only imports types.
 
-export type EdgeKind = "relation" | "link" | "inclusion";
+/** `project`: from a note to a project it belongs to (`projects` in its metadata). */
+export type EdgeKind = "relation" | "link" | "inclusion" | "project";
 
 export interface NetworkNode {
   path: string;
@@ -53,7 +54,7 @@ export function buildNetwork(
   },
 ): Network {
   const edges = new Map<string, NetworkEdge>();
-  const add = ({ from, to }: Edge, kind: EdgeKind, type?: string) => {
+  const add = ({ from, to }: Pick<Edge, "from" | "to">, kind: EdgeKind, type?: string) => {
     if (from === to) return;
     const key = JSON.stringify([from.path, to.path, kind, type]);
     const known = edges.get(key);
@@ -63,6 +64,13 @@ export function buildNetwork(
   for (const edge of graphs.relations.edges) add(edge, "relation", edge.relation.type);
   for (const edge of graphs.links.edges) add(edge, "link");
   for (const edge of graphs.inclusions.edges) add(edge, "inclusion");
+  const projects = new Map(notes.filter(({ type }) => type === "project").map((note) => [note.id, note]));
+  for (const note of notes) {
+    for (const id of new Set(note.projects)) {
+      const project = projects.get(id);
+      if (project) add({ from: note, to: project }, "project");
+    }
+  }
 
   const connected = new Set([...edges.values()].flatMap(({ from, to }) => [from, to]));
   return {

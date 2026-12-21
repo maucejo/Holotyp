@@ -10,19 +10,19 @@ type Item =
 
 /** References to the note of the active editor, from the other notes. */
 export class BacklinksView extends ActiveNoteView<Item> {
-  protected readonly noNote = "Open a note to see what refers to it.";
+  protected readonly noNote = vscode.l10n.t("Open a note to see what refers to it.");
 
   protected async rootsOf(base: BaseController, path: string): Promise<{ items: Item[]; message?: string }> {
     const { relations, backlinks, inclusions } = await base.workspace.links.incoming(path);
     const groups = [
-      { kind: "group", base, label: "Relations", references: relations },
-      { kind: "group", base, label: "Links", references: backlinks },
-      { kind: "group", base, label: "Inclusions", references: inclusions },
+      { kind: "group", base, label: vscode.l10n.t("Relations"), references: relations },
+      { kind: "group", base, label: vscode.l10n.t("Links"), references: backlinks },
+      { kind: "group", base, label: vscode.l10n.t("Inclusions"), references: inclusions },
     ] satisfies Item[];
     const items = groups.filter(({ references }) => references.length > 0);
     return items.length > 0
       ? { items }
-      : { items, message: "No other note refers to this one." };
+      : { items, message: vscode.l10n.t("No other note refers to this one.") };
   }
 
   protected childrenOf(item: Item): Item[] {

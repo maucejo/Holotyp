@@ -98,7 +98,10 @@
     children = if mark-of(children.at(start)).fragment {
       (children.at(start),)
     } else {
-      _section(children, start)
+      // A bibliography at the end of the note is part of its last section, but belongs to the
+      // standalone document, as with a whole note.
+      let section = _section(children, start)
+      if section != none { section.filter(it => it.func() != bibliography) }
     }
     if children == none { return none }
   }

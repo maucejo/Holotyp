@@ -4,6 +4,7 @@ import {
   type DiagnosticCode,
   type Range,
 } from "../domain/diagnostic.ts";
+import { resolveResource } from "../domain/paths.ts";
 import type { FileStore, IndexStore } from "../domain/stores.ts";
 import { components } from "../graph/components.ts";
 import { includedNotes } from "../resolution/manifest.ts";
@@ -21,11 +22,11 @@ export async function validateBase(
   const cycles = components(notes, (note) => includedNotes(note, resolver));
 
   const resources = new Map<string, Promise<boolean>>();
+  /** `path` is relative to the root. */
   const exists = (path: string) => {
-    if (!path.startsWith("/")) return Promise.resolve(false);
     let known = resources.get(path);
     if (!known) {
-      known = files.stat(path.slice(1)).then(
+      known = files.stat(path).then(
         (info) => info !== undefined,
         // An unreadable file exists.
         () => true,
@@ -70,11 +71,11 @@ export async function validateBase(
     for (const reference of note.references) {
       const { kind, range } = reference;
       if (kind === "resource") {
-        if (!(await exists(reference.path))) {
-          const text = reference.path.startsWith("/")
-            ? `The resource \`${reference.path}\` does not exist.`
-            : `The resource \`${reference.path}\` does not exist: its path must start with \`/\`.`;
-          report("PKM404", text, range);
+        const path = resolveResource(note.path, reference.path);
+        if (path === undefined) {
+          report("PKM404", `The resource \`${reference.path}\` is outside the base.`, range);
+        } else if (!(await exists(path))) {
+          report("PKM404", `The resource \`${reference.path}\` does not exist.`, range);
         }
       } else if (kind === "citation") {
         if (!citations.has(reference.key)) {

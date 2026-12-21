@@ -154,7 +154,10 @@ describe("references", () => {
 $ x #note-ref("${id}") $
 #{ if false { transclude("${id}") } }
 #let later() = embed("${id}", anchor: none)
-#image("/resources/a.png") #image("relative.png") #resource-link("/resources/b.pdf")`);
+#image("/resources/a.png") #image("relative.png") #resource-link("/resources/b.pdf")
+#resource-link("images/c.pdf") #resource-link("https://example.org")[web] #image(bytes("x")) #image(path)
+#bibliography(("assets/refs.bib", "/refs.yml")) #let data = json("data.json")
+#read("../up.txt")`);
     const { references, diagnostics } = parser.parse(source);
     expect(diagnostics).toEqual([]);
     expect(references.map(({ range, targetRange, ...reference }) => reference)).toEqual([
@@ -164,7 +167,13 @@ $ x #note-ref("${id}") $
       { kind: "transclude", id },
       { kind: "embed", id },
       { kind: "resource", path: "/resources/a.png" },
+      { kind: "resource", path: "relative.png" },
       { kind: "resource", path: "/resources/b.pdf" },
+      { kind: "resource", path: "images/c.pdf" },
+      { kind: "resource", path: "assets/refs.bib" },
+      { kind: "resource", path: "/refs.yml" },
+      { kind: "resource", path: "data.json" },
+      { kind: "resource", path: "../up.txt" },
     ]);
     expect(slices(source, references)[2]).toBe(`note-ref("${id}")`);
     expect(slices(source, references.map(({ targetRange }) => ({ range: targetRange })))[2]).toBe(`"${id}"`);

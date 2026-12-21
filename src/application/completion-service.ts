@@ -1,5 +1,5 @@
 import type { Range } from "../domain/diagnostic.ts";
-import { isBibliographyPath } from "../domain/paths.ts";
+import { isInside } from "../domain/paths.ts";
 import type { FileStore, IndexedNote, IndexStore } from "../domain/stores.ts";
 import { fold } from "../domain/text.ts";
 import { stringArgumentAt, type StringArgument } from "../extraction/cursor.ts";
@@ -26,6 +26,8 @@ export interface Suggestions {
 const noteCalls = ["note-link", "note-ref", "transclude", "embed"];
 const inclusionCalls = ["transclude", "embed"];
 const limit = 50;
+/** Formats that `image` reads. */
+const isImage = (file: string) => /\.(?:png|jpe?g|gif|svg|webp|pdf)$/i.test(file);
 
 /** Suggests the targets of references while they are typed. */
 export class CompletionService {
@@ -88,16 +90,32 @@ export class CompletionService {
           text: entry.key,
         }));
     }
-    if (call === "resource-link") {
-      return (await this.#files.list())
-        .filter(({ path }) => !/\.(typ|bib)$/.test(path) && !isBibliographyPath(path))
-        .map((file) => `/${file.path}`)
-        .filter((file) => fold(file).includes(fold(typed)))
-        .sort()
-        .slice(0, limit)
-        .map((file) => ({ kind: "resource", label: file, text: file }));
+    if (call === "resource-link" || call === "image") {
+      return this.#resources(path, typed, call === "image" ? isImage : () => true);
     }
     return undefined;
+  }
+
+  /**
+   * Files of the base, from the root if the text starts with `/`, or else from the folder of the
+   * note, as Typst resolves them. Notes and bibliographies are left out.
+   */
+  async #resources(path: string, typed: string, accepts: (file: string) => boolean): Promise<Suggestion[]> {
+    const bibliographies = new Set(this.#index.citations().map((entry) => entry.path));
+    const fromRoot = typed.startsWith("/");
+    const folder = path.split("/").slice(0, -1).join("/");
+    return (await this.#files.list())
+      .map((file) => file.path)
+      .filter((file) => !/\.(typ|bib)$/.test(file) && !bibliographies.has(file) && accepts(file))
+      .flatMap((file) => {
+        if (fromRoot) return [`/${file}`];
+        if (folder === "") return [file];
+        return isInside(file, folder) ? [file.slice(folder.length + 1)] : [];
+      })
+      .filter((file) => fold(file).includes(fold(typed)))
+      .sort()
+      .slice(0, limit)
+      .map((file) => ({ kind: "resource", label: file, text: file }));
   }
 
   #notes(typed: string, accepts: (note: IndexedNote) => boolean): Suggestion[] {

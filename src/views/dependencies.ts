@@ -18,7 +18,7 @@ type Item =
 
 /** What the note of the active editor includes, and the documents that include it. */
 export class DependenciesView extends ActiveNoteView<Item> {
-  protected readonly noNote = "Open a note to see what it includes.";
+  protected readonly noNote = vscode.l10n.t("Open a note to see what it includes.");
 
   protected async rootsOf(base: BaseController, path: string): Promise<{ items: Item[]; message?: string }> {
     const { composition } = base.workspace;
@@ -29,7 +29,7 @@ export class DependenciesView extends ActiveNoteView<Item> {
       .filter(({ inclusions }) => inclusions.length > 0);
     return items.length > 0
       ? { items }
-      : { items, message: "This note includes no other note, and no document includes it." };
+      : { items, message: vscode.l10n.t("This note includes no other note, and no document includes it.") };
   }
 
   protected childrenOf(item: Item): Item[] {
@@ -45,7 +45,7 @@ export class DependenciesView extends ActiveNoteView<Item> {
     const { Collapsed, Expanded, None } = vscode.TreeItemCollapsibleState;
     if (item.kind === "group") {
       const label =
-        item.direction === "includes" ? "Includes" : "Included in";
+        item.direction === "includes" ? vscode.l10n.t("Includes") : vscode.l10n.t("Included in");
       const result = new vscode.TreeItem(label, Expanded);
       result.description = String(item.inclusions.length);
       return result;

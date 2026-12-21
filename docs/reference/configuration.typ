@@ -19,14 +19,14 @@ my-base/
 ├── daily/          Daily notes
 ├── projects/       Projects
 ├── publications/   Composite documents
-├── bibliography/   .bib and .yml files
+├── bibliography/   Shared .bib and .yml files
 ├── resources/      Images, PDF files and other documents
 ├── templates/      Models of notes
 ├── packages/pkm/   Typst package, updated by Holotyp
 └── .pkm/           Index, manifest and backups
 ```
 
-Folders are created when they are needed. Only these have a fixed role: `pkm.typ`, `templates/`, `packages/pkm/`, `bibliography/` and `.pkm/`.
+Folders are created when they are needed. Only these have a fixed role: `pkm.typ`, `templates/`, `packages/pkm/` and `.pkm/`. Bibliography files and images can be in any folder, such as next to the notes that use them.
 
 A `.typ` file without a declaration is not a note. Holotyp ignores it, apart from a message for information.
 
@@ -36,7 +36,7 @@ A `.typ` file without a declaration is not a note. Holotyp ignores it, apart fro
   columns: 3,
   table.header([Setting], [Default], [Role]),
   [`fonts`], [Those of Typst], [Fonts `body`, `raw` and `math`: a name or a list],
-  [`lang`], [`"en"`], [Language of the words displayed in notes. `"fr"` if VSCode is in French when you create the base],
+  [`lang`], [`"en"`], [Language of the words displayed in notes. `"en"`, `"fr"`, `"de"`, `"es"`, `"it"`, `"pt"`, `"zh"` or `"ru"`; the language of VSCode if it is one of them when you create the base],
   [`author`], [`none`], [Author of the notes that do not declare one],
   [`toc`], [`false`], [Outline in every note: `true`, `false` or a number of levels],
   [`types`], [`(:)`], [Types of notes to add or to change],

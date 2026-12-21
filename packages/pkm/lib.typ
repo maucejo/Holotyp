@@ -175,8 +175,38 @@
     if target != none { link-to(target, label-of(target)) } else { _unresolved(id, anchor) }
   }
 
-  let resource-link(path, ..body) = colored-link(
-    absolute(path.trim("/", at: start)),
+  // Folders of the included notes being displayed, innermost last. Relative paths are written
+  // from the folder of their note, which Typst links do not know.
+  let folders = state("pkm-folders", ())
+  let folder-of(path) = path.split("/").slice(0, -1).join("/")
+
+  // Folder of the note being displayed, or `none` if it is unknown. Requires context.
+  let current-folder() = {
+    let stack = folders.get()
+    if stack.len() > 0 { return stack.last() }
+    let main = query(<pkm-note>).at(0, default: none)
+    let id = if main != none { main.value.meta.at("id", default: none) }
+    let note = if type(id) == str { manifest.notes.at(id, default: none) }
+    if note != none { folder-of(note.path) }
+  }
+
+  // Path from the root of a file of the base, as Typst resolves it. Requires context.
+  let from-root(path) = {
+    if path.contains(regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")) { return path }
+    if path.starts-with("/") { return path.trim("/", at: start) }
+    let folder = current-folder()
+    if folder == none { return path }
+    let segments = folder.split("/").filter(it => it != "")
+    for segment in path.split("/") {
+      if segment == ".." { if segments.len() > 0 { let _ = segments.pop() } } else if segment not in ("", ".") {
+        segments.push(segment)
+      }
+    }
+    segments.join("/")
+  }
+
+  let resource-link(path, ..body) = context colored-link(
+    absolute(from-root(path)),
     body.pos().at(0, default: path.split("/").last()),
   )
 
@@ -194,7 +224,13 @@
     }
     let body = extract(load("/" + target.note.path), target.id, target.anchor)
     if body == none { return _unresolved(id, anchor) }
-    render(target, mark("inclusion", note: target.id, anchor: target.anchor) + body)
+    let folder = folder-of(target.note.path)
+    render(target, {
+      folders.update(it => it + (folder,))
+      mark("inclusion", note: target.id, anchor: target.anchor)
+      body
+      folders.update(it => it.slice(0, -1))
+    })
   }
 
   let transclude(id, anchor: none, offset: 0) = include-target(id, anchor, (target, body) => {

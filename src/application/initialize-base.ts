@@ -8,10 +8,13 @@ export async function isKnowledgeBase(root: string): Promise<boolean> {
   return (await new NodeFileStore(root).stat("pkm.typ")) !== undefined;
 }
 
+/** Languages of the words displayed in notes: those of `packages/pkm/src/i18n/`. */
+export const noteLanguages = ["en", "fr", "de", "es", "it", "pt", "zh", "ru"];
+
 /** Sets the language of a provided `pkm.typ` if the package has its words. */
 export function withLanguage(configuration: string, language: string): string {
-  const [code] = language.toLowerCase().split("-");
-  return code === "fr" ? configuration.replace('lang: "en",', 'lang: "fr",') : configuration;
+  const [code = "en"] = language.toLowerCase().split("-");
+  return noteLanguages.includes(code) ? configuration.replace('lang: "en",', `lang: "${code}",`) : configuration;
 }
 
 /**

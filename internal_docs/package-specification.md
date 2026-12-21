@@ -119,7 +119,7 @@ Links are displayed in `link-color`, including in documents that do not use `the
 
 `note-ref` displays the note's title, followed by the section heading or, for a fragment, its anchor.
 
-`resource-link` prefixes the resource path with `base-url`. `base-url` therefore designates the root of the base as seen from the compiled document: a URL, or a relative path such as `../`.
+`resource-link` prefixes the resource path, from the root, with `base-url`. A relative path is resolved from the folder of the note it is written in: the main note, found in the manifest, or the note being included, which `transclude` and `embed` record in a state. Without manifest or declaration, it is kept as written. `base-url` therefore designates the root of the base as seen from the compiled document: a URL, or a relative path such as `../`.
 
 `citation` calls the native `cite`. The document must contain a `bibliography`; otherwise, the key is displayed as a marker.
 
@@ -128,7 +128,7 @@ Links are displayed in `link-color`, including in documents that do not use `the
 `transclude` and `embed` load the source file, then extract the target from its top-level content.
 
 - **Whole note**: everything except the declaration, its header and the bibliography.
-- **Section**: from its heading to the next top-level heading of the same or a higher level. Headings inside fragments or inclusions do not end it.
+- **Section**: from its heading to the next top-level heading of the same or a higher level, except a top-level bibliography. Headings inside fragments or inclusions do not end it.
 - **Fragment**: its content.
 
 Top-level `#set` rules and `#show` rules with a selector from the source are dropped; local styles are kept. `#show: theme`, with or without options, and `#show: appendix` have no effect on included content. Any other top-level `#show: function` rule transforms the content before it can be extracted: it cannot be removed, and may make anchors impossible to find.
@@ -218,7 +218,7 @@ types: (recipe: (label: "Recipe", color: rgb("#5c6300"))),
 
 **Tasks.** `due`, `priority` and `done` display a [detail of a task](document-specification.md#71-tasks) as a label, with the date in the format of the language. An invalid value is displayed as written. They also work without `theme`.
 
-**Languages.** The words displayed by the package are translated into English and French, according to the language of the text. English is used for other languages.
+**Languages.** The words displayed by the package are translated into English, French, German, Spanish, Italian, Portuguese, Chinese and Russian, according to the language of the text: one JSON file per language in `src/i18n/`, with the same keys. English is used for other languages.
 
 References in the abstract are indexed like the others. The abstract is not part of an inclusion.
 

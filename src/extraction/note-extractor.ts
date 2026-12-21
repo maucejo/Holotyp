@@ -39,6 +39,15 @@ const apiNames = new Set([
   "note", "anchor", "resource-link", "citation", "image", ...detailNames, ...Object.keys(noteReferences),
 ]);
 
+/**
+ * Functions of Typst that read a file of the base, given by its first argument. Their redefinition
+ * is not reported, and a target that is not a literal, such as bytes, is ignored.
+ */
+const fileCalls = new Set(["image", "bibliography", "read", "json", "yaml", "csv", "toml", "xml", "cbor"]);
+
+/** Such as `https:`, which is not a file of the base. */
+const isUrl = (target: string) => /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target);
+
 const isDetail = (name: string) => (detailNames as readonly string[]).includes(name);
 
 /** Recognizes the PKM constructs of a Typst file, by name and without evaluating it. */
@@ -142,7 +151,8 @@ class Extraction {
       if (node.kind === "FuncCall" || node.kind === "MathCall") {
         const callee = node.children[0];
         const name = callee && textOf(this.#tree, callee);
-        if (callee && ["Ident", "MathIdent"].includes(callee.kind) && name && apiNames.has(name)) {
+        const known = name !== undefined && (apiNames.has(name) || fileCalls.has(name));
+        if (callee && ["Ident", "MathIdent"].includes(callee.kind) && known) {
           calls.push({ name, node, topLevel });
           if (name === "note") return;
         }
@@ -248,6 +258,10 @@ class Extraction {
 
   #readReference(call: Call): void {
     const { positional, named } = this.#arguments(call.node);
+    if (fileCalls.has(call.name)) {
+      this.#readFiles(call, positional[0]);
+      return;
+    }
     const target = this.#literal(positional[0], call);
     if (target === undefined) return;
     const { start, end } = positional[0]!;
@@ -264,8 +278,24 @@ class Extraction {
       this.#references.push({ kind, id: target, ...(anchor !== undefined && { anchor }), ...ranges });
     } else if (call.name === "citation") {
       this.#references.push({ kind: "citation", key: target, ...ranges });
-    } else if (call.name === "resource-link" || target.startsWith("/")) {
+    } else if (call.name === "resource-link" && !isUrl(target)) {
       this.#references.push({ kind: "resource", path: target, ...ranges });
+    }
+  }
+
+  /** Paths read by a function of Typst: a string, or an array of strings for `bibliography`. */
+  #readFiles(call: Call, node: SyntaxNode | undefined): void {
+    const value = node && readValue(this.#tree, node);
+    if (!value || value instanceof NotStatic) return;
+    const items = value.type === "array" ? value.items : [value];
+    for (const item of items) {
+      if (item.type !== "string" || item.value === "" || isUrl(item.value)) continue;
+      this.#references.push({
+        kind: "resource",
+        path: item.value,
+        range: { start: call.node.start, end: call.node.end },
+        targetRange: { start: item.start, end: item.end },
+      });
     }
   }
 

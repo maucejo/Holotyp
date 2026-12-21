@@ -118,6 +118,9 @@ title = "Guides"
   target = "guides/tasks.typ"
 
   [[sidebar.section.item]]
+  target = "guides/projects.typ"
+
+  [[sidebar.section.item]]
   target = "guides/bibliography.typ"
 
   [[sidebar.section.item]]

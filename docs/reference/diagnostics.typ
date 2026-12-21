@@ -46,7 +46,7 @@
   [PKM401], [The target note does not exist], [Choose the target again with completion],
   [PKM402], [The anchor does not exist in the target], [Check its name in the target note],
   [PKM403], [The reference is computed], [Write the identifier as a string],
-  [PKM404], [File or bibliography key not found], [Check the path, or the key in `bibliography/`],
+  [PKM404], [File or bibliography key not found, or path outside the base], [Check the path, from the folder of the note or from the root with `/`, or the key],
   [PKM405], [Two notes have the same identifier], [Give a new one to the copy, or delete it],
   [PKM406], [Notes include each other], [Remove one of the inclusions],
   [PKM407], [An item of `projects` is not a project], [Choose a note of type `project`],

@@ -90,13 +90,13 @@ export class TasksView implements vscode.TreeDataProvider<Item>, vscode.Disposab
     const { task, base } = item;
     const { note, label, done, due, priority, completed, range } = task;
     const date = done ? completed : due;
-    const result = new vscode.TreeItem(label || "Task without text", None);
+    const result = new vscode.TreeItem(label || vscode.l10n.t("Task without text"), None);
     result.description = [date && displayDate(date), titleOf(note)].filter((part) => part).join(" · ");
     result.tooltip = [
       label,
-      due && `Due: ${displayDate(due)}`,
-      priority === "high" && "High priority",
-      priority === "low" && "Low priority",
+      due && vscode.l10n.t("Due: {0}", displayDate(due)),
+      priority === "high" && vscode.l10n.t("High priority"),
+      priority === "low" && vscode.l10n.t("Low priority"),
       note.path,
     ].filter((line) => line).join("\n");
     result.checkboxState = done

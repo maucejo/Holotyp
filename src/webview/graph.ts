@@ -1,6 +1,6 @@
 import cytoscape from "cytoscape";
 import { filterNetwork, type EdgeKind, type Network, type NetworkNode } from "../graph/network.ts";
-import { appearanceOf, pointsOf } from "./appearance.ts";
+import { appearanceOf, pointsOf, shortTitle } from "./appearance.ts";
 import type { FromView, GraphTexts, Scope, ToView } from "./messages.ts";
 
 interface State {
@@ -31,7 +31,7 @@ const search = element<HTMLInputElement>("search");
 const state: State = {
   scope: document.body.dataset.scope as Scope,
   depth: 1,
-  kinds: ["relation", "link", "inclusion"],
+  kinds: ["relation", "link", "inclusion", "project"],
   hiddenTypes: [],
   orphansOnly: false,
   ...vscode.getState(),
@@ -50,82 +50,121 @@ const isDark = () =>
 
 // --- Graph
 
+const isHighContrast = () => document.body.classList.contains("vscode-high-contrast");
+
+/** Canvas used to read colors and to measure titles. */
+const canvas = document.createElement("canvas").getContext("2d")!;
+
+/** Red, green and blue of a CSS color, if the browser can read it. */
+function channels(color: string): number[] | undefined {
+  canvas.fillStyle = "#000000";
+  canvas.fillStyle = color;
+  const value = String(canvas.fillStyle);
+  return /^#[0-9a-f]{6}$/i.test(value) ? [1, 3, 5].map((index) => parseInt(value.slice(index, index + 2), 16)) : undefined;
+}
+
+/** `share` of `color`, the rest of `base`. */
+function mix(color: string, base: string, share: number): string {
+  const [a, b] = [channels(color), channels(base)];
+  if (!a || !b) return color;
+  return `rgb(${a.map((value, index) => Math.round(value * share + b[index]! * (1 - share))).join(", ")})`;
+}
+
 function applyStyle(): void {
   const css = getComputedStyle(document.body);
   const color = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-  const background = color("--vscode-editor-background", isDark() ? "#1f1f1f" : "#ffffff");
-  const text = color("--vscode-editor-foreground", isDark() ? "#cccccc" : "#3b3b3b");
+  const dark = isDark();
+  const contrast = isHighContrast();
+  const background = color("--vscode-editor-background", dark ? "#1f1f1f" : "#ffffff");
+  const text = color("--vscode-editor-foreground", dark ? "#cccccc" : "#3b3b3b");
   const muted = color("--vscode-descriptionForeground", "#808080");
   const focus = color("--vscode-focusBorder", "#0078d4");
-  const look = (node: cytoscape.NodeSingular) => appearanceOf(node.data("type"), isDark());
+  const link = contrast ? muted : mix(text, background, dark ? 0.32 : 0.3);
+  const relation = contrast ? text : mix(text, background, dark ? 0.6 : 0.65);
+  const look = (node: cytoscape.NodeSingular) => appearanceOf(node.data("type"), dark);
+  const size = (node: cytoscape.NodeSingular) => node.data("size") * 0.72;
   cy.style([
     {
       selector: "node",
       style: {
-        width: "data(size)",
-        height: "data(size)",
+        width: size,
+        height: size,
         "background-color": (node: cytoscape.NodeSingular) => look(node).color,
         shape: (node: cytoscape.NodeSingular) => (pointsOf(look(node).shape) ? "polygon" : "ellipse"),
         "shape-polygon-points": (node: cytoscape.NodeSingular) =>
           (pointsOf(look(node).shape) ?? [0, -1, 1, 1, -1, 1]) as unknown as number[],
-        // Separates nodes that overlap.
-        "border-width": 2,
-        "border-color": background,
-        label: "data(title)",
-        color: text,
+        "border-width": 0,
+        label: "data(label)",
+        color: contrast ? text : muted,
         "font-family": css.fontFamily,
-        "font-size": 14,
-        "min-zoomed-font-size": 7,
+        "font-size": 12,
+        "font-weight": 500,
+        "min-zoomed-font-size": 8,
         "text-valign": "bottom",
-        "text-margin-y": 4,
-        "text-wrap": "ellipsis",
-        "text-max-width": "170px",
-        "text-background-color": background,
-        "text-background-opacity": 0.75,
+        "text-margin-y": 5,
+        "text-wrap": "wrap",
+        "text-max-width": "130px",
+        "line-height": 1.15,
+        "text-outline-color": background,
+        "text-outline-width": 2.5,
       },
     },
     {
       // Hollow: orphans stand out without relying on their color.
       selector: "node[?orphan]",
-      style: { "background-opacity": 0, "border-color": (node: cytoscape.NodeSingular) => look(node).color },
+      style: { "background-opacity": 0, "border-width": 1.5, "border-color": (node: cytoscape.NodeSingular) => look(node).color },
+    },
+    {
+      // The whole title of the note under the pointer, and of the active note.
+      selector: "node.hovered, node.active",
+      style: { label: "data(title)", color: text, "text-max-width": "220px", "z-index": 10 },
     },
     {
       selector: "node.active",
-      style: { "outline-width": 3, "outline-offset": 2, "outline-color": focus, "font-weight": "bold" },
+      style: contrast
+        ? { "font-weight": 700, "outline-width": 2, "outline-offset": 3, "outline-color": focus }
+        : { "font-weight": 700, "underlay-color": focus, "underlay-padding": 7, "underlay-opacity": 0.22, "underlay-shape": "ellipse" },
     },
     {
       selector: "edge",
       style: {
-        width: 1,
-        "line-color": muted,
-        "target-arrow-color": muted,
-        "target-arrow-shape": "triangle",
-        "arrow-scale": 0.7,
-        "curve-style": "bezier",
-        opacity: 0.55,
+        width: 1.1,
+        "line-color": link,
+        "target-arrow-color": link,
+        "target-arrow-shape": "vee",
+        "arrow-scale": 0.55,
+        "curve-style": "unbundled-bezier",
+        "control-point-distances": 18,
+        "control-point-weights": 0.5,
       },
     },
-    { selector: 'edge[kind = "inclusion"]', style: { "line-style": "dashed", "target-arrow-shape": "diamond" } },
+    { selector: 'edge[kind = "inclusion"]', style: { "line-style": "dashed", "line-dash-pattern": [5, 4], "target-arrow-shape": "diamond" } },
+    {
+      selector: 'edge[kind = "project"]',
+      style: { "line-style": "dotted", "line-dash-pattern": [1, 4], "line-cap": "round", width: 1.6, "target-arrow-shape": "square" },
+    },
     {
       selector: 'edge[kind = "relation"]',
       style: {
-        width: 2,
-        opacity: 1,
-        "line-color": text,
-        "target-arrow-color": text,
-        "arrow-scale": 1,
+        width: 1.6,
+        "line-color": relation,
+        "target-arrow-color": relation,
         label: "data(type)",
-        color: text,
+        color: contrast ? text : muted,
         "font-family": css.fontFamily,
-        "font-size": 12,
-        "min-zoomed-font-size": 7,
-        "text-rotation": "autorotate",
+        "font-size": 10,
+        "font-weight": 500,
+        "min-zoomed-font-size": 8,
+        "text-background-shape": "round-rectangle",
         "text-background-color": background,
         "text-background-opacity": 1,
-        "text-background-padding": "2px",
+        "text-background-padding": "3px",
+        "text-border-width": 1,
+        "text-border-color": link,
+        "text-border-opacity": 1,
       },
     },
-    { selector: ".faded", style: { opacity: 0.12 } },
+    { selector: ".faded", style: { opacity: 0.1 } },
   ] as cytoscape.StylesheetJson);
 }
 
@@ -148,7 +187,7 @@ function render(): void {
     cy.add([
       ...visible.nodes.map((node) => ({
         group: "nodes" as const,
-        data: { ...node, id: node.path, size: 14 + 5 * Math.sqrt(Math.min(degrees.get(node.path) ?? 0, 40)) },
+        data: { ...node, id: node.path, label: shortTitle(node.title), size: 14 + 5 * Math.sqrt(Math.min(degrees.get(node.path) ?? 0, 40)) },
         position: { ...(positions.get(node.path) ?? nearNeighbor(node, visible)) },
       })),
       ...visible.edges.map((edge) => ({
@@ -229,6 +268,8 @@ const isNode = (target: Target): target is cytoscape.NodeSingular => target.isNo
 
 function highlight(target: Target | undefined): void {
   cy.elements().removeClass("faded");
+  cy.nodes().removeClass("hovered");
+  if (target && isNode(target)) target.addClass("hovered");
   if (!target) {
     applySearch();
     return;
@@ -258,7 +299,7 @@ function showTooltip(target: Target, { x, y }: cytoscape.Position): void {
   } else {
     const { kind, type, count } = target.data();
     const [from, to] = [target.source().data("title"), target.target().data("title")];
-    const label = { relation: type, link: texts.linksTo, inclusion: texts.includes }[kind as EdgeKind];
+    const label = { relation: type, link: texts.linksTo, inclusion: texts.includes, project: texts.belongsTo }[kind as EdgeKind];
     lines.push(`${from} → ${to}`, count > 1 ? fill(texts.times, label, count) : label);
   }
   tooltip.replaceChildren(
@@ -270,8 +311,10 @@ function showTooltip(target: Target, { x, y }: cytoscape.Position): void {
   );
   tooltip.hidden = false;
   const { offsetWidth, offsetHeight } = tooltip;
-  tooltip.style.left = `${Math.max(4, Math.min(x + 14, container.clientWidth - offsetWidth - 4))}px`;
-  tooltip.style.top = `${Math.max(4, Math.min(y + 14, container.clientHeight - offsetHeight - 4))}px`;
+  // The graph is inside the view, below the floating controls.
+  const { offsetLeft, offsetTop } = container;
+  tooltip.style.left = `${offsetLeft + Math.max(4, Math.min(x + 14, container.clientWidth - offsetWidth - 4))}px`;
+  tooltip.style.top = `${offsetTop + Math.max(4, Math.min(y + 14, container.clientHeight - offsetHeight - 4))}px`;
 }
 
 cy.on("mouseover", "node, edge", ({ target, renderedPosition }) => {
@@ -330,7 +373,8 @@ function nodeIcon(type: string): SVGElement {
 function edgeIcon(kind: EdgeKind): SVGElement {
   const width = kind === "relation" ? "2" : "1";
   const line = { x1: "0", y1: "6", x2: "24", y2: "6", stroke: "currentColor", "stroke-width": width };
-  return svg(24, [["line", kind === "inclusion" ? { ...line, "stroke-dasharray": "4 3" } : line]]);
+  const dashes = { inclusion: "4 3", project: "1 2" } as Partial<Record<EdgeKind, string>>;
+  return svg(24, [["line", dashes[kind] ? { ...line, "stroke-dasharray": dashes[kind] } : line]]);
 }
 
 const toggle = <T>(list: T[], item: T, isIn: boolean) => (isIn ? [...list, item] : list.filter((other) => other !== item));
@@ -363,6 +407,7 @@ function showFilters(): void {
     ["relation", texts.relations],
     ["link", texts.links],
     ["inclusion", texts.inclusions],
+    ["project", texts.projects],
   ];
   element("kinds").replaceChildren(
     ...labels.map(([kind, label]) =>
@@ -428,6 +473,9 @@ new MutationObserver(() => {
   showFilters();
 }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 new ResizeObserver(() => cy.resize()).observe(container);
+// The graph starts below the floating controls, whose height depends on the width of the panel.
+const header = document.querySelector("header")!;
+new ResizeObserver(() => document.body.style.setProperty("--controls", `${header.offsetTop + header.offsetHeight}px`)).observe(header);
 
 applyStyle();
 vscode.postMessage({ type: "ready" });

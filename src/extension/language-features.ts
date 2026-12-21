@@ -67,7 +67,7 @@ function links(bases: BaseRegistry): vscode.DocumentLinkProvider<TargetLink> {
       const located = await bases.locate(document.uri);
       if (!located) return [];
       const { folder, workspace } = located.base;
-      return workspace.links.destinations(document.getText()).map((destination) => {
+      return workspace.links.destinations(document.getText(), located.path).map((destination) => {
         const file = vscode.Uri.joinPath(folder, destination.path);
         return new TargetLink(stringContent(document, destination), destination, file);
       });
@@ -93,7 +93,7 @@ function definitions(bases: BaseRegistry): vscode.DefinitionProvider {
       const { folder, workspace } = located.base;
       const offset = document.offsetAt(position);
       const destination = workspace.links
-        .destinations(document.getText())
+        .destinations(document.getText(), located.path)
         .find(({ origin }) => origin.start <= offset && offset <= origin.end);
       // Resources may not be text files: only links lead to them.
       if (!destination || destination.kind === "resource") return undefined;

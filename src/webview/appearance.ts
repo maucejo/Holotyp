@@ -38,3 +38,14 @@ export function appearanceOf(type: string | undefined, dark: boolean): Appearanc
 export function pointsOf(shape: Shape): readonly number[] | undefined {
   return shape === "circle" ? undefined : polygons[shape];
 }
+
+/** Longest title displayed in the graph; the whole title is in the tooltip. */
+const maxTitleLength = 30;
+
+/** Title cut after a word, so that long titles do not cover the graph. */
+export function shortTitle(title: string): string {
+  if (title.length <= maxTitleLength) return title;
+  const cut = title.slice(0, maxTitleLength + 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > maxTitleLength / 2 ? cut.slice(0, space) : cut.slice(0, maxTitleLength)).replace(/[\s,.;:–—-]+$/u, "")}…`;
+}

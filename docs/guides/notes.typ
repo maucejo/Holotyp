@@ -22,7 +22,7 @@ Run #cmd[Create Note], choose a type and enter a title. Holotyp copies the match
   [`literature`], [What you keep from a reference], [`notes/`],
   [`capture`], [An idea to process later], [`inbox/`],
   [`daily`], [The notes of a day], [`daily/`],
-  [`project`], [The goal and the tasks of a project], [`projects/`],
+  [`project`], [The goal and the tasks of a #link("projects.html")[project], which other notes join], [`projects/`],
   [`composite`], [A report, an article or a synthesis], [`publications/`],
 )
 

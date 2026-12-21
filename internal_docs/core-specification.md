@@ -254,7 +254,7 @@ Projects are notes, so there is no `projects` table. `links` also covers resourc
 1. List the `.typ` files of the base, except for `pkm.typ`, `packages/`, `templates/`, `.pkm/` and any other folder whose name starts with `.`.
 2. Skip files whose `mtime` and size are unchanged. For the others, compare the hash of the content.
 3. Parse modified files and replace their rows. Remove those of deleted files.
-4. Read the entries of the `.bib` (BibTeX), `.yml` and `.yaml` (Hayagriva) files in `bibliography/`.
+4. Read the entries of the `.bib` (BibTeX), `.yml` and `.yaml` (Hayagriva) files of the base, outside `packages/`, `templates/` and hidden folders. A YAML entry needs one of `type`, `title`, `author`, `editor`, `date`, `parent`, so that other YAML files give none. A changed, created or deleted bibliography file, or a folder that contains one, rereads them all.
 5. Regenerate the manifest.
 
 A full rebuild starts from an empty index. An incremental update receives a list of changed paths and applies the same steps to them. A path can be a folder, for instance after it has been renamed. Listed files are compared by hash, even if their date and size are unchanged. Both must produce the same result.
@@ -288,9 +288,9 @@ A reference to a duplicated identifier is reported as PKM401, with a message tha
 - **Link graph**: resolved `link` and `ref` references. It provides backlinks.
 - **Knowledge graph**: semantic relations to other notes, each with its type.
 
-The three graphs are exposed separately. A note's references to itself are never listed as backlinks or dependencies. An orphan note has neither links, inclusions nor relations, in either direction, with another note.
+The three graphs are exposed separately. A note's references to itself are never listed as backlinks or dependencies. An orphan note has neither links, inclusions, relations nor project memberships, in either direction, with another note.
 
-**Graph view.** The engine gives a network: every note, and the connections of the three graphs, merged when they have the same kind, type and direction. The view receives it whole and filters it by kind of connection, type, status, tag and orphan notes. It can be restricted to the notes around the active one, up to a given distance, whatever the direction of the connections. It is drawn by Cytoscape.js, bundled with the extension: nothing is loaded from the network. Types have a color and a shape, as colors alone cannot separate all of them.
+**Graph view.** The engine gives a network: every note, the connections of the three graphs, and project memberships (from a note to each note of type `project` named in its `projects`), merged when they have the same kind, type and direction. Memberships are shown, not a fourth graph: they are neither backlinks nor relations. The view receives it whole and filters it by kind of connection, type, status, tag and orphan notes. It can be restricted to the notes around the active one, up to a given distance, whatever the direction of the connections. It is drawn by Cytoscape.js, bundled with the extension: nothing is loaded from the network. Types have a color and a shape, as colors alone cannot separate all of them. Titles longer than 30 characters are cut after a word; the whole title is shown for the note under the pointer, for the active note and in the tooltip. The controls float above the graph, which avoids them.
 
 **Search** uses `note_fts`, ignoring case, diacritics and ligatures. Each word typed is a prefix, and all words must be present. The user's input is escaped: FTS5 operators are not exposed. Results are ranked with `bm25`, giving more weight to the title, then to aliases and tags. They can be filtered by type, status, tag and project, and come with an excerpt of the content.
 
@@ -334,9 +334,10 @@ Besides note creation and the [package update](package-specification.md#1-config
 | `projects` of `note` | Notes of type `project` |
 | `relations` of `note` | The other notes |
 | `citation` | Bibliography keys, by key, author, year or title |
-| `resource-link` | Files other than `.typ`, `.bib` and the bibliography files |
+| `resource-link` | Files other than `.typ`, `.bib` and the bibliography files: from the root after `/`, or else from the folder of the note, written relative |
+| `image` | The same, limited to the formats of images |
 
-Paths in `image` are left to Typst extensions such as Tinymist.
+`LinkService.destinations` and the validation resolve resource paths from the note's path (`resolveResource`, `src/domain/paths.ts`).
 
 `CompositionService` prepares edits, which the adapter applies:
 

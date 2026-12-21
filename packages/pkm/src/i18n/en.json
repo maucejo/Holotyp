@@ -1,0 +1,39 @@
+{
+  "types": {
+    "concept": "Concept",
+    "literature": "Reading note",
+    "capture": "Capture",
+    "daily": "Daily note",
+    "project": "Project",
+    "composite": "Synthesis",
+    "research": "Research note",
+    "technical": "Technical note",
+    "method": "Method note",
+    "teaching": "Teaching",
+    "collaboration": "Collaboration"
+  },
+  "created": "Created on",
+  "modified": "Modified on",
+  "unresolved": "Unresolved: ",
+  "circular": "Circular inclusion: ",
+  "date": "[year]-[month]-[day]",
+  "draft": "Draft",
+  "archived": "Archived",
+  "due": "Due ",
+  "done": "Done on ",
+  "priorities": {
+    "high": "High priority",
+    "low": "Low priority"
+  },
+  "abstract": "Abstract",
+  "contents": "Contents",
+  "appendix": "Appendix",
+  "boxes": {
+    "info": "Note",
+    "tip": "Tip",
+    "warning": "Warning",
+    "important": "Important",
+    "proof": "Proof",
+    "question": "Question"
+  }
+}

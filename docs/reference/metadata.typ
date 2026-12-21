@@ -27,7 +27,7 @@
   [`tags`], [array], [No], [Subjects],
   [`aliases`], [array], [No], [Other names of the note],
   [`description`], [string], [No], [Summary, displayed as the abstract],
-  [`projects`], [array], [No], [Identifiers of `project` notes],
+  [`projects`], [array], [No], [Identifiers of the #link("../guides/projects.html")[projects] the note belongs to],
   [`relations`], [dictionary], [No], [Identifiers of other notes, by type of relation],
   [`extra`], [dictionary], [No], [Your own properties],
 )

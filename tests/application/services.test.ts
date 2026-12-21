@@ -143,8 +143,9 @@ describe("links and graphs", () => {
         tags: '("X",)',
       }),
       "b.typ": simple(2, `#note-ref("${uuid(3)}")`, { type: '"project"' }),
-      "c.typ": simple(3, `#note-ref("${uuid(4)}")`, { status: '"stable"' }),
-      "d.typ": simple(4, `#note-ref("${uuid(1)}x")`),
+      "c.typ": simple(3, `#note-ref("${uuid(4)}")`, { status: '"stable"', projects: `("${uuid(2)}", "${uuid(2)}")` }),
+      // Not a project: no edge.
+      "d.typ": simple(4, `#note-ref("${uuid(1)}x")`, { projects: `("${uuid(3)}",)` }),
       "e.typ": simple(5),
     });
     const network = graph.network();
@@ -155,26 +156,28 @@ describe("links and graphs", () => {
       { from: "b.typ", to: "c.typ", kind: "link", count: 1 },
       { from: "c.typ", to: "d.typ", kind: "link", count: 1 },
       { from: "a.typ", to: "b.typ", kind: "inclusion", count: 1 },
+      { from: "c.typ", to: "b.typ", kind: "project", count: 1 },
     ]);
     expect(paths(network.nodes.filter(({ orphan }) => orphan))).toEqual(paths(graph.orphans()));
 
-    const kinds: EdgeKind[] = ["relation", "link", "inclusion"];
+    const kinds: EdgeKind[] = ["relation", "link", "inclusion", "project"];
     const filtered = (filter: Partial<NetworkFilter>) => {
       const { nodes, edges } = filterNetwork(network, { kinds, ...filter });
       return [paths(nodes).map((path) => path[0]).join(""), edges.length];
     };
-    expect(filtered({})).toEqual(["abcde", 6]);
+    expect(filtered({})).toEqual(["abcde", 7]);
     expect(filtered({ kinds: ["relation"] })).toEqual(["abcde", 2]);
+    expect(filtered({ kinds: ["project"] })).toEqual(["abcde", 1]);
     expect(filtered({ hiddenTypes: ["project"] })).toEqual(["acde", 1]);
     expect(filtered({ status: "stable" })).toEqual(["c", 0]);
     expect(filtered({ tag: "x" })).toEqual(["a", 0]);
     expect(filtered({ orphansOnly: true })).toEqual(["e", 0]);
-    expect(filtered({ center: "b.typ" })).toEqual(["abc", 5]);
-    expect(filtered({ center: "a.typ", depth: 2 })).toEqual(["abc", 5]);
+    expect(filtered({ center: "b.typ" })).toEqual(["abc", 6]);
+    expect(filtered({ center: "a.typ", depth: 2 })).toEqual(["abc", 6]);
     expect(filtered({ center: "a.typ", depth: 2, kinds: ["inclusion"] })).toEqual(["ab", 1]);
     // The center is displayed whatever its type.
-    expect(filtered({ center: "b.typ", hiddenTypes: ["project"] })).toEqual(["abc", 5]);
-    expect(filtered({ center: "unknown.typ" })).toEqual(["abcde", 6]);
+    expect(filtered({ center: "b.typ", hiddenTypes: ["project"] })).toEqual(["abc", 6]);
+    expect(filtered({ center: "unknown.typ" })).toEqual(["abcde", 7]);
   });
 
   test("results follow updates, including those of another window", async () => {
@@ -268,6 +271,8 @@ describe("completion", () => {
     "bibliography/refs.bib": "@book{doe2020, title = {T}}",
     "bibliography/more.yml": "# Hayagriva\nroe2021:\n  type: article\n  title: Y\n  author: Roe, Richard\n  date: 2021-03\n",
     "resources/my file.pdf": "",
+    "resources/images/fig.png": "",
+    "resources/data.yml": "server:\n  port: 80\n",
   };
 
   /** Labels suggested at `|`, and the source once the first one is accepted. */
@@ -321,8 +326,18 @@ describe("completion", () => {
     expect((await complete(workspace, '#citation("|")'))?.labels).toEqual(["doe2020", "roe2021"]);
     expect((await complete(workspace, '#citation("richard|")'))?.labels).toEqual([]);
     expect((await complete(workspace, '#citation("2021|")'))?.labels).toEqual(["roe2021"]);
-    expect((await complete(workspace, '#resource-link("/res|")'))?.labels).toEqual(["/resources/my file.pdf"]);
+    expect((await complete(workspace, '#resource-link("/res|")'))?.labels).toHaveLength(3);
     expect((await complete(workspace, '#resource-link("/bib|")'))?.labels).toEqual([]);
+    expect((await complete(workspace, '#resource-link("/|")'))?.labels).toEqual([
+      "/resources/data.yml", "/resources/images/fig.png", "/resources/my file.pdf",
+    ]);
+    // From the folder of the note, as Typst resolves them.
+    expect((await complete(workspace, '#resource-link("|")', "resources/n.typ"))?.labels).toEqual([
+      "data.yml", "images/fig.png", "my file.pdf",
+    ]);
+    // Typst also reads PDF files as images.
+    expect((await complete(workspace, '#image("|")', "resources/n.typ"))?.labels).toEqual(["images/fig.png", "my file.pdf"]);
+    expect((await complete(workspace, '#image("/|")'))?.labels).toEqual(["/resources/images/fig.png", "/resources/my file.pdf"]);
   });
 
   test("nothing elsewhere", async () => {
@@ -337,17 +352,18 @@ describe("completion", () => {
 
   test("destinations", async () => {
     const { links } = await open(files);
-    const source = simple(9, `#note-ref("${uuid(1)}") #embed("${uuid(1)}", anchor: "def") #note-ref("${uuid(8)}") #citation("doe2020") #citation("roe2021") #image("/r/a.png")`);
-    expect(links.destinations(source).map(({ path, title, range }) => [path, title, range !== undefined])).toEqual([
+    const source = simple(9, `#note-ref("${uuid(1)}") #embed("${uuid(1)}", anchor: "def") #note-ref("${uuid(8)}") #citation("doe2020") #citation("roe2021") #image("/r/a.png") #image("../r/b.png") #image("../../x.png")`);
+    expect(links.destinations(source, "n/new.typ").map(({ path, title, range }) => [path, title, range !== undefined])).toEqual([
       ["a.typ", "Note 1", false],
       ["a.typ", "Note 1, Définition", true],
       ["bibliography/refs.bib", "T", true],
       ["bibliography/more.yml", "Roe, 2021 · Y", true],
       ["r/a.png", "/r/a.png", false],
+      ["r/b.png", "../r/b.png", false],
     ]);
     const related = simple(9, `#note-ref("${uuid(1)}")`, { relations: `(supports: ("${uuid(1)}",))` });
-    expect(links.destinations(related)).toHaveLength(2);
-    const { origin } = links.destinations(source)[0]!;
+    expect(links.destinations(related, "n/new.typ")).toHaveLength(2);
+    const { origin } = links.destinations(source, "n/new.typ")[0]!;
     expect(source.slice(origin.start, origin.end)).toBe(`"${uuid(1)}"`);
   });
 });

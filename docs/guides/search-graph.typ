@@ -32,11 +32,12 @@ Run #cmd[Search Notes]. Results are updated as you type, with an extract of the 
 
 #shot("/images/graph.png", alt: "Graph with the panel of filters on the right")
 
-Each #link("notes.html#types")[standard type] of note has its symbol and its color. Other types share a gray pentagon, and the legend gives their names. Each kind of connection has its line:
+Each #link("notes.html#types")[standard type] of note has its symbol and its color. Other types share a gray pentagon, and the legend gives their names. A note with many connections is larger. A long title is shortened in the graph; the whole title appears when the pointer is over the note, and for the active note. Each kind of connection has its line:
 
-- a thick line with a name for a _relation_;
+- a darker line with its name for a _relation_;
 - a thin line for a _link_;
-- a dashed line for an _inclusion_.
+- a dashed line for an _inclusion_;
+- a dotted line from a note to its #link("projects.html")[_project_].
 
 = Use the graph
 
@@ -44,7 +45,7 @@ Each #link("notes.html#types")[standard type] of note has its symbol and its col
 - *Move the pointer* over a note to highlight its neighbors and see its details.
 - *Find a note* fades the others. Press #keys("Enter") to zoom on the results.
 - *Rearrange* computes new positions, and *Fit* displays the whole graph.
-- *Filters* hides types of notes or connections, or keeps a status or a tag.
+- *Filters* shows or hides the panel of filters, which hides types of notes or connections, or keeps a status or a tag.
 
 = Find isolated notes
 

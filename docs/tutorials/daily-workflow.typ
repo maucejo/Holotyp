@@ -54,4 +54,4 @@ Run #cmd[Process Capture...], choose an idea, then what it becomes: a `concept`,
 
 = Follow a project
 
-The tasks of a project are those of its own note and of every note that declares it in `projects`. The dashboard shows how many are done. When a project is over, set its `status` to `"archived"`: it leaves the dashboard and its tasks are no longer listed, but you can still find it.
+The tasks of a project are those of its own note and of every note that declares it in `projects`. The dashboard shows how many are done. When a project is over, set its `status` to `"archived"`: it leaves the dashboard and its tasks are no longer listed, but you can still find it. #link("../guides/projects.html")[Projects] gives the details.

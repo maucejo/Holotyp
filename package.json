@@ -61,109 +61,109 @@
       {
         "command": "holotyp.createNote",
         "category": "Holotyp",
-        "title": "Create Note",
+        "title": "%command.createNote%",
         "icon": "$(new-file)"
       },
       {
         "command": "holotyp.previewNote",
         "category": "Holotyp",
-        "title": "Preview Note",
+        "title": "%command.previewNote%",
         "icon": "$(open-preview)"
       },
       {
         "command": "holotyp.searchNotes",
         "category": "Holotyp",
-        "title": "Search Notes",
+        "title": "%command.searchNotes%",
         "icon": "$(search)"
       },
       {
         "command": "holotyp.showGraph",
         "category": "Holotyp",
-        "title": "Show Graph",
+        "title": "%command.showGraph%",
         "icon": "$(type-hierarchy)"
       },
       {
         "command": "holotyp.showLocalGraph",
         "category": "Holotyp",
-        "title": "Show Graph Around Note",
+        "title": "%command.showLocalGraph%",
         "icon": "$(type-hierarchy)"
       },
       {
         "command": "holotyp.initialize",
         "category": "Holotyp",
-        "title": "Initialize Knowledge Base"
+        "title": "%command.initialize%"
       },
       {
         "command": "holotyp.rebuildIndex",
         "category": "Holotyp",
-        "title": "Rebuild Index"
+        "title": "%command.rebuildIndex%"
       },
       {
         "command": "holotyp.updatePackage",
         "category": "Holotyp",
-        "title": "Update pkm Package"
+        "title": "%command.updatePackage%"
       },
       {
         "command": "holotyp.copyReference",
         "category": "Holotyp",
-        "title": "Copy Reference to Note"
+        "title": "%command.copyReference%"
       },
       {
         "command": "holotyp.groupNotes",
         "category": "Holotyp",
-        "title": "Group Notes By...",
+        "title": "%command.groupNotes%",
         "icon": "$(list-tree)"
       },
       {
         "command": "holotyp.insertInclusion",
         "category": "Holotyp",
-        "title": "Include a Note in Document...",
+        "title": "%command.insertInclusion%",
         "icon": "$(add)"
       },
       {
         "command": "holotyp.exportPdf",
         "category": "Holotyp",
-        "title": "Export Note to PDF...",
+        "title": "%command.exportPdf%",
         "icon": "$(file-pdf)"
       },
       {
         "command": "holotyp.openDailyNote",
         "category": "Holotyp",
-        "title": "Open Daily Note",
+        "title": "%command.openDailyNote%",
         "icon": "$(calendar)"
       },
       {
         "command": "holotyp.capture",
         "category": "Holotyp",
-        "title": "Capture an Idea...",
+        "title": "%command.capture%",
         "icon": "$(lightbulb)"
       },
       {
         "command": "holotyp.processCapture",
         "category": "Holotyp",
-        "title": "Process Capture..."
+        "title": "%command.processCapture%"
       },
       {
         "command": "holotyp.toggleTask",
         "category": "Holotyp",
-        "title": "Check or Uncheck Task"
+        "title": "%command.toggleTask%"
       },
       {
         "command": "holotyp.showDashboard",
         "category": "Holotyp",
-        "title": "Show Dashboard",
+        "title": "%command.showDashboard%",
         "icon": "$(dashboard)"
       },
       {
         "command": "holotyp.openReadingNote",
         "category": "Holotyp",
-        "title": "Open or Create Reading Note...",
+        "title": "%command.openReadingNote%",
         "icon": "$(book)"
       },
       {
         "command": "holotyp.markModified",
         "category": "Holotyp",
-        "title": "Set Modification Date to Today"
+        "title": "%command.markModified%"
       }
     ],
     "viewsContainers": {
@@ -179,31 +179,31 @@
       "holotyp": [
         {
           "id": "holotyp.notes",
-          "name": "Notes",
+          "name": "%view.notes%",
           "icon": "media/holotyp.svg",
           "when": "holotyp.hasBase"
         },
         {
           "id": "holotyp.tasks",
-          "name": "Tasks",
+          "name": "%view.tasks%",
           "icon": "media/holotyp.svg",
           "when": "holotyp.hasBase"
         },
         {
           "id": "holotyp.backlinks",
-          "name": "Backlinks",
+          "name": "%view.backlinks%",
           "icon": "media/holotyp.svg",
           "when": "holotyp.hasBase"
         },
         {
           "id": "holotyp.dependencies",
-          "name": "Dependencies",
+          "name": "%view.dependencies%",
           "icon": "media/holotyp.svg",
           "when": "holotyp.hasBase"
         },
         {
           "id": "holotyp.welcome",
-          "name": "Knowledge Base",
+          "name": "%view.welcome%",
           "when": "!holotyp.hasBase"
         }
       ]
@@ -211,15 +211,15 @@
     "viewsWelcome": [
       {
         "view": "holotyp.welcome",
-        "contents": "No knowledge base is open.\n[Initialize Knowledge Base](command:holotyp.initialize)"
+        "contents": "%welcome.welcome%"
       },
       {
         "view": "holotyp.notes",
-        "contents": "This knowledge base has no notes yet.\n[Create Note](command:holotyp.createNote)"
+        "contents": "%welcome.notes%"
       },
       {
         "view": "holotyp.tasks",
-        "contents": "No task. In a note, write “- [ ] Text”, with #due(\"2027-01-15\") or #priority(\"high\") if necessary."
+        "contents": "%welcome.tasks%"
       }
     ],
     "menus": {
@@ -257,16 +257,6 @@
         {
           "command": "holotyp.exportPdf",
           "when": "view == holotyp.dependencies",
-          "group": "navigation@2"
-        },
-        {
-          "command": "holotyp.openDailyNote",
-          "when": "view == holotyp.tasks",
-          "group": "navigation@1"
-        },
-        {
-          "command": "holotyp.capture",
-          "when": "view == holotyp.tasks",
           "group": "navigation@2"
         },
         {

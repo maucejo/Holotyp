@@ -1,0 +1,39 @@
+{
+  "types": {
+    "concept": "概念",
+    "literature": "阅读笔记",
+    "capture": "速记",
+    "daily": "每日笔记",
+    "project": "项目",
+    "composite": "综述",
+    "research": "研究笔记",
+    "technical": "技术笔记",
+    "method": "方法笔记",
+    "teaching": "教学",
+    "collaboration": "协作"
+  },
+  "created": "创建于",
+  "modified": "修改于",
+  "unresolved": "未找到：",
+  "circular": "循环包含：",
+  "date": "[year]-[month]-[day]",
+  "draft": "草稿",
+  "archived": "已归档",
+  "due": "截止：",
+  "done": "完成于 ",
+  "priorities": {
+    "high": "高优先级",
+    "low": "低优先级"
+  },
+  "abstract": "摘要",
+  "contents": "目录",
+  "appendix": "附录",
+  "boxes": {
+    "info": "注",
+    "tip": "提示",
+    "warning": "警告",
+    "important": "重要",
+    "proof": "证明",
+    "question": "问题"
+  }
+}

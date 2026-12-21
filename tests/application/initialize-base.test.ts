@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
-import { initializeBase, isKnowledgeBase } from "../../src/application/initialize-base.ts";
+import { initializeBase, isKnowledgeBase, withLanguage } from "../../src/application/initialize-base.ts";
 import { positionsIn } from "../../src/extension/positions.ts";
 
 const repository = join(import.meta.dirname, "../..");
@@ -29,6 +29,7 @@ test("a new base", async () => {
   expect(created).toEqual([
     "packages/pkm/lib.typ",
     "packages/pkm/src/content.typ",
+    ...["de", "en", "es", "fr", "it", "pt", "ru", "zh"].map((code) => `packages/pkm/src/i18n/${code}.json`),
     "packages/pkm/src/icons/LICENSE",
     ...["important", "info", "proof", "question", "tip", "warning"].map((name) => `packages/pkm/src/icons/${name}.svg`),
     "packages/pkm/src/manifest.typ",
@@ -60,4 +61,12 @@ test("positions", () => {
   expect([0, 1, 3, 4, 5, 6, 7, 99].map(at).map(({ line, character }) => [line, character])).toEqual([
     [0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1], [3, 0], [3, 0],
   ]);
+});
+
+test("language of a new base", () => {
+  const configuration = '#let (note, theme) = setup(\n  lang: "en",\n)';
+  expect(withLanguage(configuration, "de")).toContain('lang: "de",');
+  expect(withLanguage(configuration, "zh-cn")).toContain('lang: "zh",');
+  expect(withLanguage(configuration, "pt-br")).toContain('lang: "pt",');
+  expect(withLanguage(configuration, "ja")).toBe(configuration);
 });

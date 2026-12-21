@@ -18,6 +18,16 @@ const icons: Record<Grouping, string> = {
   status: "circle-outline",
 };
 
+/** Name of a grouping, and of the group of notes without a value. */
+function groupingTexts(grouping: Grouping): { name: string; by: string; none: string } {
+  switch (grouping) {
+    case "type": return { name: vscode.l10n.t("type"), by: vscode.l10n.t("by type"), none: vscode.l10n.t("No type") };
+    case "tag": return { name: vscode.l10n.t("tag"), by: vscode.l10n.t("by tag"), none: vscode.l10n.t("No tag") };
+    case "project": return { name: vscode.l10n.t("project"), by: vscode.l10n.t("by project"), none: vscode.l10n.t("No project") };
+    case "status": return { name: vscode.l10n.t("status"), by: vscode.l10n.t("by status"), none: vscode.l10n.t("No status") };
+  }
+}
+
 /** Every note of the open bases, grouped as the user chooses. */
 export class NotesView implements vscode.TreeDataProvider<NotesItem>, vscode.Disposable {
   readonly #bases: BaseRegistry;
@@ -34,7 +44,7 @@ export class NotesView implements vscode.TreeDataProvider<NotesItem>, vscode.Dis
       treeDataProvider: this,
       showCollapseAll: true,
     });
-    this.#view.description = `by ${this.#grouping}`;
+    this.#view.description = groupingTexts(this.#grouping).by;
     this.#subscription = vscode.Disposable.from(
       this.#view,
       this.#changed,
@@ -48,16 +58,17 @@ export class NotesView implements vscode.TreeDataProvider<NotesItem>, vscode.Dis
 
   async chooseGrouping(): Promise<void> {
     const choice = await vscode.window.showQuickPick(
-      groupings.map((label) => ({
-        label,
-        iconPath: new vscode.ThemeIcon(icons[label]),
-        ...(label === this.#grouping && { description: "current" }),
+      groupings.map((grouping) => ({
+        grouping,
+        label: groupingTexts(grouping).name,
+        iconPath: new vscode.ThemeIcon(icons[grouping]),
+        ...(grouping === this.#grouping && { description: vscode.l10n.t("current") }),
       })),
-      { placeHolder: "Group notes by" },
+      { placeHolder: vscode.l10n.t("Group notes by") },
     );
     if (!choice) return;
-    await this.#state.update(stateKey, choice.label);
-    this.#view.description = `by ${choice.label}`;
+    await this.#state.update(stateKey, choice.grouping);
+    this.#view.description = groupingTexts(choice.grouping).by;
     this.#changed.fire();
   }
 
@@ -82,7 +93,7 @@ export class NotesView implements vscode.TreeDataProvider<NotesItem>, vscode.Dis
       return result;
     }
     const by = this.#grouping;
-    const label = item.group.label ?? `No ${by}`;
+    const label = item.group.label ?? groupingTexts(by).none;
     // Identifiers keep the expanded groups when the index is updated.
     const groupId = `${root}|${by}|${item.group.label === undefined ? "-" : `+${item.group.label}`}`;
     if (item.kind === "group") {
@@ -96,7 +107,7 @@ export class NotesView implements vscode.TreeDataProvider<NotesItem>, vscode.Dis
     const result = new vscode.TreeItem(titleOf(note), None);
     result.id = `${groupId}|${note.path}`;
     result.contextValue = note.type === "capture" ? "note.capture" : "note";
-    result.description = note.status === "draft" ? "draft" : "";
+    result.description = note.status === "draft" ? vscode.l10n.t("draft") : "";
     result.tooltip = [note.path, note.description].filter((part) => part).join("\n\n");
     result.iconPath = new vscode.ThemeIcon("note");
     const uri = vscode.Uri.joinPath(item.base.folder, note.path);

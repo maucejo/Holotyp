@@ -98,7 +98,10 @@ export class Indexer {
       for (const file of known.keys()) {
         if (file === path || isInside(file, path)) deleted.add(file);
       }
-      bibliography ||= path === "bibliography" || isInside(path, "bibliography");
+      // The folder may contain bibliography files, or have contained some.
+      bibliography ||=
+        contained.some((file) => isBibliographyPath(file.path)) ||
+        this.#index.citations().some((citation) => citation.path === path || isInside(citation.path, path));
     }
     for (const path of changed.keys()) deleted.delete(path);
 

@@ -1,0 +1,39 @@
+{
+  "types": {
+    "concept": "Konzept",
+    "literature": "Lesenotiz",
+    "capture": "Schnellnotiz",
+    "daily": "Tagesnotiz",
+    "project": "Projekt",
+    "composite": "Synthese",
+    "research": "Forschungsnotiz",
+    "technical": "Technische Notiz",
+    "method": "Methodennotiz",
+    "teaching": "Lehre",
+    "collaboration": "Zusammenarbeit"
+  },
+  "created": "Erstellt am",
+  "modified": "Geändert am",
+  "unresolved": "Nicht gefunden: ",
+  "circular": "Zirkuläre Einbindung: ",
+  "date": "[day].[month].[year]",
+  "draft": "Entwurf",
+  "archived": "Archiviert",
+  "due": "Fällig am ",
+  "done": "Erledigt am ",
+  "priorities": {
+    "high": "Hohe Priorität",
+    "low": "Niedrige Priorität"
+  },
+  "abstract": "Zusammenfassung",
+  "contents": "Inhalt",
+  "appendix": "Anhang",
+  "boxes": {
+    "info": "Hinweis",
+    "tip": "Tipp",
+    "warning": "Warnung",
+    "important": "Wichtig",
+    "proof": "Beweis",
+    "question": "Frage"
+  }
+}

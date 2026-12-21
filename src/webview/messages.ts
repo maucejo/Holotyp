@@ -24,6 +24,7 @@ export interface GraphTexts {
   relations: string;
   links: string;
   inclusions: string;
+  projects: string;
   anyStatus: string;
   anyTag: string;
   noType: string;
@@ -37,6 +38,7 @@ export interface GraphTexts {
   orphan: string;
   linksTo: string;
   includes: string;
+  belongsTo: string;
   /** Kind of connection, and number of occurrences. */
   times: string;
 }

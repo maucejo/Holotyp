@@ -4,7 +4,13 @@ import type { FileEntry } from "./entries.ts";
 // Hayagriva is the YAML format of the bibliographies of Typst: each key of the top-level mapping
 // is an entry. See https://github.com/typst/hayagriva/blob/main/docs/file-format.md.
 
-/** Entries of a Hayagriva file, in order. Entries that are not mappings are skipped. */
+/** Fields of which an entry has at least one: other YAML files, such as data, give no entry. */
+const entryFields = ["type", "title", "author", "editor", "date", "parent"];
+
+/**
+ * Entries of a Hayagriva file, in order. Entries that are not mappings with one of the usual
+ * fields are skipped, so that other YAML files of the base are not taken for bibliographies.
+ */
 export function hayagrivaEntries(source: string): FileEntry[] {
   // A syntax error leaves the entries read before it.
   const { contents } = parseDocument(source, { uniqueKeys: false, prettyErrors: false });
@@ -13,6 +19,7 @@ export function hayagrivaEntries(source: string): FileEntry[] {
     const name = isScalar(key) ? text(key.value) : undefined;
     if (name === undefined || !isMap(value) || !key.range || !value.range) return [];
     const fields = value.toJSON() as Record<string, unknown>;
+    if (!entryFields.some((field) => field in fields)) return [];
     return [{ key: name, ...describe(fields), start: key.range[0], end: value.range[1] }];
   });
 }

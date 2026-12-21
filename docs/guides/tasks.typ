@@ -49,4 +49,4 @@ A task belongs to the projects of its note. Declare them in the note:
   projects: ("d4e5f6a7-1b2c-4d3e-8f90-a1b2c3d4e5f6",),
 ```
 
-The dashboard then counts it in the progress of the project.
+The dashboard then counts it in the progress of the project. #link("projects.html")[Projects] explains how projects work.

@@ -29,7 +29,7 @@
   table.header([Function], [Role]),
   [`note-ref("<id>", anchor: "name")`], [Reference with the title of the target],
   [`note-link("<id>", anchor: "name")[text]`], [Link with your own text],
-  [`resource-link("/path")[text]`], [Link to a file of the base],
+  [`resource-link("path")[text]`], [Link to a file of the base: from the root with `/`, or else from the folder of the note],
   [`citation("key")`], [Citation of a bibliography entry],
   [`note-info("<id>", fields: ("type", "status"))`], [Title of a note and some of its properties],
 )

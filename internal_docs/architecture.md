@@ -77,13 +77,15 @@ It must therefore be possible for a note to be:
 | ADR-029 | The preview of a note is delegated to the Tinymist extension, which is optional: everything else works without it | Accepted | [§ 2](#2-architecture-decisions) |
 | ADR-030 | The design of notes is part of the `pkm` package and only depends online on `equate`, for equations, loaded by `theme`. Typst downloads it once; a base then compiles offline | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
 | ADR-031 | Semantic relations are declared in the metadata of their subject, in `relations`, by type; types are extensible | Accepted | [Doc. § 3.5](document-specification.md#35-relations) |
-| ADR-032 | The interface of the extension is in English, including diagnostics. Only the graph view follows the language of VSCode, in English or French. The words displayed in notes are available in both languages, chosen by `lang` in `/pkm.typ` | Accepted | [§ 10.2](#102-extension-code) |
+| ADR-032 | The views (names, items, messages, dates), the names of commands, the graph view and the dashboard follow the language of VSCode, in English, French, German, Spanish, Italian, Portuguese, Chinese and Russian. Diagnostics, notifications, dialogs and settings stay in English. The words displayed in notes are available in the same languages, one JSON file per language in `packages/pkm/src/i18n/`, chosen by `lang` in `/pkm.typ` | Accepted | [§ 10.2](#102-extension-code) |
 | ADR-033 | PDF export runs the compiler provided by Tinymist, as for the preview, or the `typst` command; links that open VSCode can be removed at export | Accepted | [§ 10.2](#102-extension-code) |
 | ADR-034 | Including a section without an anchor adds the anchor to its note, after the user has chosen it. The commands never modify another note unless the user asks for it, nor a file with unsaved changes | Accepted | [Core § 8](core-specification.md#8-services) |
 | ADR-035 | Every list item that starts with `[ ]` or `[x]` is a task. `due`, `priority` and `done` give optional details, as static strings. Checking a task in the view modifies and saves its note | Accepted | [Doc. § 7.1](document-specification.md#71-tasks) |
 | ADR-036 | A note declares its content and authorship in `note` (`author`, `modified`, `description`); `theme` only holds presentation (`toc`, `page`, an abstract with markup). The author of the base applies to notes without one. The modification date is only written by a command, never on save | Accepted | [Doc. § 3.3](document-specification.md#33-properties) |
 | ADR-037 | The bibliography is read from BibTeX (`.bib`) and Hayagriva (`.yml`, `.yaml`) files, the two formats of Typst. Hayagriva files are read with the `yaml` library, bundled with the extension: it is the only runtime library of the engine, allowed in `src/bibliography/` only | Accepted | [Core § 8](core-specification.md#8-services) |
 | ADR-038 | The design of the notes can be replaced for a whole base: `setup(theme: f)` in `/pkm.typ` names a function `f(note, body)` written in the base. Notes keep `#show: theme`, inclusions still ignore the design, and `default-theme` lets a design build on that of the package | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
+| ADR-039 | Bibliography files (`.bib`, `.yml`, `.yaml`) and resources can be in any folder of the base. Paths follow Typst: from the root with `/`, otherwise from the folder of the note; the engine resolves them for validation, navigation and completion, and the package for `resource-link`, including inside inclusions | Accepted | [Doc. § 5](document-specification.md#5-references) |
+| ADR-040 | The graph view shows project memberships (`projects` in the metadata) as a fourth kind of connection, with its own line and filter. They stay out of the knowledge graph and the dependency graph: no backlink, no relation, no inclusion; a member of a project is not an orphan | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
 
 ## 3. Document model
 
@@ -431,7 +433,7 @@ MyPKM/
 ├── projects/       Projects and associated documents
 ├── publications/   Articles, reports and composite documents
 ├── resources/      PDFs, images and external files
-├── bibliography/   BibTeX and Hayagriva files
+├── bibliography/   Shared BibTeX and Hayagriva files (they can be in any folder)
 ├── templates/      Note and document templates
 ├── packages/       Local Typst packages, including pkm
 ├── .pkm/           Index, cache, manifest and internal configuration
@@ -464,7 +466,7 @@ tests/              Unit and integration tests
 
 Only `extension/`, `commands/` and `views/` import `vscode`. Outside `src/`, `base/` and `templates/` contain the files copied into a new knowledge base.
 
-**Translations.** Only the graph view is translated, with `vscode.l10n.t` in `src/views/graph-texts.ts` and `l10n/bundle.l10n.<language>.json`, where the English text is the key. A test checks that nothing is missing in French. The words displayed in notes are in `packages/pkm/src/style.typ`.
+**Translations.** Only the views are translated: `vscode.l10n.t`, in `src/views/` only, and `l10n/bundle.l10n.<language>.json`, where the English text is the key; names of views and commands, and welcome messages, in `package.nls.json` and `package.nls.<language>.json`. Bundles exist for `fr`, `de`, `es`, `it`, `pt-br`, `zh-cn` and `ru`, the locales of VSCode. A test checks that nothing is missing in any of them. The words displayed in notes are in `packages/pkm/src/i18n/<lang>.json`, read by `packages/pkm/src/style.typ`; a test checks that every file has the keys of `en.json`.
 
 **Documentation.** `docs/` contains the user documentation, a website built with Calepin, and `internal_docs/` the specifications.
 

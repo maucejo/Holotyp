@@ -1,3 +1,5 @@
+import { renameSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 import { bibtexEntries } from "../../src/bibliography/bibtex.ts";
 import { components } from "../../src/graph/components.ts";
@@ -18,11 +20,13 @@ async function validate(files: Record<string, string>) {
 test("resources and citations", async () => {
   const { base, codes } = await validate({
     "a.typ": simple(1, '#image("/r/a.png") #citation("known")'),
-    "b.typ": simple(2, '#image("/r/b.png") #citation("absent") #resource-link("r/a.png") #image("/../x") #image("/r")'),
+    "b.typ": simple(2, '#image("/r/b.png") #citation("absent") #resource-link("r/a.png") #image("/../x") #image("/r") #image("../x")'),
     "r/a.png": "",
     "bibliography/refs.bib": "@book{known, title = {T}}",
   });
   expect(codes).toEqual({ "b.typ": Array(5).fill("PKM404") });
+  const messages = (await validateBase(base.index, base.files)).get("b.typ")!.map(({ message }) => message);
+  expect(messages.filter((message) => message.includes("outside the base"))).toHaveLength(2);
   expect(base.manifest().citations).toEqual(["known"]);
 
   base.write("bibliography/refs.bib", "@book{absent, title = {T}}");
@@ -30,6 +34,34 @@ test("resources and citations", async () => {
   expect(await base.codes()).toMatchObject({ "a.typ": ["PKM404"] });
   base.remove("bibliography");
   await base.indexer.update(["bibliography"]);
+  expect(base.index.citations()).toEqual([]);
+});
+
+test("paths relative to the note, and bibliographies in any folder", async () => {
+  const { base, codes } = await validate({
+    "projects/a/note.typ": simple(1, [
+      '#image("images/fig.png") #image("./images/../images/fig.png") #image("/projects/a/images/fig.png")',
+      '#resource-link("../shared/data.csv") #bibliography(("assets/refs.bib", "assets/refs.yml"))',
+      '#citation("local") #citation("hay") #image("images/missing.png") #read("../../../x")',
+    ].join("\n")),
+    "projects/a/images/fig.png": "",
+    "projects/shared/data.csv": "",
+    "projects/a/assets/refs.bib": "@book{local, title = {L}}",
+    "projects/a/assets/refs.yml": "hay:\n  type: book\n  title: H\n",
+    // Not a bibliography: no entry.
+    "config/settings.yml": "server:\n  port: 80\n",
+  });
+  expect(codes).toEqual({ "projects/a/note.typ": ["PKM404", "PKM404"] });
+  expect(base.manifest().citations).toEqual(["hay", "local"]);
+
+  // A renamed folder takes its bibliography along.
+  renameSync(join(base.root, "projects/a"), join(base.root, "projects/b"));
+  await base.indexer.update(["projects/a", "projects/b"]);
+  expect(base.index.citations().map(({ path }) => path).sort()).toEqual([
+    "projects/b/assets/refs.bib", "projects/b/assets/refs.yml",
+  ]);
+  base.remove("projects/b/assets");
+  await base.indexer.update(["projects/b/assets"]);
   expect(base.index.citations()).toEqual([]);
 });
 

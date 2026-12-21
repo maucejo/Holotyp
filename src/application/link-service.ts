@@ -1,4 +1,5 @@
 import type { Range } from "../domain/diagnostic.ts";
+import { resolveResource } from "../domain/paths.ts";
 import type { NoteParser, Reference } from "../domain/parsed-file.ts";
 import type { FileStore, IndexStore } from "../domain/stores.ts";
 import type { ReferenceEdge } from "../graph/note-graph.ts";
@@ -66,8 +67,10 @@ export class LinkService {
   /**
    * Destinations of the references of a source, saved or not, that lead to a file. They include
    * the relations of its declaration.
+   *
+   * @param file Path of the source, from which relative paths are resolved.
    */
-  destinations(source: string): Destination[] {
+  destinations(source: string, file: string): Destination[] {
     const { note, references } = this.#parser.parse(source);
     const relations = (note?.relations ?? []).flatMap(({ target: id, range }): Destination[] => {
       const target = this.resolve(id);
@@ -84,8 +87,8 @@ export class LinkService {
         return [{ kind: "citation", origin, path, range, title: describeEntry(entry) || entry.key }];
       }
       if (reference.kind === "resource") {
-        const { path } = reference;
-        return path.startsWith("/") ? [{ kind: "resource", origin, path: path.slice(1), title: path }] : [];
+        const resolved = resolveResource(file, reference.path);
+        return resolved === undefined ? [] : [{ kind: "resource", origin, path: resolved, title: reference.path }];
       }
       const target = this.resolve(reference.id, reference.anchor);
       if (!target.found) return [];

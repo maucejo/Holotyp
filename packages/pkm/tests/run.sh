@@ -106,6 +106,25 @@ has 'href="https://example.org/notes/source.pdf">custom' \
   'href="https://example.org/notes/source.pdf#first">Source note, First' \
   'href="https://example.org/resources/x.pdf">x.pdf'
 
+# Paths relative to a note, which links resolve from its folder.
+mkdir -p "$tmp/base/notes/rel"
+cat >"$tmp/base/notes/rel/links.typ" <<'END'
+#import "/pkm.typ": *
+#note(schema-version: 1, id: "links", title: "Links")
+#anchor("l")
+= Relative links
+#resource-link("files/a.pdf") #resource-link("../up.pdf") #resource-link("/root.pdf")
+#resource-link("https://example.org/web.pdf")[web]
+END
+compile "relative links" notes/rel/links.typ --input pkm-base-url=https://example.org/
+has 'href="https://example.org/notes/rel/files/a.pdf">a.pdf' 'href="https://example.org/notes/up.pdf">up.pdf' \
+  'href="https://example.org/root.pdf">root.pdf' 'href="https://example.org/web.pdf">web'
+
+doc "relative links of an included note" '#transclude("links", anchor: "l")
+#resource-link("host.pdf")' --input pkm-base-url=https://example.org/
+has 'href="https://example.org/notes/rel/files/a.pdf">a.pdf' 'href="https://example.org/notes/up.pdf">up.pdf' \
+  'href="https://example.org/host.pdf">host.pdf'
+
 doc "no destination" '#note-ref("nested") #note-ref("nested", anchor: "outer") #embed("nested", anchor: "outer")'
 has "Nested note" 'href="vscode://aucejom.holotyp/note/nested"' 'href="vscode://aucejom.holotyp/note/nested#outer"'
 # HTML export ignores colors.
@@ -129,6 +148,16 @@ has "Unresolved: nope" "kept" "Unresolved: source#nope" "Unresolved: source#stal
 doc "citations" '#citation("known") #citation("absent")
 #bibliography("/refs.bib")'
 has "Known book" ">absent<"
+
+doc "last section without the bibliography of its note" '#transclude("source", anchor: "second")
+#context assert.eq(query(bibliography).len(), 0)
+LAST-SECTION'
+has SECOND-BODY LAST-SECTION
+
+doc "last section, cited in the bibliography of the host" '#transclude("source", anchor: "second")
+#bibliography("/refs.bib")
+#context assert.eq(query(bibliography).len(), 1)'
+has SECOND-BODY "Known book"
 
 doc "citation without bibliography" '#citation("known")'
 has ">known<"
@@ -326,6 +355,12 @@ doc "details of tasks" '- [ ] TASK #due("2027-01-15") #priority("high")
 #set text(lang: "fr")
 - [ ] #due("2027-01-15") #priority("low")'
 has TASK "Due 2027-01-15" "High priority" "Done on 2026-12-18" "Due soon" "Échéance : 15/01/2027" "Priorité basse"
+
+doc "other languages" '#set text(lang: "de")
+- [ ] #due("2027-01-15") #priority("high") #note-ref("nope")
+#set text(lang: "zh")
+#tip-box[]'
+has "Fällig am 15.01.2027" "Hohe Priorität" "Nicht gefunden: nope" "提示"
 
 doc "marker in French" '#set text(lang: "fr")
 #note-ref("nope")'

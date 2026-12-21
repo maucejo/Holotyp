@@ -99,7 +99,7 @@ Create a note of type `project`, _Footbridge study_, and describe its goal. Then
   projects: ("d4e5f6a7-1b2c-4d3e-8f90-a1b2c3d4e5f6",),
 ```
 
-Between the quotes, completion only suggests projects. In the *Notes* view, run #cmd[Group Notes By...] and choose `project` to see the result.
+Between the quotes, completion only suggests projects. In the *Notes* view, run #cmd[Group Notes By...] and choose `project` to see the result. #link("../guides/projects.html")[Projects] explains what else a project gives you.
 
 = Explore
 

@@ -1,39 +1,96 @@
+/* The graph fills the panel; the controls float above it. */
 html, body { height: 100%; }
 body {
-  display: flex; flex-direction: column; margin: 0; padding: 0;
+  position: relative; margin: 0; padding: 0; overflow: hidden;
   color: var(--vscode-editor-foreground);
   background: var(--vscode-editor-background);
   font-family: var(--vscode-font-family); font-size: var(--vscode-font-size);
+  --surface: color-mix(in srgb, var(--vscode-editor-background) 82%, transparent);
+  --line: color-mix(in srgb, var(--vscode-editor-foreground) 12%, transparent);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
+  --gap: 14px;
+}
+body.vscode-dark { --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35); }
+body.vscode-high-contrast, body.vscode-high-contrast-light {
+  --surface: var(--vscode-editor-background);
+  --line: var(--vscode-contrastBorder, var(--vscode-panel-border));
+  --shadow: none;
 }
 [hidden] { display: none !important; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--vscode-panel-border); }
-.space { flex: 1; }
-main { display: flex; flex: 1; min-height: 0; }
-#view { position: relative; flex: 1; min-width: 0; }
-#graph { position: absolute; inset: 0; }
+
+main { position: absolute; inset: 0; }
+#view {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--vscode-editor-foreground) 14%, transparent) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+/* The graph avoids the controls, so that fitting it leaves every note visible. */
+#graph { position: absolute; top: calc(var(--controls, 50px) + 6px); left: 0; right: 240px; bottom: 44px; }
+main:has(> aside[hidden]) #graph { right: 0; }
 #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--vscode-descriptionForeground); pointer-events: none; }
 #tooltip {
-  position: absolute; max-width: 320px; padding: 6px 10px; pointer-events: none; overflow-wrap: anywhere;
+  position: absolute; z-index: 3; max-width: 320px; padding: 8px 12px; pointer-events: none; overflow-wrap: anywhere;
   color: var(--vscode-editorHoverWidget-foreground); background: var(--vscode-editorHoverWidget-background);
-  border: 1px solid var(--vscode-editorHoverWidget-border); border-radius: 4px;
+  border: 1px solid var(--vscode-editorHoverWidget-border); border-radius: 10px; box-shadow: var(--shadow);
 }
 #tooltip div:first-child { font-weight: 600; }
 #tooltip div + div { margin-top: 2px; color: var(--vscode-descriptionForeground); }
-aside { width: 190px; padding: 4px 12px 12px; overflow-y: auto; border-left: 1px solid var(--vscode-panel-border); }
-h2 { margin: 12px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--vscode-descriptionForeground); }
-aside label { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
-aside svg { display: block; flex: none; }
-aside select { width: 100%; margin-bottom: 6px; }
-input[type="checkbox"] { margin: 0; accent-color: var(--vscode-button-background); }
-footer { padding: 4px 12px; font-size: 11px; color: var(--vscode-descriptionForeground); border-top: 1px solid var(--vscode-panel-border); }
-button, select, input[type="search"] { font: inherit; padding: 3px 8px; border-radius: 3px; }
-button { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); border: 1px solid var(--vscode-button-border, transparent); cursor: pointer; }
-button:hover { background: var(--vscode-button-secondaryHoverBackground); }
-select { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border); }
-input[type="search"] { color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); }
-:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
-.segmented { display: flex; }
-.segmented button { border-radius: 0; }
-.segmented button:first-child { border-radius: 3px 0 0 3px; }
-.segmented button:last-child { border-radius: 0 3px 3px 0; }
+
+header {
+  position: absolute; z-index: 2; top: var(--gap); left: var(--gap); right: var(--gap);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; pointer-events: none;
+}
+header > * { pointer-events: auto; }
+.space { flex: 1; pointer-events: none; }
+.segmented, header > button, input[type="search"], #depth-label {
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  backdrop-filter: blur(12px); box-shadow: var(--shadow);
+}
+.segmented { display: flex; padding: 3px; }
+.segmented button {
+  padding: 5px 14px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--vscode-descriptionForeground); font-weight: 500;
+}
+.segmented button:hover { color: var(--vscode-editor-foreground); background: transparent; }
 .segmented button[aria-pressed="true"] { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+#depth-label { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 14px; }
+#depth-label select { border: 0; border-radius: 999px; background: transparent; }
+header > button { padding: 6px 14px; color: var(--vscode-editor-foreground); font-weight: 500; }
+header > button:hover { background: var(--vscode-button-secondaryBackground); }
+input[type="search"] {
+  min-width: 200px; padding: 7px 14px 7px 34px;
+  background: var(--surface) no-repeat 12px center / 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E");
+}
+
+aside {
+  position: absolute; z-index: 2; top: calc(var(--controls, 50px) + 10px); right: var(--gap); width: 190px;
+  max-height: calc(100% - var(--controls, 50px) - 70px); padding: 4px 16px 14px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+  backdrop-filter: blur(16px); box-shadow: var(--shadow);
+}
+h2 { margin: 14px 0 8px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--vscode-descriptionForeground); }
+aside label { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+aside svg { display: block; flex: none; }
+aside select { width: 100%; margin-bottom: 6px; padding: 5px 8px; border-radius: 8px; }
+
+footer {
+  position: absolute; z-index: 2; left: var(--gap); bottom: var(--gap); padding: 5px 12px;
+  font-size: 11px; color: var(--vscode-descriptionForeground);
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  backdrop-filter: blur(12px); box-shadow: var(--shadow);
+}
+
+input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--vscode-button-background); }
+button, select, input[type="search"] { font: inherit; }
+button { padding: 3px 8px; cursor: pointer; }
+select { padding: 3px 8px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border); }
+input[type="search"] { color: var(--vscode-input-foreground); }
+input[type="search"]::placeholder { color: var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground)); }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+
+/* In a narrow panel, the filters cover the graph: they are shown above it, at full width. */
+@media (max-width: 560px) {
+  #graph { right: 0; }
+  aside { left: var(--gap); width: auto; }
+}

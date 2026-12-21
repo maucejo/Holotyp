@@ -1,0 +1,39 @@
+{
+  "types": {
+    "concept": "Concepto",
+    "literature": "Nota de lectura",
+    "capture": "Captura",
+    "daily": "Nota diaria",
+    "project": "Proyecto",
+    "composite": "Síntesis",
+    "research": "Nota de investigación",
+    "technical": "Nota técnica",
+    "method": "Nota metodológica",
+    "teaching": "Docencia",
+    "collaboration": "Colaboración"
+  },
+  "created": "Creado el",
+  "modified": "Modificado el",
+  "unresolved": "No encontrado: ",
+  "circular": "Inclusión circular: ",
+  "date": "[day]/[month]/[year]",
+  "draft": "Borrador",
+  "archived": "Archivado",
+  "due": "Vence el ",
+  "done": "Hecho el ",
+  "priorities": {
+    "high": "Prioridad alta",
+    "low": "Prioridad baja"
+  },
+  "abstract": "Resumen",
+  "contents": "Índice",
+  "appendix": "Apéndice",
+  "boxes": {
+    "info": "Nota",
+    "tip": "Consejo",
+    "warning": "Advertencia",
+    "important": "Importante",
+    "proof": "Demostración",
+    "question": "Pregunta"
+  }
+}

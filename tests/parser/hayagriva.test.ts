@@ -57,6 +57,8 @@ test("ranges and malformed files", () => {
     "b: {title: B}",
   ]);
   expect(hayagrivaEntries("- a\n- b")).toEqual([]);
+  // Other YAML files, such as data or settings, give no entry.
+  expect(hayagrivaEntries("server:\n  port: 80\nname: x\n")).toEqual([]);
   expect(hayagrivaEntries("")).toEqual([]);
   for (let length = 0; length <= source.length; length++) hayagrivaEntries(source.slice(0, length));
 });
