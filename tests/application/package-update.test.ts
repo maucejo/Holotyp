@@ -76,6 +76,9 @@ describe("update", () => {
     for (const path of ["lib.typ", "typst.toml", "src"]) {
       cpSync(join(repository, "packages/pkm", path), join(source, "packages/pkm", path), { recursive: true });
     }
+    // A newer package than the installed one, whatever the version of the repository.
+    const manifest = join(source, "packages/pkm/typst.toml");
+    writeFileSync(manifest, readFileSync(manifest, "utf8").replace(/^version = ".*"$/m, 'version = "0.10.0"'));
     write("pkm.typ", oldConfiguration);
     write("packages/pkm/lib.typ", "// modified by the user");
     write("packages/pkm/typst.toml", '[package]\nname = "pkm"\nversion = "0.1.0"\n');

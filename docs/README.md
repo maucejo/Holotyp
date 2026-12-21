@@ -12,6 +12,7 @@ Website built with [Calepin](https://vincentarelbundock.github.io/calepin), from
 | `_lib/ui.typ` | Components of the pages: commands, keys, cards, images |
 | `_examples/` | Notes of the tutorials |
 | `assets/`, `images/` | Fonts, icon, images. `images/` is also used by the README of the extension |
+| `CHANGELOG.md` | Link to the changelog at the root of the repository, displayed by `reference/changelog.typ` |
 
 ## Build
 
@@ -24,6 +25,10 @@ calepin watch . _site --serve --open    # live preview
 ```
 
 After changing a page, `calepin health` checks the links.
+
+## Changelog
+
+`CHANGELOG.md`, at the root of the repository, is the only changelog: the extension shows it in VSCode, and `reference/changelog.typ` renders it with the [`cmarker`](https://typst.app/universe/package/cmarker) package. Typst only reads files inside `docs/`, so `docs/CHANGELOG.md` is a symbolic link to it. On Windows, Git needs `core.symlinks` enabled to create the link.
 
 ## Example notes
 

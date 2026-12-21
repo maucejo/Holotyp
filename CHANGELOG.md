@@ -18,6 +18,6 @@ First version.
 - Images and files in any folder, with paths from the root (`/x`) or from the folder of the note (`images/x.png`): checked, opened on click and completed as you type, including in `#image`, `#bibliography` and `#resource-link`.
 - Dashboard with tasks, ideas, projects, recent notes and problems.
 - Views, commands, the graph and the dashboard follow the language of VSCode: English, French, German, Spanish, Italian, Portuguese, Chinese and Russian. Diagnostics and notifications stay in English.
-- `pkm` Typst package 0.13.0: appearance of notes, boxes, abstract, outline and appendices, in English, French, German, Spanish, Italian, Portuguese, Chinese and Russian.
+- `pkm` Typst package 0.1.0: appearance of notes, boxes, abstract, outline and appendices, in English, French, German, Spanish, Italian, Portuguese, Chinese and Russian.
 - Your own theme for every note of a base, named by `theme` in `pkm.typ`, which can build on the default one with `default-theme`.
 - Colors of the types of notes: one hue per type, and a contrast of at least 5:1 for text, in notes and in the graph.
