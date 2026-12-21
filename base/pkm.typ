@@ -29,4 +29,7 @@
   toc: false,
   // Types of notes to add or to change, for instance `recipe: (label: "Recipe", color: olive)`.
   types: (:),
+  // Design applied by `#show: theme`: `auto` for that of Holotyp, or your own function
+  // `(note, body) => ..`, imported above this call from a file of the base, such as `/themes/my-theme.typ`.
+  theme: auto,
 )

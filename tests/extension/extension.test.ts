@@ -322,6 +322,17 @@ export async function run(): Promise<void> {
   );
   assert.equal(entry!.targetUri.fsPath, path("bibliography/refs.bib"));
   assert.equal(entry!.targetRange.start.line, 1);
+  // The same with a Hayagriva file, watched like the BibTeX ones.
+  write("bibliography/more.yml", "# References\nhay:\n  type: article\n  title: Hayagriva\n");
+  write("notes/cite.typ", note('#citation("gp") #citation("hay")', { id: `"${uuid(8)}"` }));
+  await eventually("Hayagriva entry indexed", () =>
+    base.workspace.bibliography.list().some(({ key, citedBy }) => key === "hay" && citedBy === 1));
+  const both = await vscode.workspace.openTextDocument(path("notes/cite.typ"));
+  const [yaml] = await vscode.commands.executeCommand<vscode.LocationLink[]>(
+    "vscode.executeDefinitionProvider", both.uri, both.positionAt(both.getText().indexOf('"hay"') + 1),
+  );
+  assert.equal(yaml!.targetUri.fsPath, path("bibliography/more.yml"));
+  assert.equal(yaml!.targetRange.start.line, 1);
   Object.assign(vscode.window, {
     showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "Processes"),
   });

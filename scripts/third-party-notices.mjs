@@ -1,5 +1,5 @@
 // Writes THIRD-PARTY-NOTICES.txt: the licenses of the components distributed with the extension.
-// To run after updating Cytoscape.js, the icons or the dependencies of `crates/typst-parser`.
+// To run after updating Cytoscape.js, yaml, the icons or the dependencies of `crates/typst-parser`.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,6 +33,9 @@ const declare = (name, license, url) => components.push(`- ${name}: ${license}${
 const cytoscape = JSON.parse(read("node_modules/cytoscape/package.json"));
 declare(`Cytoscape.js ${cytoscape.version}`, "MIT", "https://js.cytoscape.org");
 add(read("node_modules/cytoscape/LICENSE"), "Cytoscape.js");
+const yaml = JSON.parse(read("node_modules/yaml/package.json"));
+declare(`yaml ${yaml.version}`, "ISC", "https://eemeli.org/yaml");
+add(read("node_modules/yaml/LICENSE"), "yaml");
 declare("Octicons", "MIT", "https://github.com/primer/octicons");
 add(read("packages/pkm/src/icons/LICENSE"), "Octicons");
 

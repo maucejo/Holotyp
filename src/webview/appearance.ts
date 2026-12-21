@@ -1,5 +1,6 @@
 // Hues follow those of the types in the `pkm` package (src/style.typ), adjusted to be visible
-// on light and dark themes. Colors alone cannot separate every type: each one has a shape too.
+// on light and dark themes, with a contrast of at least 4.5:1 with the background of the editor.
+// Colors alone cannot separate every type: each one has a shape too.
 
 export interface Appearance {
   color: string;
@@ -20,17 +21,17 @@ export type Shape = "circle" | keyof typeof polygons;
 
 const types: Record<string, [string, string, Shape]> = {
   // type: [light theme, dark theme, shape]
-  concept: ["#3949ab", "#7c8ce0", "circle"],
-  literature: ["#1e88e5", "#42a5f5", "square"],
-  capture: ["#b26a00", "#d08a1d", "triangle"],
-  daily: ["#2e7d4f", "#4fae78", "diamond"],
-  project: ["#546e7a", "#90a4ae", "hexagon"],
-  composite: ["#8e24aa", "#c77ddb", "star"],
+  concept: ["#3949ab", "#8291e3", "circle"],
+  literature: ["#00796b", "#4db6a6", "square"],
+  capture: ["#b25900", "#e0913a", "triangle"],
+  daily: ["#2e7d32", "#6fb35f", "diamond"],
+  project: ["#546e7a", "#9aaab3", "hexagon"],
+  composite: ["#8e24aa", "#c07ddb", "star"],
 };
 
 /** Other types share an appearance: their name is in the legend and the tooltips. */
 export function appearanceOf(type: string | undefined, dark: boolean): Appearance {
-  const [light, night, shape] = types[type ?? ""] ?? ["#767676", "#a0a0a0", "pentagon"];
+  const [light, night, shape] = types[type ?? ""] ?? ["#757575", "#a0a0a0", "pentagon"];
   return { color: dark ? night : light, shape };
 }
 

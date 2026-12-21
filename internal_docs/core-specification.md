@@ -15,7 +15,7 @@ The engine is a TypeScript library that runs in Node.js. It does not import `vsc
 | `src/domain/` | Entities, diagnostics, interfaces (§ 2) | Nothing |
 | `src/parser/` | Source text to syntax tree (§ 3.1) | `domain` |
 | `src/extraction/` | Syntax tree to `ParsedFile` (§ 3.2) | `domain`, `parser` |
-| `src/bibliography/` | BibTeX entries | Nothing |
+| `src/bibliography/` | BibTeX and Hayagriva entries | Nothing, apart from the `yaml` library (ADR-037) |
 | `src/resolution/` | Resolution and manifest (§ 5 and 6) | `domain` |
 | `src/graph/` | Graphs (§ 7) | `domain`, `resolution` |
 | `src/search/` | Search terms and completion (§ 7) | `domain` |
@@ -254,7 +254,7 @@ Projects are notes, so there is no `projects` table. `links` also covers resourc
 1. List the `.typ` files of the base, except for `pkm.typ`, `packages/`, `templates/`, `.pkm/` and any other folder whose name starts with `.`.
 2. Skip files whose `mtime` and size are unchanged. For the others, compare the hash of the content.
 3. Parse modified files and replace their rows. Remove those of deleted files.
-4. Read the entries of the `.bib` files in `bibliography/`.
+4. Read the entries of the `.bib` (BibTeX), `.yml` and `.yaml` (Hayagriva) files in `bibliography/`.
 5. Regenerate the manifest.
 
 A full rebuild starts from an empty index. An incremental update receives a list of changed paths and applies the same steps to them. A path can be a folder, for instance after it has been renamed. Listed files are compared by hash, even if their date and size are unchanged. Both must produce the same result.
@@ -334,7 +334,7 @@ Besides note creation and the [package update](package-specification.md#1-config
 | `projects` of `note` | Notes of type `project` |
 | `relations` of `note` | The other notes |
 | `citation` | Bibliography keys, by key, author, year or title |
-| `resource-link` | Files other than `.typ` and `.bib` |
+| `resource-link` | Files other than `.typ`, `.bib` and the bibliography files |
 
 Paths in `image` are left to Typst extensions such as Tinymist.
 
@@ -351,7 +351,7 @@ The inclusions of a note are followed through the parts included: if a document 
 
 `NoteService.capture` creates a note of type `capture` in `inbox/`. `NoteService.convert` gives the edit that changes the type of a note and, if the note is in the usual folder of its current type, its new path.
 
-`BibliographyService` reads the title, authors and year of each entry. LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. The reading note of a reference is the `literature` note that has its title. A new one contains the citation and the bibliography, so that it compiles on its own.
+`BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note that has its title. A new one contains the citation and the bibliography, so that it compiles on its own.
 
 `DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out. The page receives texts that are ready to be displayed, and identifies items by numbers: it never sends back a path.
 

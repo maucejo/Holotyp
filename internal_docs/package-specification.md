@@ -37,6 +37,7 @@ The package is used through `/pkm.typ`, at the root of the knowledge base:
 | `toc` | Outline displayed by `theme` in every note: `true`, `false` (default) or a number of levels |
 | `types` | Types of notes to add or change, see [§ 9](#9-presentation) |
 | `note-header` | Function that receives a note's metadata and displays its header. Default: `auto`, the title, or the full header with `theme`. `none` displays nothing |
+| `theme` | Design applied by `#show: theme`, see [§ 9](#9-presentation). Default: `auto`, that of the package |
 
 **Missing manifest.** Typst cannot recover from a missing file. When the manifest has not been generated, compile with `--input pkm-manifest=off`: references and inclusions are then displayed as unresolved. A manifest of an unsupported version is treated as missing.
 
@@ -189,13 +190,27 @@ Equations are numbered by [`equate`](https://typst.app/universe/package/equate),
 
 A composite document can add its own rules after `theme`, except `#set page`: as the header is already displayed, it would start a new page. Use the `page` option instead.
 
+**Design of the base.** `theme: f` in `setup` replaces the design of the package with a function `f(note, body)`, written in a file of the base and imported by `/pkm.typ`. Any other value than `auto` or a function is an error. `#show: theme` and `theme.with(..)` then call `f`, inside `context`, after the fonts and the language of the base have been applied. `note` is a dictionary:
+
+| Field | Content |
+|---|---|
+| `meta` | Metadata of the note, `(:)` without a declaration |
+| `type` | `name` (`none` without a valid type), `label`, `primary` and `secondary` of the type |
+| `author` | Array of names: `theme.with(author: ..)`, else the note's, else the base's |
+| `abstract` | `theme.with(abstract: ..)` if given, else the note's `description`, or `none` |
+| `toc` | Number of levels of the outline, or `none` |
+| `html` | Whether the document is exported to HTML |
+| `options` | Settings of the base (`lang`, `default-author`, `toc`, `types`, `note-header`, `fonts`) and every option of `theme.with(..)`, including unknown ones |
+
+`default-theme(note, body)`, exported by `lib.typ`, applies the design of the package with the options of `note`: a design can add its own rules, then call it. Inclusions ignore a design of the base as they ignore that of the package; boxes and task details do not depend on it.
+
 **Labels.** `<nonum-sec>` on a heading and `<nonum-eq>` on an equation remove its number. To reference a line of an equation, write its label in the line: `#<name>`.
 
 **Appendices.** `#show: appendix` numbers the headings that follow with letters, and their equations and figures `A.1`, `A.2`...
 
 **Boxes.** `info-box`, `tip-box`, `warning-box`, `important-box`, `proof-box` and `question-box` take a content and, optionally, a `title`. They also work without `theme`.
 
-**Types.** Standard types have a color and a name, as do `research`, `technical`, `method`, `teaching` and `collaboration`. Others use a default color. `types` adds or changes some, where `label` and `color` are optional:
+**Types.** Standard types have a color and a name, as do `research`, `technical`, `method`, `teaching` and `collaboration`. Others use a neutral gray. Each type has its own hue; on white and on the backgrounds of tags and of the abstract, both colors of a type have a contrast of at least 5:1 (WCAG AA requires 4.5:1). `types` adds or changes some, where `label` and `color` are optional; the secondary color is then `color.lighten(12%)`:
 
 ```typst
 types: (recipe: (label: "Recipe", color: olive)),

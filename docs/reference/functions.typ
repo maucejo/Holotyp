@@ -60,7 +60,7 @@
 #table(
   columns: 2,
   table.header([Function], [Role]),
-  [`#show: theme`], [Applies the design of the base],
+  [`#show: theme`], [Applies the design of the base: that of Holotyp, or the one named in `pkm.typ`],
   [`#show: theme.with(..)`], [The same, with #link("../guides/appearance.html")[options]],
   [`#show: appendix`], [Starts the appendices],
   [`info-box`, `tip-box`, `warning-box`, `important-box`, `proof-box`, `question-box`], [Boxes, with an optional `title`],

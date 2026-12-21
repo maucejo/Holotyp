@@ -14,6 +14,8 @@ First version.
 - Preview of notes with Tinymist, if it is installed.
 - Tasks with due dates and priorities, in their own view.
 - Daily note, and inbox to capture and process ideas.
-- Bibliography: completion of citations and reading notes.
+- Bibliography in BibTeX (`.bib`) or Hayagriva (`.yml`, `.yaml`): completion of citations and reading notes.
 - Dashboard with tasks, ideas, projects, recent notes and problems.
-- `pkm` Typst package 0.10.2: appearance of notes, boxes, abstract, outline and appendices, in English or French.
+- `pkm` Typst package 0.11.0: appearance of notes, boxes, abstract, outline and appendices, in English or French.
+- Your own theme for every note of a base, named by `theme` in `pkm.typ`, which can build on the default one with `default-theme`.
+- Colors of the types of notes: one hue per type, and a contrast of at least 5:1 for text, in notes and in the graph.

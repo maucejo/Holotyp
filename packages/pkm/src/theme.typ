@@ -195,6 +195,48 @@
   }
 }
 
+/// Options of `themed`, which `theme` also passes to the design of the base.
+#let _options = (
+  "toc", "abstract", "numbering", "page", "lang", "author", "default-author", "types", "note-header", "fonts",
+)
+
+/// Applies a design given to `setup(theme: ..)`: `design(note, body)`, where `note` describes the
+/// note. See the presentation in internal_docs/package-specification.md.
+#let custom-themed(design, body, ..options) = {
+  let options = options.named()
+  let lang = options.at("lang", default: none)
+  show: it => if lang != none { set text(lang: lang); it } else { it }
+  context {
+    let declaration = query(<pkm-note>).at(0, default: none)
+    let meta = if declaration != none { declaration.value.meta } else { (:) }
+    let author = options.at("author", default: auto)
+    let author = if author != auto { author } else {
+      meta.at("author", default: options.at("default-author", default: none))
+    }
+    let name = meta.at("type", default: none)
+    let toc = options.at("toc", default: false)
+    let abstract = options.at("abstract", default: auto)
+    design(
+      (
+        meta: meta,
+        type: (name: if type(name) == str { name }, ..type-style(name, options.at("types", default: (:)))),
+        author: _names(author),
+        abstract: if abstract == auto { meta.at("description", default: none) } else { abstract },
+        toc: if toc == true { 2 } else if type(toc) == int and toc > 0 { toc },
+        html: is-html(),
+        options: options,
+      ),
+      body,
+    )
+  }
+}
+
+/// The design of Holotyp, for a design that builds on it: `default-theme(note, body)`.
+#let default-theme(note, body) = themed(
+  ..note.options.pairs().filter(((name, _)) => name in _options).to-dict(),
+  body,
+)
+
 /// Numbers what follows as appendices: `#show: appendix`.
 #let appendix(body) = {
   mark("appendix", body: body)

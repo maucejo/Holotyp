@@ -604,3 +604,13 @@ dialog.ht-search::backdrop { background: rgb(12 14 30 / 55%); backdrop-filter: b
 }
 @media (hover: none) { .ht-search-hints { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ht-search-button { transition: none; } }
+
+/* Swatch of a color, before its code */
+.ht-swatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.5em;
+  vertical-align: -0.1em;
+  border-radius: 3px;
+}

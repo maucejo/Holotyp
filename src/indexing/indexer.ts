@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
-import { bibtexEntries } from "../bibliography/bibtex.ts";
+import { bibliographyEntries } from "../bibliography/entries.ts";
 import type { NoteParser } from "../domain/parsed-file.ts";
 import { isBibliographyPath, isInside, isNotePath } from "../domain/paths.ts";
 import type {
@@ -147,7 +147,7 @@ export class Indexer {
       const citations: BibliographyEntry[] = [];
       for (const { path } of bibliography) {
         try {
-          for (const { start, end, ...entry } of bibtexEntries(await this.#files.read(path))) {
+          for (const { start, end, ...entry } of bibliographyEntries(path, await this.#files.read(path))) {
             citations.push({ ...entry, path, range: { start, end } });
           }
         } catch (error) {

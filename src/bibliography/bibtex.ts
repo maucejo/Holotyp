@@ -1,20 +1,10 @@
+import type { FileEntry } from "./entries.ts";
+
 const notEntries = ["comment", "string", "preamble"];
 
-export interface BibtexEntry {
-  key: string;
-  /** Such as `article`, in lowercase. */
-  type: string;
-  title?: string;
-  /** Family names. */
-  authors: string[];
-  year?: string;
-  start: number;
-  end: number;
-}
-
 /** Entries of a BibTeX file, in order. Malformed entries are skipped. */
-export function bibtexEntries(source: string): BibtexEntry[] {
-  const entries: BibtexEntry[] = [];
+export function bibtexEntries(source: string): FileEntry[] {
+  const entries: FileEntry[] = [];
   // Matches only at the current position, so that `@` inside a field is never an entry.
   const entry = /@\s*([a-zA-Z]+)\s*([{(])/y;
   let position = 0;
@@ -85,7 +75,7 @@ function readValue(source: string): string {
   return /^(?:\{[^]*\}|"[^]*")$/.test(value) ? value.slice(1, -1) : value;
 }
 
-function describe(fields: Map<string, string>): Pick<BibtexEntry, "title" | "authors" | "year"> {
+function describe(fields: Map<string, string>): Pick<FileEntry, "title" | "authors" | "year"> {
   const title = plain(fields.get("title") ?? "");
   const year = /\d{4}/.exec(fields.get("year") ?? fields.get("date") ?? "")?.[0];
   return {

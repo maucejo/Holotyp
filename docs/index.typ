@@ -38,7 +38,7 @@
   card([See the graph], href: "guides/search-graph.html", icon: "graph", tone: "blue")[Display the whole base or the surroundings of a note, with typed relations and filters.],
   card([Compose documents], href: "guides/composite-documents.html", icon: "layers", tone: "violet")[Include a note, a section or a fragment in a report, then export it to PDF.],
   card([Track tasks], href: "guides/tasks.html", icon: "check", tone: "cyan")[Every checkbox of every note in one view, with due dates and priorities.],
-  card([Manage references], href: "guides/bibliography.html", icon: "book", tone: "blue")[Cite entries of your `.bib` files and keep a reading note for each one.],
+  card([Manage references], href: "guides/bibliography.html", icon: "book", tone: "blue")[Cite entries of your BibTeX or Hayagriva files and keep a reading note for each one.],
   card([Find anything], href: "guides/search-graph.html", icon: "search", tone: "violet")[Search titles and text as you type, and filter by type, status or tag.],
 )
 

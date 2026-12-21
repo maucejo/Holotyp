@@ -19,7 +19,7 @@ Your notes are plain `.typ` files. The index is rebuilt from them at any time, n
 - **Composite documents**: include a note, a section or a fragment in a report, follow its dependencies, and export it to PDF.
 - **Tasks**: every checkbox of every note in one view, with due dates and priorities.
 - **Daily note and inbox**: capture an idea without leaving your work, then turn it into a note.
-- **Bibliography**: complete citations from your `.bib` files, and keep a reading note for each reference.
+- **Bibliography**: complete citations from your BibTeX or Hayagriva files, and keep a reading note for each reference.
 - **Dashboard**: tasks, ideas to process, projects and recent notes on one page.
 - **Diagnostics**: broken references, duplicate identifiers, circular inclusions and invalid metadata are reported as you work.
 
@@ -80,7 +80,7 @@ See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19").
 - [ ] Compare the intervals #due("2027-01-15") #priority("high")
 ```
 
-*Create Note* fills in the declaration, including the identifier. `theme` gives the note its appearance: title, abstract, outline, numbered equations and colored boxes. It is optional, and you can replace it with your own styles.
+*Create Note* fills in the declaration, including the identifier. `theme` gives the note its appearance: title, abstract, outline, numbered equations and colored boxes. It is optional, and you can replace it for the whole base with your own theme, named in `pkm.typ` ([Appearance](https://maucejo.github.io/Holotyp/guides/appearance.html#own-theme)).
 
 <img src="docs/images/note.png" alt="Compiled note with a title, tags, an abstract, an outline, an equation, colored boxes and tasks" width="560">
 
@@ -88,7 +88,7 @@ See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19").
 |---|---|
 | Refer to a note, or to one of its sections | `#note-ref("<id>")`, `#note-ref("<id>", anchor: "<name>")` |
 | Link to a note with your own text | `#note-link("<id>")[text]` |
-| Cite a reference of a `.bib` file | `#citation("<key>")` |
+| Cite a reference of a BibTeX or Hayagriva file | `#citation("<key>")` |
 | Include a note or a section | `#transclude("<id>", anchor: "<name>")` |
 | Add a task | `- [ ] Text #due("2027-01-15") #priority("high")` |
 

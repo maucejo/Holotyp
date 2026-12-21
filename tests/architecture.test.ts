@@ -45,6 +45,9 @@ test.each(files)("dependencies of %s", (path) => {
       expect(["extension", "commands", "views"]).toContain(layer);
     } else if (specifier === "cytoscape") {
       expect(layer).toBe("webview");
+    } else if (specifier === "yaml") {
+      // Pure JavaScript, bundled: reads Hayagriva files (ADR-037).
+      expect(layer).toBe("bibliography");
     } else {
       // No runtime package.
       expect(specifier).toMatch(/^\.\//);

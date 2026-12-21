@@ -3,20 +3,22 @@
 #let _palette(primary, secondary) = (primary: rgb(primary), secondary: rgb(secondary))
 
 /// Colors of a note by type. The last ones are not standard types, but are common in notes.
+/// Each type has its own hue. On white, and on the light background of tags and of the abstract,
+/// both colors have a contrast of at least 5:1, above the 4.5:1 of WCAG AA.
 #let _palettes = (
-  concept: _palette("#3949ab", "#5c6bc0"),
-  literature: _palette("#1e88e5", "#42a5f5"),
-  capture: _palette("#b26a00", "#d08a1d"),
-  daily: _palette("#2e7d4f", "#4c9a6b"),
-  project: _palette("#546e7a", "#78909c"),
-  composite: _palette("#283593", "#5c6bc0"),
-  research: _palette("#5e35b1", "#7e57c2"),
-  technical: _palette("#00897b", "#26a69a"),
-  method: _palette("#6a1b9a", "#8e24aa"),
-  teaching: _palette("#039be5", "#4fc3f7"),
-  collaboration: _palette("#9c3fb0", "#ba68c8"),
+  concept: _palette("#3949ab", "#4f5fb8"),
+  literature: _palette("#00695c", "#1f7a6e"),
+  capture: _palette("#9a4a00", "#a8580f"),
+  daily: _palette("#2e6b1f", "#3f7a30"),
+  project: _palette("#455a64", "#566b75"),
+  composite: _palette("#7b1fa2", "#8a3cad"),
+  research: _palette("#a3164f", "#b02f62"),
+  technical: _palette("#00687f", "#13788f"),
+  method: _palette("#6d4c41", "#7c5b50"),
+  teaching: _palette("#1557b0", "#2a67bc"),
+  collaboration: _palette("#5c6300", "#6b7210"),
 )
-#let _default-palette = _palette("#4a56d4", "#5f6ae6")
+#let _default-palette = _palette("#616161", "#6e6e6e")
 
 #let _words = (
   en: (
@@ -111,7 +113,8 @@
   let chosen = custom.at(name, default: (:))
   let palette = _palettes.at(name, default: _default-palette)
   if "color" in chosen {
-    palette = (primary: chosen.color, secondary: chosen.color.lighten(20%))
+    // Close to the primary color, so that a dark enough color stays readable.
+    palette = (primary: chosen.color, secondary: chosen.color.lighten(12%))
   }
   let letters = name.clusters()
   let capitalized = if letters.len() > 0 { upper(letters.first()) + letters.slice(1).join() }

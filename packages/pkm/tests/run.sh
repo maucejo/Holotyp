@@ -180,6 +180,52 @@ has THEMED-FRAGMENT
 hasnt THEMED-BODY Unresolved
 cp "$tmp/pkm.typ" "$tmp/base/pkm.typ"
 
+# A design of the base, given to `setup(theme: ..)`.
+cat >"$tmp/base/designs.typ" <<'END'
+#import "/packages/pkm/lib.typ": default-theme
+#let custom(note, body) = {
+  [DESIGN #note.meta.title, #note.type.name, #note.type.label, #note.author.join("+"), toc #note.toc,]
+  [#note.abstract, #note.options.at("extra", default: "NO-EXTRA"), #if note.html [HTML-ON] else [HTML-OFF].]
+  body
+}
+#let wrapped(note, body) = default-theme(note, [WRAPPED] + body)
+END
+cat >"$tmp/base/notes/custom.typ" <<'END'
+#import "/pkm.typ": *
+#note(schema-version: 1, id: "custom", title: "Custom", type: "literature", author: "A", description: "Summary")
+#show: theme.with(toc: true, extra: "EXTRA")
+#anchor("c")
+= Custom section
+CUSTOM-BODY
+END
+use_design() { # <name of the design>
+  cp "$tmp/pkm.typ" "$tmp/base/pkm.typ"
+  sed -i.bak -e "s|^#let (|#import \"/designs.typ\": custom, wrapped\n#let (|" \
+    -e "s|  theme: auto,|  theme: $1,|" "$tmp/base/pkm.typ"
+}
+use_design custom
+compile "custom design" notes/custom.typ
+has "DESIGN Custom, literature, Reading note, A, toc 2," "Summary, EXTRA, HTML-ON." CUSTOM-BODY
+
+doc "inclusion without the custom design" '#transclude("custom", anchor: "c")'
+has CUSTOM-BODY
+hasnt DESIGN
+
+doc "custom design without a note" '#show: theme
+NO-NOTE'
+has "DESIGN Host" "NO-EXTRA" NO-NOTE
+
+use_design wrapped
+compile "design built on the default one" notes/custom.typ
+has WRAPPED CUSTOM-BODY Contents Summary
+
+use_design '"name"'
+! typst compile --root "$tmp/base" "$tmp/base/notes/custom.typ" "$tmp/out.pdf" 2>"$tmp/log"
+report $? "invalid design: compiled"
+grep -qF "theme must be auto or a function" "$tmp/log"
+report $? "invalid design: message"
+cp "$tmp/pkm.typ" "$tmp/base/pkm.typ"
+
 # The design, in PDF: assertions are checked during compilation.
 # paged <name> <Typst source, after the import>
 paged() {

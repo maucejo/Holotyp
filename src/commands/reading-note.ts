@@ -13,7 +13,7 @@ export async function openReadingNote(bases: BaseRegistry): Promise<void> {
   const references = bibliography.list();
   if (references.length === 0) {
     void vscode.window.showInformationMessage(
-      `No reference: add a .bib file to the ${"bibliography"} folder.`,
+      `No reference: add a BibTeX or Hayagriva file to the ${"bibliography"} folder.`,
     );
     return;
   }

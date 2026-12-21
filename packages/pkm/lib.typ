@@ -1,7 +1,7 @@
 // Public entry point of the `pkm` package. See internal_docs/package-specification.md.
 
 #import "src/content.typ": extract, mark
-#import "src/theme.typ": appendix, default-header, themed
+#import "src/theme.typ": appendix, custom-themed, default-header, default-theme, themed
 #import "src/style.typ": callout, done, due, priority, words
 #import "src/manifest.typ": is-circular, normalize, resolve
 
@@ -32,6 +32,8 @@
 /// - toc (bool, int): whether `theme` displays an outline, or its number of levels.
 /// - types (dictionary): label and color of types of notes: `(name: (label: .., color: ..))`.
 /// - note-header (auto, function, none): displays a note's metadata. `none` displays nothing.
+/// - theme (auto, function): design applied by `#show: theme`. `auto` is that of Holotyp; a
+///   function `(note, body) => content` replaces it.
 #let setup(
   manifest: none,
   load: none,
@@ -44,8 +46,14 @@
   toc: false,
   types: (:),
   note-header: auto,
+  theme: auto,
 ) = {
   let manifest = normalize(manifest)
+  assert(
+    theme == auto or type(theme) == function,
+    message: "theme must be auto or a function (note, body) => content",
+  )
+  let design = theme
 
   for usage in fonts.keys() {
     assert(usage in ("body", "raw", "math"), message: "unknown font usage: " + usage)
@@ -70,10 +78,12 @@
   let theme(body, ..options) = {
     mark("theme", body: body)
     show: with-fonts
-    show: themed.with(
-      ..(lang: lang, default-author: author, toc: toc, types: types, note-header: note-header, fonts: fonts),
-      ..options.named(),
+    let options = (
+      (lang: lang, default-author: author, toc: toc, types: types, note-header: note-header, fonts: fonts)
+        + options.named()
     )
+    // A design of the base also receives the options that `themed` does not know.
+    show: if design == auto { themed.with(..options) } else { custom-themed.with(design, ..options) }
     body
   }
 

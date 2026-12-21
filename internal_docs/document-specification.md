@@ -180,7 +180,7 @@ Native labels (`<covariance>`) can still be used in a note, but Holotyp does not
 | `note-link` | `#note-link("<uuid>", anchor: "a")[text]` | Link whose text is chosen by the author |
 | `note-ref` | `#note-ref("<uuid>", anchor: "a")` | Reference whose text is generated from the target |
 | `resource-link` | `#resource-link("/resources/x.pdf")[text]` | Link to a file in the base |
-| `citation` | `#citation("key")` | Citation of a BibTeX entry |
+| `citation` | `#citation("key")` | Citation of a BibTeX or Hayagriva entry |
 
 - `anchor` is optional. Without it, the reference targets the whole note.
 - The text of `note-link` and `resource-link` is optional. It defaults to the target's title and to the file name, respectively.

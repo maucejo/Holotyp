@@ -82,6 +82,8 @@ It must therefore be possible for a note to be:
 | ADR-034 | Including a section without an anchor adds the anchor to its note, after the user has chosen it. The commands never modify another note unless the user asks for it, nor a file with unsaved changes | Accepted | [Core § 8](core-specification.md#8-services) |
 | ADR-035 | Every list item that starts with `[ ]` or `[x]` is a task. `due`, `priority` and `done` give optional details, as static strings. Checking a task in the view modifies and saves its note | Accepted | [Doc. § 7.1](document-specification.md#71-tasks) |
 | ADR-036 | A note declares its content and authorship in `note` (`author`, `modified`, `description`); `theme` only holds presentation (`toc`, `page`, an abstract with markup). The author of the base applies to notes without one. The modification date is only written by a command, never on save | Accepted | [Doc. § 3.3](document-specification.md#33-properties) |
+| ADR-037 | The bibliography is read from BibTeX (`.bib`) and Hayagriva (`.yml`, `.yaml`) files, the two formats of Typst. Hayagriva files are read with the `yaml` library, bundled with the extension: it is the only runtime library of the engine, allowed in `src/bibliography/` only | Accepted | [Core § 8](core-specification.md#8-services) |
+| ADR-038 | The design of the notes can be replaced for a whole base: `setup(theme: f)` in `/pkm.typ` names a function `f(note, body)` written in the base. Notes keep `#show: theme`, inclusions still ignore the design, and `default-theme` lets a design build on that of the package | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
 
 ## 3. Document model
 
@@ -429,7 +431,7 @@ MyPKM/
 ├── projects/       Projects and associated documents
 ├── publications/   Articles, reports and composite documents
 ├── resources/      PDFs, images and external files
-├── bibliography/   BibTeX files
+├── bibliography/   BibTeX and Hayagriva files
 ├── templates/      Note and document templates
 ├── packages/       Local Typst packages, including pkm
 ├── .pkm/           Index, cache, manifest and internal configuration
@@ -486,7 +488,7 @@ Stack selected for the first implementation:
 | Search | SQLite FTS5 |
 | Graph | Internal graph model |
 | Visualization | Cytoscape.js |
-| Bibliography | BibTeX |
+| Bibliography | BibTeX, Hayagriva (YAML) |
 | Tests | Vitest |
 | Version control | Git |
 

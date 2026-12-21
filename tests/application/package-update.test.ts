@@ -25,7 +25,7 @@ const oldConfiguration = `#import "/packages/pkm/lib.typ": setup
 
 const added = [
   ...["due", "priority", "done", "theme", "appendix", "info-box", "tip-box", "warning-box", "important-box", "proof-box", "question-box"],
-  ...["note-url", "link-color", "fonts", "lang", "author", "toc", "types"],
+  ...["note-url", "link-color", "fonts", "lang", "author", "toc", "types", "theme"],
 ];
 
 describe("configuration", () => {

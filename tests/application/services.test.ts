@@ -266,6 +266,7 @@ describe("completion", () => {
     "a.typ": simple(1, '#anchor("def")\n= Définition\n== Sans ancre\n#anchor("res")[x]'),
     "p.typ": simple(2, "", { type: '"project"', title: '"Projet"', aliases: '("Étude",)' }),
     "bibliography/refs.bib": "@book{doe2020, title = {T}}",
+    "bibliography/more.yml": "# Hayagriva\nroe2021:\n  type: article\n  title: Y\n  author: Roe, Richard\n  date: 2021-03\n",
     "resources/my file.pdf": "",
   };
 
@@ -317,8 +318,11 @@ describe("completion", () => {
     expect((await complete(workspace, `#note-ref(anchor: "|", "${uuid(1)}")`))?.labels).toEqual([]);
     expect((await complete(workspace, `#embed("${uuid(1)}", anchor: "defin|"`))?.accepted).toContain('anchor: "def"');
     expect((await complete(workspace, `#embed("${uuid(8)}", anchor: "|"`))?.labels).toEqual([]);
-    expect((await complete(workspace, '#citation("|")'))?.labels).toEqual(["doe2020"]);
+    expect((await complete(workspace, '#citation("|")'))?.labels).toEqual(["doe2020", "roe2021"]);
+    expect((await complete(workspace, '#citation("richard|")'))?.labels).toEqual([]);
+    expect((await complete(workspace, '#citation("2021|")'))?.labels).toEqual(["roe2021"]);
     expect((await complete(workspace, '#resource-link("/res|")'))?.labels).toEqual(["/resources/my file.pdf"]);
+    expect((await complete(workspace, '#resource-link("/bib|")'))?.labels).toEqual([]);
   });
 
   test("nothing elsewhere", async () => {
@@ -333,11 +337,12 @@ describe("completion", () => {
 
   test("destinations", async () => {
     const { links } = await open(files);
-    const source = simple(9, `#note-ref("${uuid(1)}") #embed("${uuid(1)}", anchor: "def") #note-ref("${uuid(8)}") #citation("doe2020") #image("/r/a.png")`);
+    const source = simple(9, `#note-ref("${uuid(1)}") #embed("${uuid(1)}", anchor: "def") #note-ref("${uuid(8)}") #citation("doe2020") #citation("roe2021") #image("/r/a.png")`);
     expect(links.destinations(source).map(({ path, title, range }) => [path, title, range !== undefined])).toEqual([
       ["a.typ", "Note 1", false],
       ["a.typ", "Note 1, Définition", true],
       ["bibliography/refs.bib", "T", true],
+      ["bibliography/more.yml", "Roe, 2021 · Y", true],
       ["r/a.png", "/r/a.png", false],
     ]);
     const related = simple(9, `#note-ref("${uuid(1)}")`, { relations: `(supports: ("${uuid(1)}",))` });

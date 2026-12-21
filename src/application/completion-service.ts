@@ -1,4 +1,5 @@
 import type { Range } from "../domain/diagnostic.ts";
+import { isBibliographyPath } from "../domain/paths.ts";
 import type { FileStore, IndexedNote, IndexStore } from "../domain/stores.ts";
 import { fold } from "../domain/text.ts";
 import { stringArgumentAt, type StringArgument } from "../extraction/cursor.ts";
@@ -89,8 +90,9 @@ export class CompletionService {
     }
     if (call === "resource-link") {
       return (await this.#files.list())
+        .filter(({ path }) => !/\.(typ|bib)$/.test(path) && !isBibliographyPath(path))
         .map((file) => `/${file.path}`)
-        .filter((file) => !/\.(typ|bib)$/.test(file) && fold(file).includes(fold(typed)))
+        .filter((file) => fold(file).includes(fold(typed)))
         .sort()
         .slice(0, limit)
         .map((file) => ({ kind: "resource", label: file, text: file }));

@@ -29,7 +29,7 @@ Create a folder `bibliography` at the root of the base, with a file `references.
 }
 ```
 
-Holotyp indexes every `.bib` file of this folder.
+Holotyp indexes every `.bib` file of this folder, as well as the Hayagriva files (`.yml`, `.yaml`), the YAML format of Typst. The #link("../guides/bibliography.html")[Bibliography guide] shows an example.
 
 = Open a reading note
 

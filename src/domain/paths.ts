@@ -16,8 +16,9 @@ export function isNotePath(path: string): boolean {
   );
 }
 
+/** BibTeX (`.bib`) or Hayagriva (`.yml`, `.yaml`) file of the `bibliography` folder. */
 export function isBibliographyPath(path: string): boolean {
-  return path.startsWith("bibliography/") && path.endsWith(".bib") && !isHidden(path);
+  return path.startsWith("bibliography/") && /\.(?:bib|ya?ml)$/.test(path) && !isHidden(path);
 }
 
 export function isInside(path: string, folder: string): boolean {

@@ -19,7 +19,7 @@ my-base/
 ├── daily/          Daily notes
 ├── projects/       Projects
 ├── publications/   Composite documents
-├── bibliography/   .bib files
+├── bibliography/   .bib and .yml files
 ├── resources/      Images, PDF files and other documents
 ├── templates/      Models of notes
 ├── packages/pkm/   Typst package, updated by Holotyp
@@ -40,6 +40,7 @@ A `.typ` file without a declaration is not a note. Holotyp ignores it, apart fro
   [`author`], [`none`], [Author of the notes that do not declare one],
   [`toc`], [`false`], [Outline in every note: `true`, `false` or a number of levels],
   [`types`], [`(:)`], [Types of notes to add or to change],
+  [`theme`], [`auto`], [Design applied by `#show: theme`: `auto` for that of Holotyp, or #link("../guides/appearance.html#own-theme")[your own function]],
   [`link-color`], [Blue], [Color of links. `none` keeps that of the text],
   [`note-url`], [Opens VSCode], [Address of the links to notes, followed by their identifier],
   [`base-url`], [`""`], [Address added before links to files],
