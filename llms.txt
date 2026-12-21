@@ -7,7 +7,7 @@
 - [Core concepts](https://maucejo.github.io/Holotyp/getting-started/concepts.html): Base, note, identifier, reference, relation and inclusion.
 - [Installation](https://maucejo.github.io/Holotyp/getting-started/installation.html): Install Holotyp in VSCode, and the optional tools for preview and export.
 - [Quick start](https://maucejo.github.io/Holotyp/getting-started/quick-start.html): Create a knowledge base, write two notes and link them.
-- [Appearance](https://maucejo.github.io/Holotyp/guides/appearance.html): Change fonts, language, colors and layout of the notes.
+- [Appearance](https://maucejo.github.io/Holotyp/guides/appearance.html): Change fonts, language, colors and layout of the notes, or replace the theme with your own.
 - [Bibliography](https://maucejo.github.io/Holotyp/guides/bibliography.html): Cite BibTeX or Hayagriva entries and keep reading notes.
 - [Composite documents](https://maucejo.github.io/Holotyp/guides/composite-documents.html): Include notes, sections and fragments in a report or an article.
 - [Links and relations](https://maucejo.github.io/Holotyp/guides/links.html): Refer to notes and sections, follow backlinks and declare relations.
