@@ -11,7 +11,7 @@
 
 #lead[A note is a `.typ` file with a declaration at its top. This page explains how to create notes, describe them and find them by group.]
 
-= Create a note
+= Create a note <types>
 
 Run #cmd[Create Note], choose a type and enter a title. Holotyp copies the matching template, completes its declaration and puts the file in the usual folder of the type:
 
@@ -27,6 +27,8 @@ Run #cmd[Create Note], choose a type and enter a title. Holotyp copies the match
 )
 
 The folder is only a habit: you can move a note anywhere in the base, except in `packages/` and `templates/`.
+
+Each standard type has a name, displayed at the top of each page, a color and a symbol in the graph. #link("appearance.html#type-colors")[Colors of the types] shows them.
 
 = Describe a note
 
@@ -50,6 +52,7 @@ The declaration comes first in the file, after the import of `pkm.typ`:
 - *Status* is `draft`, `stable` or `archived`. Tasks of an archived note are no longer listed.
 - *Tags* group notes by subject. Case does not matter.
 - *Aliases* are other names, which search and completion also find.
+- *Schema version* is the version of the format of the declaration, `1` today. Holotyp writes it for you: see #link("../reference/metadata.html#schema-version")[Schema version].
 
 Values are written directly: Holotyp reads them without running the file, so a variable or a function call is an error. All properties are described in #link("../reference/metadata.html")[Metadata].
 
@@ -61,9 +64,13 @@ Put them in `extra`. Anything else in the declaration is reported as unknown, wh
   extra: (reviewed: true, laboratory: "Room 12"),
 ```
 
-= Use your own types
+= Use your own types <own-types>
 
-Any name in lowercase letters, digits and hyphens is a valid type, such as `experiment`. To create such notes from the Command Palette, add a template.
+Any name in lowercase letters, digits and hyphens is a valid type, such as `experiment`. Such a type is searched, filtered and listed like any other, with three differences:
+
+- *Name and color.* By default, the note displays the name of the type with a capital letter, in gray. Five types, `research`, `technical`, `method`, `teaching` and `collaboration`, already have a name and a color. To choose them for your type, add it to `types` in `pkm.typ`, as shown in #link("appearance.html#type-colors")[Colors of the types].
+- *Graph.* Every type of your own appears as a gray pentagon, and the legend gives its name.
+- *Creation.* To create such notes from #cmd[Create Note], add a template, as explained below.
 
 = Make your own templates <templates>
 

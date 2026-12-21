@@ -30,37 +30,55 @@ Open `pkm.typ`, at the root of the base. Each setting has a comment:
   toc: false,
   link-color: rgb("#1a5fb4"),
   types: (
-    experiment: (label: "Experiment", color: olive),
+    experiment: (label: "Experiment", color: rgb("#00695c")),
   ),
 ```
 
 - A font can be a list, by order of preference. The fonts must be installed on your computer.
 - `lang` sets the language of the words displayed in notes. English and French are translated.
-- `types` adds types of notes, or changes the name and the color of the existing ones.
+- `types` gives a name and a color to your own types of notes, or changes those of the existing ones: see #link(<type-colors>)[Colors of the types].
 - `theme` replaces the design of Holotyp with your own: see #link(<own-theme>)[Use your own theme].
 
-= Colors of the types
+= Colors of the types <type-colors>
 
-Each type of note has its own color, used for the title, the headings, the tags and the abstract. All of them are dark enough to be read on white, and on the light background of tags: their contrast is at least 5:1, above the 4.5:1 that the WCAG accessibility guidelines require for text.
+The type of a note gives it a name, displayed at the top of each page, and a color, used for the title, the headings, the tags and the abstract. All colors are dark enough to be read on white, and on the light background of tags: their contrast is at least 5:1, above the 4.5:1 that the WCAG accessibility guidelines require for text.
+
+The six #link("notes.html#types")[standard types] also have a symbol in the graph, in a color of the same hue:
+
+#table(
+  columns: 4,
+  table.header([Type], [Name in the notes], [Color], [In the graph]),
+  [`concept`], [Concept], [#el("span", class: "ht-swatch", attrs: (style: "background: #3949ab"))[]`#3949ab`], [Circle],
+  [`literature`], [Reading note], [#el("span", class: "ht-swatch", attrs: (style: "background: #00695c"))[]`#00695c`], [Square],
+  [`capture`], [Capture], [#el("span", class: "ht-swatch", attrs: (style: "background: #9a4a00"))[]`#9a4a00`], [Triangle],
+  [`daily`], [Daily note], [#el("span", class: "ht-swatch", attrs: (style: "background: #2e6b1f"))[]`#2e6b1f`], [Diamond],
+  [`project`], [Project], [#el("span", class: "ht-swatch", attrs: (style: "background: #455a64"))[]`#455a64`], [Hexagon],
+  [`composite`], [Synthesis], [#el("span", class: "ht-swatch", attrs: (style: "background: #7b1fa2"))[]`#7b1fa2`], [Star],
+)
+
+Five other types are not standard, but are common enough to have a name and a color of their own. Like #link("notes.html#own-types")[any type of your own], they have no template and appear in the graph as a gray pentagon:
 
 #table(
   columns: 3,
   table.header([Type], [Name in the notes], [Color]),
-  [`concept`], [Concept], [#el("span", class: "ht-swatch", attrs: (style: "background: #3949ab"))[]`#3949ab`],
-  [`literature`], [Reading note], [#el("span", class: "ht-swatch", attrs: (style: "background: #00695c"))[]`#00695c`],
-  [`capture`], [Capture], [#el("span", class: "ht-swatch", attrs: (style: "background: #9a4a00"))[]`#9a4a00`],
-  [`daily`], [Daily note], [#el("span", class: "ht-swatch", attrs: (style: "background: #2e6b1f"))[]`#2e6b1f`],
-  [`project`], [Project], [#el("span", class: "ht-swatch", attrs: (style: "background: #455a64"))[]`#455a64`],
-  [`composite`], [Synthesis], [#el("span", class: "ht-swatch", attrs: (style: "background: #7b1fa2"))[]`#7b1fa2`],
   [`research`], [Research note], [#el("span", class: "ht-swatch", attrs: (style: "background: #a3164f"))[]`#a3164f`],
   [`technical`], [Technical note], [#el("span", class: "ht-swatch", attrs: (style: "background: #00687f"))[]`#00687f`],
   [`method`], [Method note], [#el("span", class: "ht-swatch", attrs: (style: "background: #6d4c41"))[]`#6d4c41`],
   [`teaching`], [Teaching], [#el("span", class: "ht-swatch", attrs: (style: "background: #1557b0"))[]`#1557b0`],
   [`collaboration`], [Collaboration], [#el("span", class: "ht-swatch", attrs: (style: "background: #5c6300"))[]`#5c6300`],
-  [Other types], [Name of the type, capitalized], [#el("span", class: "ht-swatch", attrs: (style: "background: #616161"))[]`#616161`],
+  [Any other type], [Its name, capitalized], [#el("span", class: "ht-swatch", attrs: (style: "background: #616161"))[]`#616161`],
 )
 
-To change a color, give it in `types`, such as `concept: (color: rgb("#1b5e20"))`. Choose a dark color: headings use a slightly lighter version of it.
+`types` in `pkm.typ` changes the name or the color of a type, or gives them to a type of your own:
+
+```typc
+  types: (
+    concept: (color: rgb("#1b5e20")),
+    experiment: (label: "Experiment", color: rgb("#00695c")),
+  ),
+```
+
+Choose a dark color: headings use a slightly lighter version of it. The graph keeps its own colors.
 
 = Settings of a document
 

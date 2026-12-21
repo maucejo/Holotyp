@@ -213,7 +213,7 @@ A composite document can add its own rules after `theme`, except `#set page`: as
 **Types.** Standard types have a color and a name, as do `research`, `technical`, `method`, `teaching` and `collaboration`. Others use a neutral gray. Each type has its own hue; on white and on the backgrounds of tags and of the abstract, both colors of a type have a contrast of at least 5:1 (WCAG AA requires 4.5:1). `types` adds or changes some, where `label` and `color` are optional; the secondary color is then `color.lighten(12%)`:
 
 ```typst
-types: (recipe: (label: "Recipe", color: olive)),
+types: (recipe: (label: "Recipe", color: rgb("#5c6300"))),
 ```
 
 **Tasks.** `due`, `priority` and `done` display a [detail of a task](document-specification.md#71-tasks) as a label, with the date in the format of the language. An invalid value is displayed as written. They also work without `theme`.

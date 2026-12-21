@@ -16,7 +16,7 @@
 #table(
   columns: 4,
   table.header([Property], [Type], [Required], [Content]),
-  [`schema-version`], [integer], [Yes], [`1`],
+  [`schema-version`], [integer], [Yes], [Version of the format of the declaration: `1`. See #link(<schema-version>)[Schema version]],
   [`id`], [string], [Yes], [Unique identifier (UUID in lowercase)],
   [`title`], [string], [Yes], [Title of the note],
   [`type`], [string], [Yes], [Lowercase letters, digits and hyphens],
@@ -31,6 +31,17 @@
   [`relations`], [dictionary], [No], [Identifiers of other notes, by type of relation],
   [`extra`], [dictionary], [No], [Your own properties],
 )
+
+= Schema version <schema-version>
+
+`schema-version` gives the version of the format in which the declaration is written: the list of properties, their types and their meaning. It is not a version of your note, and does not change when you edit it. It lets the format evolve without breaking the notes you have already written.
+
+- The current version is `1`. #cmd[Create Note] and the templates write it for you: you never have to change it.
+- The version only increases when the format changes in an incompatible way: a property removed or renamed, a new required property, or a value whose type or meaning changes. A new optional property keeps the same version.
+- When the version increases, Holotyp still reads notes written with the earlier versions. Your files are never rewritten without your request.
+- A note written for a newer version than your extension knows, such as a note shared by someone who uses a more recent Holotyp, is still indexed. Holotyp reads the properties it knows, ignores the others without reporting them as unknown, and warns with #link("diagnostics.html")[PKM108]: update the extension.
+
+Without `schema-version`, Holotyp reports a missing required property (PKM201), as for the other required properties.
 
 = Complete example
 

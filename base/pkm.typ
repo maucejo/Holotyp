@@ -27,7 +27,7 @@
   author: none,
   // Outline of every note: `true`, `false` or a number of levels. `theme.with(toc: ..)` changes it for a note.
   toc: false,
-  // Types of notes to add or to change, for instance `recipe: (label: "Recipe", color: olive)`.
+  // Types of notes to add or to change, for instance `recipe: (label: "Recipe", color: rgb("#5c6300"))`.
   types: (:),
   // Design applied by `#show: theme`: `auto` for that of Holotyp, or your own function
   // `(note, body) => ..`, imported above this call from a file of the base, such as `/themes/my-theme.typ`.

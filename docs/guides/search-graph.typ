@@ -32,7 +32,7 @@ Run #cmd[Search Notes]. Results are updated as you type, with an extract of the 
 
 #shot("/images/graph.png", alt: "Graph with the panel of filters on the right")
 
-Each type of note has its symbol and its color, and each kind of connection its line:
+Each #link("notes.html#types")[standard type] of note has its symbol and its color. Other types share a gray pentagon, and the legend gives their names. Each kind of connection has its line:
 
 - a thick line with a name for a _relation_;
 - a thin line for a _link_;
