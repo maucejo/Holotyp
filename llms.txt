@@ -7,6 +7,7 @@
 - [Core concepts](https://maucejo.github.io/Holotyp/getting-started/concepts.html): Base, note, identifier, reference, relation and inclusion.
 - [Installation](https://maucejo.github.io/Holotyp/getting-started/installation.html): Install Holotyp in VSCode, and the optional tools for preview and export.
 - [Quick start](https://maucejo.github.io/Holotyp/getting-started/quick-start.html): Create a knowledge base, write two notes and link them.
+- [Why Typst?](https://maucejo.github.io/Holotyp/getting-started/why-typst.html): Why Holotyp writes notes in Typst rather than Markdown, and what this choice costs.
 - [Appearance](https://maucejo.github.io/Holotyp/guides/appearance.html): Change fonts, language, colors and layout of the notes, or replace the theme with your own.
 - [Bibliography](https://maucejo.github.io/Holotyp/guides/bibliography.html): Cite BibTeX or Hayagriva entries and keep reading notes.
 - [Composite documents](https://maucejo.github.io/Holotyp/guides/composite-documents.html): Include notes, sections and fragments in a report or an article.
@@ -18,6 +19,7 @@
 - [Search and graph](https://maucejo.github.io/Holotyp/guides/search-graph.html): Find notes by text or filters, and explore their connections.
 - [Tasks](https://maucejo.github.io/Holotyp/guides/tasks.html): Write tasks in any note and follow them in one view.
 - [Holotyp](https://maucejo.github.io/Holotyp/): A personal knowledge base made of Typst files, inside VSCode.
+- [Changelog](https://maucejo.github.io/Holotyp/reference/changelog.html): What changes in each version of Holotyp.
 - [Commands and views](https://maucejo.github.io/Holotyp/reference/commands.html): Every command, view and setting of the extension.
 - [Files and configuration](https://maucejo.github.io/Holotyp/reference/configuration.html): Organization of a base and settings of pkm.typ.
 - [Diagnostics](https://maucejo.github.io/Holotyp/reference/diagnostics.html): Meaning of the messages of the Problems panel, and how to fix them.
