@@ -158,6 +158,17 @@ body { -webkit-font-smoothing: antialiased; }
 .calepin-website-main :is(p, li, td) a { font-weight: 500; text-decoration: none; }
 .calepin-website-main :is(p, li, td) a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
+/* Justified text, hyphenated to avoid wide gaps. Narrow columns stay aligned to the left: small
+   screens, tables, cards and the home page. */
+@media (min-width: 40rem) {
+  .calepin-website-main:not(.calepin-website-main--landing) :is(p, li, dd, .calepin-callout-body) {
+    text-align: justify;
+    hyphens: auto;
+  }
+  .calepin-website-main :is(table, figure, .ht-cards, .ht-overview) :is(p, li, dd) { text-align: left; hyphens: manual; }
+  .calepin-website-main :is(code, kbd, a[href^="http"], .ht-cmd) { hyphens: manual; }
+}
+
 .ht-lead { margin-bottom: 2rem; color: var(--calepin-color-muted); font-size: 1.12rem; line-height: 1.6; }
 
 /* Plain inline element: Pico makes it a block that cannot wrap. */
@@ -361,6 +372,8 @@ a.ht-card:hover, a.ht-card:focus-visible {
 .calepin-website-main--landing h2 + .ht-lead { max-width: 44rem; }
 
 .ht-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: center; }
+/* Examples to compare, each under its title, start at the same height. */
+.calepin-website-main:not(.calepin-website-main--landing) .ht-split { align-items: start; margin-bottom: 1.5rem; }
 .ht-split figure { margin: 0; }
 .ht-split pre { margin: 0; }
 

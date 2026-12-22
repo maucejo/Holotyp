@@ -1,12 +1,14 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, onTestFinished, test } from "vitest";
+import { LinkService } from "../../src/application/link-service.ts";
 import { groupNotes } from "../../src/application/note-groups.ts";
+import { SnapshotProvider } from "../../src/application/snapshot.ts";
 import { WorkspaceService, type Workspace } from "../../src/application/workspace-service.ts";
 import { filterNetwork, type EdgeKind, type NetworkFilter } from "../../src/graph/network.ts";
-import { fixtureRoot } from "../support/base.ts";
-import { note } from "../support/parser.ts";
+import { fixtureRoot, TestBase } from "../support/base.ts";
+import { note, parser } from "../support/parser.ts";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const simple = (n: number, body = "", args: Record<string, string> = {}) =>
@@ -366,6 +368,33 @@ describe("completion", () => {
     const { origin } = links.destinations(source, "n/new.typ")[0]!;
     expect(source.slice(origin.start, origin.end)).toBe(`"${uuid(1)}"`);
   });
+
+  test("the bibliography is read once for all the citations of a source", async () => {
+    const base = new TestBase({ "refs.bib": "@book{a, title = {A}}\n@book{b, title = {B}}" });
+    await base.indexer.updateAll();
+    let reads = 0;
+    const index = { citations: () => (reads++, base.index.citations()) };
+    const links = new LinkService(parser, base.files, index, new SnapshotProvider(base.index));
+    const titles = (source: string) => links.destinations(source, "n.typ").map(({ title }) => title);
+    expect(titles(simple(1, '#citation("b") #citation("a") #citation("x") #citation("b")'))).toEqual(["B", "A", "B"]);
+    expect(reads).toBe(1);
+    expect(titles(simple(1))).toEqual([]);
+    expect(reads).toBe(1);
+  });
+});
+
+test.skipIf(process.getuid?.() === 0)("an unreadable folder prevents neither creation nor completion", async () => {
+  const { root, notes, completion } = await open({
+    "templates/note.typ": simple(0), "private/a.png": "", "b.png": "",
+  });
+  chmodSync(join(root, "private"), 0);
+  try {
+    expect((await notes.capture("Idea")).path).toBe("inbox/idea.typ");
+    const source = '#image("';
+    expect((await completion.complete("n.typ", source, source.length))?.items.map(({ text }) => text)).toEqual(["b.png"]);
+  } finally {
+    chmodSync(join(root, "private"), 0o755);
+  }
 });
 
 test("groups of notes", async () => {

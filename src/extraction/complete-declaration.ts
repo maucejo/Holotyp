@@ -8,9 +8,11 @@ export interface NewNote {
   created: CalendarDate;
   /** Replaces the type of the template. */
   type?: string;
+  /** Custom properties, added to those of the template. */
+  extra?: Record<string, string>;
 }
 
-const order = ["schema-version", "id", "title", "type", "status", "created"];
+const order = ["schema-version", "id", "title", "type", "status", "created", "extra"];
 
 /**
  * Edit that writes the modification date in the declaration of a note, after the creation date if
@@ -39,11 +41,13 @@ export function completeDeclaration(parser: NoteParser, template: string, note: 
   }
 
   const { year, month, day } = note.created;
+  const extra = Object.entries(note.extra ?? {}).map(([name, value]) => `${name}: ${quote(value)}`).join(", ");
   const literals: Record<string, string> = {
     id: quote(note.id),
     title: quote(note.title),
     created: `datetime(year: ${year}, month: ${month}, day: ${day})`,
     ...(note.type !== undefined && { type: quote(note.type) }),
+    ...(extra !== "" && { extra: `(${extra})` }),
   };
 
   const edits: { start: number; end: number; text: string }[] = [];
@@ -51,6 +55,14 @@ export function completeDeclaration(parser: NoteParser, template: string, note: 
     const literal = literals[name];
     if (literal === undefined) continue;
     const existing = declaration.args.find((arg) => arg.name === name);
+    if (existing && name === "extra") {
+      // Keeps the properties of the template. `(:)` is an empty dictionary.
+      const { start, end } = existing.value;
+      const current = template.slice(start, end);
+      const isDictionary = current.startsWith("(") && !/^\(\s*:?\s*\)$/.test(current);
+      edits.push(isDictionary ? { start: start + 1, end: start + 1, text: `${extra}, ` } : { start, end, text: literal });
+      continue;
+    }
     if (existing) {
       edits.push({ ...existing.value, text: literal });
       continue;

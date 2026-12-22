@@ -268,6 +268,7 @@ For its part, the package must not abort compilation when a reference is unresol
 | PKM406 | Error | Circular inclusion |
 | PKM407 | Warning | An item of `projects` does not refer to a `project` note |
 | PKM408 | Warning | A relation does not refer to another note |
+| PKM409 | Warning | A bibliography key already used by a different entry, or twice in a file |
 | PKM501 | Warning | Global `#set` or `#show` rule outside a `composite` document |
 | PKM502 | Warning | API name redefined or renamed |
 | PKM601 | Error | Invalid detail of a task: date or priority |

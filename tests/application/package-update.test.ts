@@ -113,6 +113,30 @@ describe("update", () => {
     expect(await packageStatus(root, source)).not.toHaveProperty("installed");
   });
 
+  test("a package made before versions restarted is older than any released one", async () => {
+    const provided = join(source, "packages/pkm/typst.toml");
+    // As in the repository, then once released versions have reached those of the development.
+    for (const available of ["0.1.0", "0.10.0", "0.14.0"]) {
+      writeFileSync(provided, readFileSync(provided, "utf8").replace(/^version = ".*"$/m, `version = "${available}"`));
+      for (const installed of ["0.10.0", "0.13.0"]) {
+        write("packages/pkm/typst.toml", `[package]\nversion = "${installed}"\n`);
+        expect(await packageStatus(root, source)).toEqual({ installed, available, outdated: true, isPrerelease: true });
+      }
+      await updatePackage(root, source, syntaxParser);
+      expect(await packageStatus(root, source)).toEqual({
+        installed: available, available, outdated: false, isPrerelease: false,
+      });
+    }
+    // The first released package does not have the mark.
+    write("packages/pkm/typst.toml", '[package]\nversion = "0.1.0"\n');
+    writeFileSync(provided, readFileSync(provided, "utf8").replace(/^version = ".*"$/m, 'version = "0.1.0"'));
+    expect(await packageStatus(root, source)).toMatchObject({ outdated: false, isPrerelease: false });
+  });
+
+  test("the package of the repository has the mark of released versions", () => {
+    expect(readFileSync(join(repository, "packages/pkm/typst.toml"), "utf8")).toMatch(/\[tool\.holotyp\]\nnumbering = "release"\n/);
+  });
+
   test("a linked package is not overwritten", async () => {
     rmSync(join(root, "packages/pkm"), { recursive: true });
     symlinkSync(join(source, "packages/pkm"), join(root, "packages/pkm"));

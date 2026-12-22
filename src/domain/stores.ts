@@ -10,10 +10,20 @@ export interface FileInfo {
 
 /** Files of a knowledge base. Paths are those described in `paths.ts`. */
 export interface FileStore {
-  /** Every file, except those in hidden folders. */
-  list(): Promise<FileInfo[]>;
+  /**
+   * Every file, except those in hidden folders.
+   *
+   * @param onFailure Receives the files and folders that cannot be read, which are then left out.
+   *   Without it, the first one makes the call fail.
+   */
+  list(onFailure?: (path: string, error: unknown) => void): Promise<FileInfo[]>;
   /** Returns `undefined` if the path is not a file of the base. */
   stat(path: string): Promise<FileInfo | undefined>;
+  /**
+   * Paths of existing files as they are written on the disk, by given path. They only differ where
+   * the file system ignores case or Unicode normalization, as on macOS and Windows.
+   */
+  actualPaths(paths: string[]): Promise<Map<string, string>>;
   read(path: string): Promise<string>;
   /** Replaces a file atomically, creating its folder if necessary. */
   write(path: string, content: string): Promise<void>;
@@ -99,8 +109,11 @@ export interface IndexStore {
   notes(): IndexedNote[];
   /** Diagnostics determined from each file alone, by path. */
   diagnostics(): Map<string, Diagnostic[]>;
-  /** Sorted by key. */
+  /** Sorted by key. If several entries have the same key, only the first one is given. */
   citations(): BibliographyEntry[];
+  /** Entries left out of `citations`, as their key is that of a previous one. */
+  duplicateCitations(): BibliographyEntry[];
+  /** Replaces every entry. The first ones have priority. */
   setCitations(citations: BibliographyEntry[]): void;
   /** Best results first. */
   search(query: SearchQuery): SearchResult[];

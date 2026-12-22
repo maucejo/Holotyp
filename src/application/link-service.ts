@@ -1,7 +1,7 @@
 import type { Range } from "../domain/diagnostic.ts";
 import { resolveResource } from "../domain/paths.ts";
 import type { NoteParser, Reference } from "../domain/parsed-file.ts";
-import type { FileStore, IndexStore } from "../domain/stores.ts";
+import type { BibliographyEntry, FileStore, IndexStore } from "../domain/stores.ts";
 import type { ReferenceEdge } from "../graph/note-graph.ts";
 import type { Resolution } from "../resolution/resolver.ts";
 import { describeEntry } from "./bibliography-service.ts";
@@ -78,10 +78,13 @@ export class LinkService {
       const { path, title = path } = target.note;
       return [{ kind: "note", origin: range, path, title }];
     });
+    // Read once: a note can have many citations, and the bibliography many entries.
+    let entries: Map<string, BibliographyEntry> | undefined;
     const others = references.flatMap((reference): Destination[] => {
       const origin = reference.targetRange;
       if (reference.kind === "citation") {
-        const entry = this.#index.citations().find(({ key }) => key === reference.key);
+        entries ??= new Map(this.#index.citations().map((item) => [item.key, item]));
+        const entry = entries.get(reference.key);
         if (!entry) return [];
         const { path, range } = entry;
         return [{ kind: "citation", origin, path, range, title: describeEntry(entry) || entry.key }];

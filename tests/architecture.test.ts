@@ -43,7 +43,7 @@ test.each(files)("dependencies of %s", (path) => {
       expect(allowed[layer]).toContain(specifier!.split("/")[1]);
     } else if (specifier === "vscode") {
       expect(["extension", "commands", "views"]).toContain(layer);
-    } else if (specifier === "cytoscape") {
+    } else if (specifier === "cytoscape" || specifier === "d3-force") {
       expect(layer).toBe("webview");
     } else if (specifier === "yaml") {
       // Pure JavaScript, bundled: reads Hayagriva files (ADR-037).

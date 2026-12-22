@@ -47,6 +47,18 @@ describe("provided templates", () => {
   });
 });
 
+test.each([
+  ["#note()", { key: 'a"b' }],
+  ["#note(tags: ())", { key: 'a"b' }],
+  ["#note(extra: (:))", { key: 'a"b' }],
+  ["#note(extra: ( ))", { key: 'a"b' }],
+  ['#note(extra: (room: "12", read: true))', { key: 'a"b', room: "12", read: true }],
+])("custom properties in %j", (source, extra) => {
+  const result = completeDeclaration(parser, source, { ...values, extra: { key: 'a"b' } });
+  expect(codes(result)).not.toContain("PKM001");
+  expect(parser.parse(result).note?.extra).toEqual(extra);
+});
+
 test.each(["#note()", "#note(tags: ())", "#note(\n  tags: (),\n)", "#note(schema-version: 1)"])(
   "%j",
   (source) => {

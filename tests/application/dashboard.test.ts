@@ -61,7 +61,7 @@ test("summary of a base", async () => {
 });
 
 test("reading notes", async () => {
-  const { root, bibliography, notes, completion } = await open({
+  const { root, index, bibliography, notes, completion } = await open({
     "bibliography/refs.bib": [
       "@book{zed, author = {Zed, A.}, title = {Last}, year = 2001}",
       '@book{gp2006, author = {Rasmussen, C. and Williams, C.}, title = {"Gaussian" Processes}, year = 2006}',
@@ -80,6 +80,20 @@ test("reading notes", async () => {
   expect(codes(content)).toEqual([]);
   expect(content).toMatch(/#citation\("gp2006"\)\n\n#bibliography\("\/bibliography\/refs.bib"\)\n$/);
   expect(bibliography.list()[0]).toMatchObject({ citedBy: 2, readingNote: { path } });
+
+  // The key of the reference identifies its note, whatever its title.
+  expect(notes.get(path)!.extra).toEqual({ "citation-key": "gp2006" });
+  writeFileSync(join(root, path), content.replace(/title: .*/, 'title: "Last",'));
+  await index.update([path]);
+  expect(bibliography.list().map(({ key, readingNote }) => [key, readingNote?.path])).toEqual([
+    ["gp2006", path], ["zed", undefined],
+  ]);
+  // Without a key, as before, the title does.
+  writeFileSync(join(root, path), content.replace(/title: .*/, 'title: "Last",').replace(/ *extra: .*\n/, ""));
+  await index.update([path]);
+  expect(bibliography.list().map(({ key, readingNote }) => [key, readingNote?.path])).toEqual([
+    ["gp2006", undefined], ["zed", path],
+  ]);
 
   const source = '#citation("william")';
   const result = await completion.complete("a.typ", source, source.length - 2);

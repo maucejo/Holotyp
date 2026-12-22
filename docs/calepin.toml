@@ -106,6 +106,9 @@ title = "Tutorials"
 title = "Guides"
 
   [[sidebar.section.item]]
+  target = "guides/sidebar.typ"
+
+  [[sidebar.section.item]]
   target = "guides/notes.typ"
 
   [[sidebar.section.item]]

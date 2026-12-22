@@ -7,9 +7,12 @@ import type { SnapshotProvider } from "./snapshot.ts";
 export interface Reference extends BibliographyEntry {
   /** Number of notes that cite it. */
   citedBy: number;
-  /** Literature note with the title of the reference. */
+  /** Literature note about it: the one that has its key, or else its title. */
   readingNote?: IndexedNote;
 }
+
+/** Custom property of a reading note: the key of its reference. The title can then be changed. */
+const keyProperty = "citation-key";
 
 /** Entries of the bibliography files, and the notes about them. */
 export class BibliographyService {
@@ -27,17 +30,21 @@ export class BibliographyService {
   list(): Reference[] {
     const { notes } = this.#snapshots.current();
     const citing = new Map<string, number>();
-    const reading = new Map<string, IndexedNote>();
+    const byKey = new Map<string, IndexedNote>();
+    const byTitle = new Map<string, IndexedNote>();
     for (const note of notes) {
       const keys = note.references.flatMap((item) => (item.kind === "citation" ? [item.key] : []));
       for (const key of new Set(keys)) citing.set(key, (citing.get(key) ?? 0) + 1);
-      if (note.type === "literature" && note.title) reading.set(fold(note.title), note);
+      if (note.type !== "literature") continue;
+      const key = note.extra[keyProperty];
+      if (typeof key === "string") byKey.set(key, note);
+      else if (note.title) byTitle.set(fold(note.title), note);
     }
     const collator = new Intl.Collator(undefined, { numeric: true });
     return this.#index
       .citations()
       .map((entry) => {
-        const readingNote = reading.get(fold(titleOfEntry(entry)));
+        const readingNote = byKey.get(entry.key) ?? byTitle.get(fold(titleOfEntry(entry)));
         return { ...entry, citedBy: citing.get(entry.key) ?? 0, ...(readingNote && { readingNote }) };
       })
       .sort((a, b) => collator.compare(describeEntry(a) || a.key, describeEntry(b) || b.key));
@@ -48,6 +55,7 @@ export class BibliographyService {
     return this.#notes.create({
       title: titleOfEntry(entry),
       ...(await this.#notes.standardKind("literature")),
+      extra: { [keyProperty]: entry.key },
       body: `#citation(${quote(entry.key)})\n\n#bibliography(${quote(`/${entry.path}`)})`,
     });
   }

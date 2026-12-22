@@ -1,6 +1,7 @@
 import cytoscape from "cytoscape";
 import { filterNetwork, type EdgeKind, type Network, type NetworkNode } from "../graph/network.ts";
 import { appearanceOf, pointsOf, shortTitle } from "./appearance.ts";
+import { arrangeInSteps } from "./layout.ts";
 import type { FromView, GraphTexts, Scope, ToView } from "./messages.ts";
 
 interface State {
@@ -181,6 +182,7 @@ function render(): void {
     for (const path of [from, to]) degrees.set(path, (degrees.get(path) ?? 0) + 1);
   }
   const isNew = visible.nodes.filter(({ path }) => !positions.has(path));
+  const nearNeighbor = besideNeighbors(visible);
   const before = new Set(cy.nodes().map((node) => node.id()));
   cy.batch(() => {
     cy.elements().remove();
@@ -188,7 +190,7 @@ function render(): void {
       ...visible.nodes.map((node) => ({
         group: "nodes" as const,
         data: { ...node, id: node.path, label: shortTitle(node.title), size: 14 + 5 * Math.sqrt(Math.min(degrees.get(node.path) ?? 0, 40)) },
-        position: { ...(positions.get(node.path) ?? nearNeighbor(node, visible)) },
+        position: { ...(positions.get(node.path) ?? nearNeighbor(node)) },
       })),
       ...visible.edges.map((edge) => ({
         group: "edges" as const,
@@ -197,9 +199,12 @@ function render(): void {
     ]);
   });
   markActive();
+  // The new elements do not have the classes of the previous ones.
+  applySearch();
   const isSame = before.size === visible.nodes.length && visible.nodes.every(({ path }) => before.has(path));
-  if (isNew.length > 0 || (state.scope === "note" && !isSame)) {
-    arrange(isNew.length > visible.nodes.length / 2);
+  if (isNew.length > 0 || running || (state.scope === "note" && !isSame)) {
+    // An interrupted layout starts again: the positions it was given are only provisional.
+    arrange(running?.randomize || isNew.length > visible.nodes.length / 2);
   } else if (!isSame) {
     cy.fit(undefined, 40);
   }
@@ -219,18 +224,51 @@ function render(): void {
   vscode.postMessage({ type: "rendered", nodes, edges: visible.edges.length });
 }
 
-/** Initial position of a new note: next to a note it is connected to. */
-function nearNeighbor(node: NetworkNode, { edges }: Network): cytoscape.Position {
-  const edge = edges.find(({ from, to }) =>
-    (from === node.path && positions.has(to)) || (to === node.path && positions.has(from)),
-  );
-  const { x, y } = (edge && positions.get(edge.from === node.path ? edge.to : edge.from)) ?? { x: 0, y: 0 };
+/** Gives the initial position of new notes: next to a note they are connected to. */
+function besideNeighbors({ edges }: Network): (node: NetworkNode) => cytoscape.Position {
+  const known = new Map<string, cytoscape.Position>();
+  for (const { from, to } of edges) {
+    for (const [path, other] of [[from, to], [to, from]] as const) {
+      const position = positions.get(other);
+      if (position && !known.has(path)) known.set(path, position);
+    }
+  }
   const jitter = () => (Math.random() - 0.5) * 120;
-  return { x: x + jitter(), y: y + jitter() };
+  return ({ path }) => {
+    const { x, y } = known.get(path) ?? { x: 0, y: 0 };
+    return { x: x + jitter(), y: y + jitter() };
+  };
 }
 
+/** Above this number of notes, the layout of Cytoscape would block the view for too long. */
+const maxDirectLayout = 150;
+/** Layout of a large graph being computed. */
+let running: { cancel: () => void; randomize: boolean } | undefined;
+
 function arrange(randomize: boolean): void {
+  running?.cancel();
+  running = undefined;
+  container.classList.remove("arranging");
   if (cy.nodes().length === 0) return;
+  if (cy.nodes().length > maxDirectLayout) {
+    container.classList.toggle("arranging", randomize);
+    const cancel = arrangeInSteps(
+      cy.nodes().map((node) => ({ id: node.id(), ...node.position() })),
+      cy.edges().map((edge) => ({ source: edge.source().id(), target: edge.target().id() })),
+      randomize,
+      (places) => {
+        running = undefined;
+        container.classList.remove("arranging");
+        cy.batch(() => {
+          for (const { id, x, y } of places) cy.getElementById(id).position({ x, y });
+        });
+        cy.fit(undefined, 40);
+        frame(randomize);
+      },
+    );
+    running = { cancel, randomize };
+    return;
+  }
   cy.layout({
     name: "cose",
     animate: false,
@@ -241,10 +279,14 @@ function arrange(randomize: boolean): void {
     nodeRepulsion: () => 8000,
     nodeOverlap: 12,
     componentSpacing: 60,
-    // Keeps large bases responsive.
-    numIter: cy.nodes().length > 500 ? 200 : 1000,
+    numIter: 1000,
     gravity: 2,
   }).run();
+  frame(randomize);
+}
+
+/** Adjusts the view after a layout. */
+function frame(randomize: boolean): void {
   // The layout ignores the shape of the panel: turn the graph to make the most of it.
   const { w, h } = cy.elements().boundingBox();
   if (randomize && w > h !== container.clientWidth > container.clientHeight) {

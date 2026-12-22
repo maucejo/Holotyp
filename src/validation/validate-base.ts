@@ -5,19 +5,20 @@ import {
   type Range,
 } from "../domain/diagnostic.ts";
 import { resolveResource } from "../domain/paths.ts";
-import type { FileStore, IndexStore } from "../domain/stores.ts";
+import { fold } from "../domain/text.ts";
+import type { BibliographyEntry, FileStore, IndexStore } from "../domain/stores.ts";
 import { components } from "../graph/components.ts";
 import { includedNotes } from "../resolution/manifest.ts";
 import { Resolver, type Resolution } from "../resolution/resolver.ts";
 
 /** Diagnostics of every file of the base, by path, including those of the parser. */
 export async function validateBase(
-  index: Pick<IndexStore, "notes" | "citations" | "diagnostics">,
+  index: Pick<IndexStore, "notes" | "citations" | "duplicateCitations" | "diagnostics">,
   files: Pick<FileStore, "stat">,
 ): Promise<Map<string, Diagnostic[]>> {
   const result = index.diagnostics();
   const notes = index.notes();
-  const citations = new Set(index.citations().map(({ key }) => key));
+  const citations = new Map(index.citations().map((entry) => [entry.key, entry]));
   const resolver = new Resolver(notes);
   const cycles = components(notes, (note) => includedNotes(note, resolver));
 
@@ -96,10 +97,26 @@ export async function validateBase(
       }
     }
   }
+  for (const entry of index.duplicateCitations()) {
+    const { key, path, range: { start } } = entry;
+    const used = citations.get(key)!;
+    // The same reference can be in the bibliographies of several documents.
+    if (used.path !== path && isSameReference(used, entry)) continue;
+    const place = used.path === path ? "earlier in this file" : `in \`${used.path}\``;
+    if (!result.has(path)) result.set(path, []);
+    result.get(path)!.push(
+      diagnostic("PKM409", `The key \`${key}\` is already used ${place}: this entry is ignored.`, { start, end: start }),
+    );
+  }
   for (const diagnostics of result.values()) {
     diagnostics.sort((a, b) => a.range.start - b.range.start);
   }
   return result;
+}
+
+function isSameReference(a: BibliographyEntry, b: BibliographyEntry): boolean {
+  const describe = ({ title = "", authors, year }: BibliographyEntry) => fold(JSON.stringify([title, authors, year]));
+  return describe(a) === describe(b);
 }
 
 function unresolved(

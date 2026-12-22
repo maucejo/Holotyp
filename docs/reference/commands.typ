@@ -69,6 +69,8 @@
   [Dependencies], [What the active note includes, and the documents that include it],
 )
 
+#link("../guides/sidebar.html")[The Holotyp side bar] describes their buttons and menus.
+
 = Setting
 
 #table(

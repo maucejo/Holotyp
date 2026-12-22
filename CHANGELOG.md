@@ -2,7 +2,29 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the format of the notes; the change is then described here.
 
-## 0.1.0 - Unreleased
+## 0.2.0
+
+The index is rebuilt automatically the first time a base is opened with this version.
+
+### Changed
+
+- A reading note keeps the key of its reference in its declaration, so that its title can be changed. Existing reading notes are still recognized by their title.
+- Two different references with the same key are reported (PKM409): only the first one is used.
+- The graph of a large base no longer freezes while notes are arranged, and appears much faster.
+- Links and titles next to identifiers are computed much faster in notes with many citations.
+
+### Fixed
+
+- A file or folder that cannot be read, such as a folder without permission or a link to itself, no longer stops the indexing of the whole base. It is reported in the log, and the notes already indexed in it are kept.
+- Changing only the case of a file name, such as `Kernel.typ` to `kernel.typ`, no longer reports a duplicate identifier on macOS and Windows.
+- The graph keeps the result of a search when a note is saved or a filter changes.
+- Knowledge bases created before the first release, whose `pkm` package has a version from 0.2.0 to 0.13.0, are offered the current package: its versions have restarted at 0.1.0.
+
+## 0.1.1
+
+First version available on Open VSX. The features are those of 0.1.0.
+
+## 0.1.0
 
 First version.
 

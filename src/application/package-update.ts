@@ -6,12 +6,19 @@ import { withLanguage } from "./initialize-base.ts";
 
 const packageFolder = "packages/pkm";
 const manifest = `${packageFolder}/typst.toml`;
+/** First version of the released package, whose manifest does not have `numbering` yet. */
+const firstRelease = "0.1.0";
 
 export interface PackageStatus {
   /** Absent if the base has no package, or an unknown one. */
   installed?: string;
   available: string;
   outdated: boolean;
+  /**
+   * The package was made during the development of Holotyp, before versions restarted at 0.1.0: it
+   * is older than any released one, even with a higher version.
+   */
+  isPrerelease: boolean;
 }
 
 export interface PackageUpdate {
@@ -26,12 +33,15 @@ export interface PackageUpdate {
 
 /** Compares the package of a base with the one in `source`. */
 export async function packageStatus(root: string, source: string): Promise<PackageStatus> {
-  const [installed, available] = await Promise.all([versionIn(root), versionIn(source)]);
-  if (!available) throw new Error(`No package in ${source}`);
+  const [current, next] = await Promise.all([versionIn(root), versionIn(source)]);
+  if (!next) throw new Error(`No package in ${source}`);
+  const [installed, available] = [current?.version, next.version];
+  const isPrerelease = current !== undefined && !current.isNumbered && compare(current.version, firstRelease) > 0;
   return {
     ...(installed !== undefined && { installed }),
     available,
-    outdated: installed !== undefined && compare(installed, available) < 0,
+    outdated: installed !== undefined && (isPrerelease || compare(installed, available) < 0),
+    isPrerelease,
   };
 }
 
@@ -94,10 +104,12 @@ async function createBackup(
   }
 }
 
-async function versionIn(root: string): Promise<string | undefined> {
+async function versionIn(root: string): Promise<{ version: string; isNumbered: boolean } | undefined> {
   const files = new NodeFileStore(root);
   if (!(await files.stat(manifest))) return undefined;
-  return /^\s*version\s*=\s*"(\d+\.\d+\.\d+)"/m.exec(await files.read(manifest))?.[1];
+  const content = await files.read(manifest);
+  const version = /^\s*version\s*=\s*"(\d+\.\d+\.\d+)"/m.exec(content)?.[1];
+  return version === undefined ? undefined : { version, isNumbered: /^\s*numbering\s*=\s*"release"/m.test(content) };
 }
 
 function compare(a: string, b: string): number {

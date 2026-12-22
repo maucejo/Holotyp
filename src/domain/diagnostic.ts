@@ -29,6 +29,7 @@ export const severities = {
   PKM406: "error",
   PKM407: "warning",
   PKM408: "warning",
+  PKM409: "warning",
   PKM501: "warning",
   PKM502: "warning",
   PKM601: "error",

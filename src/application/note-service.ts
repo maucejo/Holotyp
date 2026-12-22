@@ -19,6 +19,8 @@ export interface CreateNoteOptions {
   folder?: string;
   /** Content added after that of the template. */
   body?: string;
+  /** Custom properties of the note. */
+  extra?: Record<string, string>;
 }
 
 /** A kind of note that can be created. */
@@ -81,6 +83,7 @@ export class NoteService {
       title,
       created: this.#clock.today(),
       ...(options.type !== undefined && { type: options.type }),
+      ...(options.extra && { extra: options.extra }),
     });
     const source = options.body === undefined ? completed : `${completed.trimEnd()}\n\n${options.body}\n`;
     const { note, diagnostics } = this.#parser.parse(source);
@@ -150,7 +153,8 @@ export class NoteService {
 
   /** Paths of the available templates. */
   async templates(): Promise<string[]> {
-    return (await this.#files.list())
+    // A folder that cannot be read must not prevent the creation of notes.
+    return (await this.#files.list(() => {}))
       .map(({ path }) => path)
       .filter((path) => path.startsWith("templates/") && path.endsWith(".typ"))
       .sort();

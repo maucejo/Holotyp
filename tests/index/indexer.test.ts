@@ -1,4 +1,4 @@
-import { chmodSync, renameSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, renameSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, test } from "vitest";
@@ -101,6 +101,77 @@ describe("updates", () => {
     expect(result.failures).toMatchObject([{ path: "a.typ" }]);
     chmodSync(join(base.root, "a.typ"), 0o644);
     expect((await base.indexer.updateAll()).updated).toEqual(["a.typ"]);
+  });
+
+  test.skipIf(process.getuid?.() === 0)("an unreadable folder keeps what is indexed in it", async () => {
+    const base = new TestBase({
+      "a.typ": simple(1, '#citation("k")'),
+      "private/b.typ": simple(2),
+      "private/refs.bib": "@book{k, title = {One}}",
+    });
+    await base.indexer.updateAll();
+    const folder = join(base.root, "private");
+    chmodSync(folder, 0);
+    try {
+      base.write("a.typ", simple(1, 'Longer. #citation("k")'));
+      base.write("new.typ", simple(3));
+      const all = await base.indexer.updateAll();
+      expect(all).toMatchObject({ updated: ["a.typ", "new.typ"], deleted: [], failures: [{ path: "private" }] });
+
+      // With given paths: a file in the folder, a deleted one and a bibliography.
+      base.remove("new.typ");
+      base.write("other.bib", "@book{o, title = {Other}}");
+      const some = await base.indexer.update(["private/b.typ", "new.typ", "other.bib"]);
+      expect(some.deleted).toEqual(["new.typ"]);
+      expect(some.failures.map(({ path }) => path)).toEqual(["private/b.typ", "private"]);
+      // The folder itself.
+      expect((await base.indexer.update(["private"])).deleted).toEqual([]);
+      expect(base.index.notes().map(({ path }) => path)).toEqual(["a.typ", "private/b.typ"]);
+      expect(base.index.citations().map(({ key }) => key)).toEqual(["k", "o"]);
+    } finally {
+      chmodSync(folder, 0o755);
+    }
+    expect((await base.indexer.updateAll()).failures).toEqual([]);
+    await expectConsistent(base);
+  });
+
+  test.skipIf(process.platform === "win32")("a link to itself does not stop indexing", async () => {
+    const base = new TestBase({ "a.typ": simple(1) });
+    symlinkSync("loop.typ", join(base.root, "loop.typ"));
+    for (const result of [await base.indexer.updateAll(), await base.indexer.update(["loop.typ"])]) {
+      expect(result.failures).toMatchObject([{ path: "loop.typ" }]);
+    }
+    expect(base.index.notes()).toHaveLength(1);
+    // Copying or replacing files must not silently leave some out.
+    await expect(base.files.list()).rejects.toThrow(/ELOOP/);
+  });
+
+  test("an unavailable base is not emptied", async () => {
+    const base = new TestBase({ "a.typ": simple(1) });
+    await base.indexer.updateAll();
+    renameSync(base.root, `${base.root}-moved`);
+    try {
+      await expect(base.indexer.updateAll()).rejects.toThrow(/ENOENT/);
+      expect(base.index.files()).toHaveLength(1);
+    } finally {
+      renameSync(`${base.root}-moved`, base.root);
+    }
+  });
+
+  test("a change of case in a name", async ({ skip }) => {
+    const base = new TestBase({ "Notes/Kernel.typ": simple(1), "Notes/b.typ": simple(2) });
+    if (!existsSync(join(base.root, "notes/kernel.typ"))) skip("the file system distinguishes case");
+    await base.indexer.updateAll();
+    renameSync(join(base.root, "Notes/Kernel.typ"), join(base.root, "Notes/kernel.typ"));
+    const file = await base.indexer.update(["Notes/Kernel.typ", "Notes/kernel.typ"]);
+    expect(file).toMatchObject({ updated: ["Notes/kernel.typ"], deleted: ["Notes/Kernel.typ"] });
+    expect(await base.codes()).toEqual({});
+
+    renameSync(join(base.root, "Notes"), join(base.root, "notes"));
+    await base.indexer.update(["Notes", "notes", "Notes/b.typ"]);
+    expect(base.index.files().map(({ path }) => path)).toEqual(["notes/b.typ", "notes/kernel.typ"]);
+    expect(await base.codes()).toEqual({});
+    await expectConsistent(base);
   });
 });
 

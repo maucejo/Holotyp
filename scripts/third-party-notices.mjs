@@ -1,5 +1,5 @@
 // Writes THIRD-PARTY-NOTICES.txt: the licenses of the components distributed with the extension.
-// To run after updating Cytoscape.js, yaml, the icons or the dependencies of `crates/typst-parser`.
+// To run after updating Cytoscape.js, d3-force, yaml, the icons or the dependencies of `crates/typst-parser`.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,6 +33,11 @@ const declare = (name, license, url) => components.push(`- ${name}: ${license}${
 const cytoscape = JSON.parse(read("node_modules/cytoscape/package.json"));
 declare(`Cytoscape.js ${cytoscape.version}`, "MIT", "https://js.cytoscape.org");
 add(read("node_modules/cytoscape/LICENSE"), "Cytoscape.js");
+for (const name of ["d3-force", "d3-dispatch", "d3-quadtree", "d3-timer"]) {
+  const { version, license } = JSON.parse(read(`node_modules/${name}/package.json`));
+  declare(`${name} ${version}`, license, `https://github.com/d3/${name}`);
+  add(read(`node_modules/${name}/LICENSE`), name);
+}
 const yaml = JSON.parse(read("node_modules/yaml/package.json"));
 declare(`yaml ${yaml.version}`, "ISC", "https://eemeli.org/yaml");
 add(read("node_modules/yaml/LICENSE"), "yaml");

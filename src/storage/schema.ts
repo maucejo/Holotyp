@@ -2,7 +2,7 @@
  * Version of the index. Increase it when the tables change, but also when the parser
  * extracts different data: existing indexes are then rebuilt instead of migrated.
  */
-export const indexVersion = 11;
+export const indexVersion = 12;
 
 export const schema = `
 CREATE TABLE index_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -107,14 +107,17 @@ CREATE TABLE diagnostics (
   PRIMARY KEY (file, position)
 );
 
+-- Several entries can have the same key: the first one is used, the others are reported.
 CREATE TABLE citations (
-  key TEXT PRIMARY KEY,
+  position INTEGER PRIMARY KEY,
+  key TEXT NOT NULL,
   type TEXT NOT NULL, title TEXT,
   authors TEXT NOT NULL,          -- JSON: family names
   year TEXT,
   path TEXT NOT NULL,
   "start" INTEGER NOT NULL, "end" INTEGER NOT NULL
 );
+CREATE INDEX citations_key ON citations(key, position);
 
 CREATE VIRTUAL TABLE note_fts USING fts5(
   title, aliases, tags, description, body,

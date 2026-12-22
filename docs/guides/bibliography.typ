@@ -54,8 +54,16 @@ The path follows the #link("links.html#files")[rules of Typst]: from the root if
 
 Run #cmd[Open or Create Reading Note...]. Each reference of the list shows whether it already has a reading note, and how many notes cite it.
 
-A reading note is a note of type `literature` with the title of the reference. If you change its title, Holotyp no longer recognizes it as the note of this reference.
+A reading note is a note of type `literature` that names its reference with the property `citation-key`. You can change its title and move it freely:
+
+```typst
+  extra: (citation-key: "ewins2000"),
+```
+
+Holotyp writes this line when it creates the note. Add it to a note of type `literature` that you have written yourself to make it the reading note of a reference. Without this line, a note is recognized if it has the title of the reference.
 
 = If a key is not found
 
 The *Problems* panel reports a citation whose key is not in any bibliography file of the base. Check the spelling, and that the file is saved in the base, outside `packages/`, `templates/` and hidden folders.
+
+If two different references have the same key, Holotyp uses the first one, in the alphabetical order of the files, and reports the other. Change one of the keys. The same reference in several files is not a problem.

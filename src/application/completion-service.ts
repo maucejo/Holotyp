@@ -104,7 +104,8 @@ export class CompletionService {
     const bibliographies = new Set(this.#index.citations().map((entry) => entry.path));
     const fromRoot = typed.startsWith("/");
     const folder = path.split("/").slice(0, -1).join("/");
-    return (await this.#files.list())
+    // What cannot be read is not suggested.
+    return (await this.#files.list(() => {}))
       .map((file) => file.path)
       .filter((file) => !/\.(typ|bib)$/.test(file) && !bibliographies.has(file) && accepts(file))
       .flatMap((file) => {

@@ -27,6 +27,8 @@ main { position: absolute; inset: 0; }
 /* The graph avoids the controls, so that fitting it leaves every note visible. */
 #graph { position: absolute; top: calc(var(--controls, 50px) + 6px); left: 0; right: 240px; bottom: 44px; }
 main:has(> aside[hidden]) #graph { right: 0; }
+/* The positions of a large graph are being computed. */
+#graph.arranging { opacity: 0.25; }
 #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--vscode-descriptionForeground); pointer-events: none; }
 #tooltip {
   position: absolute; z-index: 3; max-width: 320px; padding: 8px 12px; pointer-events: none; overflow-wrap: anywhere;

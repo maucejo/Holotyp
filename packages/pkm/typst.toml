@@ -6,3 +6,8 @@ description = "Document layer of Holotyp: notes, anchors, links and inclusions."
 license = "MIT"
 compiler = "0.15.0"
 exclude = ["tests"]
+
+# Versions restarted at 0.1.0 with the first release of Holotyp. This tells them from those of the
+# packages made during its development, up to 0.13.0. Never remove it.
+[tool.holotyp]
+numbering = "release"

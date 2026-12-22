@@ -230,14 +230,17 @@ CREATE TABLE diagnostics (
   PRIMARY KEY (file, position)
 );
 
+-- Several entries can have the same key: the first one is used, the others are reported.
 CREATE TABLE citations (
-  key TEXT PRIMARY KEY,
+  position INTEGER PRIMARY KEY,
+  key TEXT NOT NULL,
   type TEXT NOT NULL, title TEXT,
   authors TEXT NOT NULL,          -- JSON: family names
   year TEXT,
   path TEXT NOT NULL,
   "start" INTEGER NOT NULL, "end" INTEGER NOT NULL
 );
+CREATE INDEX citations_key ON citations(key, position);
 
 CREATE VIRTUAL TABLE note_fts USING fts5(
   title, aliases, tags, description, body,
@@ -260,7 +263,8 @@ Projects are notes, so there is no `projects` table. `links` also covers resourc
 A full rebuild starts from an empty index. An incremental update receives a list of changed paths and applies the same steps to them. A path can be a folder, for instance after it has been renamed. Listed files are compared by hash, even if their date and size are unchanged. Both must produce the same result.
 
 - Operations that modify the index run one at a time, in a queue. Files are processed in batches, each in its own transaction, so as not to block the host process.
-- A file that cannot be read or causes an internal error is reported in the result and does not interrupt indexing. Its previous data is kept.
+- A file or folder that cannot be read, or a file that causes an internal error, is reported in the result and does not interrupt indexing. Its previous data is kept. Only an unavailable root makes the update fail, without changing the index.
+- Changed paths are indexed as they are written on the disk: where the file system ignores case, the old path of a file renamed from `Note.typ` to `note.typ` still leads to it.
 - File watching belongs to the adapter, which passes the changed paths to the engine.
 
 **Manifest.** It is written atomically, with sorted keys, and only if its content changes. Notes with a duplicated identifier are left out. A missing title is replaced with the file name. `destination` is not generated before step 6.
@@ -279,6 +283,7 @@ A full rebuild starts from an empty index. An incremental update receives a list
 | PKM406 | An inclusion between two notes of the same strongly connected component, or from a note to itself |
 | PKM407 | An item of `projects` that does not resolve to a note of type `project` |
 | PKM401, PKM408 | A relation that does not resolve, or that leads to a fragment or to the note itself |
+| PKM409 | A bibliography entry whose key is that of a previous one, by path then position. Not reported if both files describe the same reference (title, authors and year) |
 
 A reference to a duplicated identifier is reported as PKM401, with a message that mentions the duplication.
 
@@ -290,7 +295,7 @@ A reference to a duplicated identifier is reported as PKM401, with a message tha
 
 The three graphs are exposed separately. A note's references to itself are never listed as backlinks or dependencies. An orphan note has neither links, inclusions, relations nor project memberships, in either direction, with another note.
 
-**Graph view.** The engine gives a network: every note, the connections of the three graphs, and project memberships (from a note to each note of type `project` named in its `projects`), merged when they have the same kind, type and direction. Memberships are shown, not a fourth graph: they are neither backlinks nor relations. The view receives it whole and filters it by kind of connection, type, status, tag and orphan notes. It can be restricted to the notes around the active one, up to a given distance, whatever the direction of the connections. It is drawn by Cytoscape.js, bundled with the extension: nothing is loaded from the network. Types have a color and a shape, as colors alone cannot separate all of them. Titles longer than 30 characters are cut after a word; the whole title is shown for the note under the pointer, for the active note and in the tooltip. The controls float above the graph, which avoids them.
+**Graph view.** The engine gives a network: every note, the connections of the three graphs, and project memberships (from a note to each note of type `project` named in its `projects`), merged when they have the same kind, type and direction. Memberships are shown, not a fourth graph: they are neither backlinks nor relations. The view receives it whole and filters it by kind of connection, type, status, tag and orphan notes. It can be restricted to the notes around the active one, up to a given distance, whatever the direction of the connections. It is drawn by Cytoscape.js, bundled with the extension: nothing is loaded from the network. Above 150 notes, the positions are computed by `d3-force` in slices of about 12 ms, so that the view stays responsive. Types have a color and a shape, as colors alone cannot separate all of them. Titles longer than 30 characters are cut after a word; the whole title is shown for the note under the pointer, for the active note and in the tooltip. The controls float above the graph, which avoids them.
 
 **Search** uses `note_fts`, ignoring case, diacritics and ligatures. Each word typed is a prefix, and all words must be present. The user's input is escaped: FTS5 operators are not exposed. Results are ranked with `bm25`, giving more weight to the title, then to aliases and tags. They can be filtered by type, status, tag and project, and come with an excerpt of the content.
 
@@ -352,7 +357,7 @@ The inclusions of a note are followed through the parts included: if a document 
 
 `NoteService.capture` creates a note of type `capture` in `inbox/`. `NoteService.convert` gives the edit that changes the type of a note and, if the note is in the usual folder of its current type, its new path.
 
-`BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note that has its title. A new one contains the citation and the bibliography, so that it compiles on its own.
+`BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note whose `extra` has its key in `citation-key`, or else, for a note without this property, the one that has its title. A new one has this property and contains the citation and the bibliography, so that it compiles on its own.
 
 `DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out. The page receives texts that are ready to be displayed, and identifies items by numbers: it never sends back a path.
 

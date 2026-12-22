@@ -10,9 +10,21 @@ export class NodeFileStore implements FileStore {
     this.#root = resolve(root);
   }
 
-  async list(): Promise<FileInfo[]> {
+  async list(onFailure?: (path: string, error: unknown) => void): Promise<FileInfo[]> {
     const files: FileInfo[] = [];
-    const visit = async (folder: string): Promise<void> => {
+    const attempt = async (path: string, action: () => Promise<void>): Promise<void> => {
+      try {
+        await action();
+      } catch (error) {
+        // Without its root, a base is not empty: it is unavailable.
+        if (path === "") throw error;
+        // Deleted since its folder was read.
+        if (isMissing(error)) return;
+        if (!onFailure) throw error;
+        onFailure(path, error);
+      }
+    };
+    const visit = (folder: string): Promise<void> => attempt(folder, async () => {
       const entries = await readdir(join(this.#root, folder), { withFileTypes: true });
       for (const entry of entries) {
         if (entry.name.startsWith(".")) continue;
@@ -21,11 +33,13 @@ export class NodeFileStore implements FileStore {
           await visit(path);
         } else {
           // Links to files are followed, but not links to folders, which may be circular.
-          const info = await this.stat(path);
-          if (info) files.push(info);
+          await attempt(path, async () => {
+            const info = await this.stat(path);
+            if (info) files.push(info);
+          });
         }
       }
-    };
+    });
     await visit("");
     return files;
   }
@@ -39,11 +53,35 @@ export class NodeFileStore implements FileStore {
         ? { path, mtime: Math.trunc(stats.mtimeMs), size: stats.size }
         : undefined;
     } catch (error) {
-      if (["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) {
-        return undefined;
-      }
+      if (isMissing(error)) return undefined;
       throw error;
     }
+  }
+
+  async actualPaths(paths: string[]): Promise<Map<string, string>> {
+    const folders = new Map<string, Promise<Set<string>>>();
+    const namesIn = (folder: string) => {
+      let names = folders.get(folder);
+      if (!names) {
+        // Names that cannot be read are kept as they are given.
+        names = readdir(join(this.#root, folder)).then((all) => new Set(all), () => new Set<string>());
+        folders.set(folder, names);
+      }
+      return names;
+    };
+    const result = new Map<string, string>();
+    for (const path of paths) {
+      let actual = "";
+      for (const segment of path.split("/")) {
+        const names = await namesIn(actual);
+        const name = names.has(segment)
+          ? segment
+          : ([...names].find((item) => comparable(item) === comparable(segment)) ?? segment);
+        actual = actual === "" ? name : `${actual}/${name}`;
+      }
+      result.set(path, actual);
+    }
+    return result;
   }
 
   async read(path: string): Promise<string> {
@@ -99,4 +137,13 @@ export class NodeFileStore implements FileStore {
     if (location === undefined) throw new Error(`Path outside the knowledge base: ${path}`);
     return location;
   }
+}
+
+function isMissing(error: unknown): boolean {
+  return ["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "");
+}
+
+/** Form in which two names of the same file are equal, if the file system ignores case. */
+function comparable(name: string): string {
+  return name.normalize("NFC").toLowerCase();
 }

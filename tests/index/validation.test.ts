@@ -37,6 +37,28 @@ test("resources and citations", async () => {
   expect(base.index.citations()).toEqual([]);
 });
 
+test("duplicated citation keys", async () => {
+  const { base, codes } = await validate({
+    "a.typ": simple(1, '#citation("k")'),
+    "a/refs.bib": "@book{k, title = {One}, year = 2001}\n@book{same, title = {Same}}\n@book{twice, title = {T}}\n@book{twice, title = {T}}",
+    "b/refs.bib": "@book{same, title = {{Same}}}\n@book{k, title = {Two}}",
+  });
+  // The same reference in the bibliographies of two documents is not a problem.
+  expect(codes).toEqual({ "a/refs.bib": ["PKM409"], "b/refs.bib": ["PKM409"] });
+  const [other] = (await validateBase(base.index, base.files)).get("b/refs.bib")!;
+  expect(other!.message).toBe("The key `k` is already used in `a/refs.bib`: this entry is ignored.");
+  expect(base.index.citations().map(({ key, path }) => [key, path])).toEqual([
+    ["k", "a/refs.bib"], ["same", "a/refs.bib"], ["twice", "a/refs.bib"],
+  ]);
+  expect(base.manifest().citations).toEqual(["k", "same", "twice"]);
+
+  // The other entry takes over, even if its file has only ever given duplicates.
+  base.remove("a");
+  await base.indexer.update(["a"]);
+  expect(await base.codes()).toEqual({});
+  expect(base.index.citations().map(({ key, title }) => [key, title])).toEqual([["k", "Two"], ["same", "Same"]]);
+});
+
 test("paths relative to the note, and bibliographies in any folder", async () => {
   const { base, codes } = await validate({
     "projects/a/note.typ": simple(1, [

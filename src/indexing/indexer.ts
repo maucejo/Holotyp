@@ -21,6 +21,8 @@ export interface IndexResult {
   failures: { path: string; message: string }[];
 }
 
+type Failures = IndexResult["failures"];
+
 /** Files processed between two pauses, so as not to block the host process. */
 const batchSize = 50;
 
@@ -66,7 +68,8 @@ export class Indexer {
   }
 
   async #updateAll(): Promise<IndexResult> {
-    const files = await this.#files.list();
+    const failures: Failures = [];
+    const files = await this.#list(failures);
     const known = this.#knownFiles();
     const notes = files.filter(({ path }) => isNotePath(path));
     const present = new Set(notes.map(({ path }) => path));
@@ -74,8 +77,8 @@ export class Indexer {
       const previous = known.get(path);
       return previous?.mtime !== mtime || previous.size !== size;
     });
-    const deleted = [...known.keys()].filter((path) => !present.has(path));
-    return this.#process(changed, deleted, files.filter(({ path }) => isBibliographyPath(path)));
+    const deleted = [...known.keys()].filter((path) => !present.has(path) && !isUnread(path, failures));
+    return this.#process(changed, deleted, files.filter(({ path }) => isBibliographyPath(path)), failures);
   }
 
   async #update(paths: string[]): Promise<IndexResult> {
@@ -84,43 +87,62 @@ export class Indexer {
     const deleted = new Set<string>();
     let bibliography = paths.some(isBibliographyPath);
     let all: FileInfo[] | undefined;
+    const failures: Failures = [];
 
+    const existing = new Map<string, FileInfo>();
+    const missing: string[] = [];
     for (const path of new Set(paths)) {
-      const info = await this.#files.stat(path);
-      if (info) {
-        if (isNotePath(path)) changed.set(path, info);
-        continue;
+      try {
+        const info = await this.#files.stat(path);
+        if (info) existing.set(path, info);
+        else missing.push(path);
+      } catch (error) {
+        failures.push(failure(path, error));
       }
+    }
+    // After `Note.typ` has been renamed to `note.typ`, some file systems still find the old path.
+    for (const [path, actual] of await this.#files.actualPaths([...existing.keys()])) {
+      if (actual !== path && known.has(path)) deleted.add(path);
+      if (isNotePath(actual)) changed.set(actual, { ...existing.get(path)!, path: actual });
+    }
+    for (const path of missing) {
       // A deleted file, or a folder that has been created, deleted or renamed.
-      all ??= await this.#files.list();
+      all ??= await this.#list(failures);
       const contained = all.filter((file) => isInside(file.path, path));
       for (const file of contained) if (isNotePath(file.path)) changed.set(file.path, file);
       for (const file of known.keys()) {
-        if (file === path || isInside(file, path)) deleted.add(file);
+        if ((file === path || isInside(file, path)) && !isUnread(file, failures)) deleted.add(file);
       }
       // The folder may contain bibliography files, or have contained some.
       bibliography ||=
         contained.some((file) => isBibliographyPath(file.path)) ||
-        this.#index.citations().some((citation) => citation.path === path || isInside(citation.path, path));
+        this.#entries().some((citation) => citation.path === path || isInside(citation.path, path));
     }
     for (const path of changed.keys()) deleted.delete(path);
 
-    if (bibliography) all ??= await this.#files.list();
+    if (bibliography) all ??= await this.#list(failures);
     return this.#process(
       [...changed.values()],
       [...deleted],
       bibliography ? all?.filter(({ path }) => isBibliographyPath(path)) : undefined,
+      failures,
     );
+  }
+
+  /** Files that can be read. The others are added to `failures`. */
+  #list(failures: Failures): Promise<FileInfo[]> {
+    return this.#files.list((path, error) => failures.push(failure(path, error)));
   }
 
   async #process(
     changed: FileInfo[],
     deleted: string[],
     bibliography: FileInfo[] | undefined,
+    unread: Failures,
   ): Promise<IndexResult> {
-    const result: IndexResult = { updated: [], deleted: [...deleted].sort(), failures: [] };
+    const result: IndexResult = { updated: [], deleted: [...deleted].sort(), failures: [...unread] };
     const fail = (path: string, error: unknown) => {
-      result.failures.push({ path, message: error instanceof Error ? error.message : String(error) });
+      result.failures.push(failure(path, error));
     };
     const known = this.#knownFiles();
     this.#index.apply(deleted.map((path) => ({ type: "delete", path })));
@@ -147,7 +169,7 @@ export class Indexer {
     }
 
     if (bibliography) {
-      const citations: BibliographyEntry[] = [];
+      const citations: BibliographyEntry[] = this.#entries().filter(({ path }) => isUnread(path, unread));
       for (const { path } of bibliography) {
         try {
           for (const { start, end, ...entry } of bibliographyEntries(path, await this.#files.read(path))) {
@@ -155,9 +177,11 @@ export class Indexer {
           }
         } catch (error) {
           fail(path, error);
-          citations.push(...this.#index.citations().filter((citation) => citation.path === path));
+          citations.push(...this.#entries().filter((citation) => citation.path === path));
         }
       }
+      // The entry used for a duplicated key must not depend on the order in which files are listed.
+      citations.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : a.range.start - b.range.start));
       this.#index.setCitations(citations);
     }
 
@@ -168,6 +192,11 @@ export class Indexer {
     }
     result.updated.sort();
     return result;
+  }
+
+  /** Every entry of the bibliography files, including those whose key is duplicated. */
+  #entries(): BibliographyEntry[] {
+    return [...this.#index.citations(), ...this.#index.duplicateCitations()];
   }
 
   async #writeManifest(): Promise<void> {
@@ -181,4 +210,13 @@ export class Indexer {
   #knownFiles(): Map<string, FileState> {
     return new Map(this.#index.files().map((file) => [file.path, file]));
   }
+}
+
+function failure(path: string, error: unknown): Failures[number] {
+  return { path, message: error instanceof Error ? error.message : String(error) };
+}
+
+/** Whether a file, or a folder that contains it, could not be read: it may still exist. */
+function isUnread(path: string, failures: Failures): boolean {
+  return failures.some((item) => item.path === path || isInside(path, item.path));
 }

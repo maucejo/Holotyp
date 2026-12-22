@@ -130,7 +130,20 @@ export class SqliteIndexStore implements IndexStore {
   }
 
   citations(): BibliographyEntry[] {
-    return this.#all("SELECT * FROM citations ORDER BY key").map((row) => ({
+    return this.#citations("=");
+  }
+
+  duplicateCitations(): BibliographyEntry[] {
+    return this.#citations(">");
+  }
+
+  /** Entries that are the first with their key (`=`), or the others (`>`). */
+  #citations(comparison: "=" | ">"): BibliographyEntry[] {
+    return this.#all(
+      `SELECT * FROM citations c
+       WHERE position ${comparison} (SELECT MIN(position) FROM citations WHERE key = c.key)
+       ORDER BY key, position`,
+    ).map((row) => ({
       key: row.key as string,
       type: row.type as string,
       ...optional({ title: row.title as string | null, year: row.year as string | null }),
@@ -143,12 +156,9 @@ export class SqliteIndexStore implements IndexStore {
   setCitations(citations: BibliographyEntry[]): void {
     this.#transaction(() => {
       this.#run("DELETE FROM citations");
-      for (const { key, type, title, authors, year, path, range: { start, end } } of citations) {
-        this.#run(
-          "INSERT OR IGNORE INTO citations VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-          key, type, title ?? null, JSON.stringify(authors), year ?? null, path, start, end,
-        );
-      }
+      citations.forEach(({ key, type, title, authors, year, path, range: { start, end } }, position) => {
+        this.#values("citations", position, key, type, title, JSON.stringify(authors), year, path, start, end);
+      });
     });
   }
 

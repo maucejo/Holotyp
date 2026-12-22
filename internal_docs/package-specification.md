@@ -1,6 +1,6 @@
 # `pkm` package specification
 
-Package version: **0.10.1**. Manifest version: **1**. Status: **accepted**.
+Package version: **0.1.0**. Manifest version: **1**. Status: **accepted**.
 
 This document defines the behavior of the `pkm` Typst package and the manifest it reads. It is intended for developers of the package and of the engine that generates the manifest. The syntax of the calls is defined in the [document format specification](document-specification.md), which takes precedence.
 
@@ -49,7 +49,7 @@ The package is used through `/pkm.typ`, at the root of the knowledge base:
 2. replaces the content of `packages/pkm/`, including any local change made there;
 3. adds to `pkm.typ` the functions and parameters it lacks, without changing the rest. If its structure is not the expected one, it is left as is and Holotyp says so.
 
-Notes and templates are not modified. A package that is a symbolic link is not updated. The version in `packages/pkm/typst.toml` must be increased with every change to the package, since it is what triggers the update.
+Notes and templates are not modified. A package that is a symbolic link is not updated. The version in `packages/pkm/typst.toml` must be increased with every change to the package, since it is what triggers the update. Versions restarted at 0.1.0 with the first release: `numbering = "release"`, under `[tool.holotyp]` in the same file, tells released packages from those made before. A package above 0.1.0 without it is always outdated.
 
 ## 2. Manifest
 

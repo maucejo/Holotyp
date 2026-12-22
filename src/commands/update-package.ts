@@ -52,7 +52,7 @@ export async function offerPackageUpdate(
   baseFiles: vscode.Uri,
   state: vscode.Memento,
 ): Promise<void> {
-  const { installed, available, outdated } = await packageStatus(
+  const { installed, available, outdated, isPrerelease } = await packageStatus(
     base.folder.fsPath,
     baseFiles.fsPath,
   );
@@ -60,7 +60,9 @@ export async function offerPackageUpdate(
   if (!outdated || state.get(key) === available) return;
   const [update, ignore] = ["Update", "Skip This Version"];
   const choice = await vscode.window.showInformationMessage(
-    `The pkm package of this knowledge base can be updated from ${installed ?? ""} to ${available}. Your notes will not be modified.`,
+    isPrerelease
+      ? `The pkm package of this knowledge base (${installed}) was made before the first release of Holotyp, when versions restarted at 0.1.0. It can be updated to ${available}. Your notes will not be modified.`
+      : `The pkm package of this knowledge base can be updated from ${installed ?? ""} to ${available}. Your notes will not be modified.`,
     update,
     ignore,
   );

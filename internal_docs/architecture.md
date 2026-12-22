@@ -86,6 +86,9 @@ It must therefore be possible for a note to be:
 | ADR-038 | The design of the notes can be replaced for a whole base: `setup(theme: f)` in `/pkm.typ` names a function `f(note, body)` written in the base. Notes keep `#show: theme`, inclusions still ignore the design, and `default-theme` lets a design build on that of the package | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
 | ADR-039 | Bibliography files (`.bib`, `.yml`, `.yaml`) and resources can be in any folder of the base. Paths follow Typst: from the root with `/`, otherwise from the folder of the note; the engine resolves them for validation, navigation and completion, and the package for `resource-link`, including inside inclusions | Accepted | [Doc. § 5](document-specification.md#5-references) |
 | ADR-040 | The graph view shows project memberships (`projects` in the metadata) as a fourth kind of connection, with its own line and filter. They stay out of the knowledge graph and the dependency graph: no backlink, no relation, no inclusion; a member of a project is not an orphan | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
+| ADR-041 | A reading note names its reference with the custom property `citation-key` in `extra`, so that its title can change; the format does not change, and notes without it are still recognized by their title | Accepted | [Core § 8](core-specification.md#8-services) |
+| ADR-042 | Above 150 notes, the graph is arranged by `d3-force`, bundled in the webview, in short slices. The layout of Cytoscape.js blocks the view for seconds on large bases; it is kept for small graphs | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
+| ADR-043 | The versions of the package restarted at 0.1.0 with the first release. `numbering = "release"` in `typst.toml` identifies released packages, so that those made during the development, up to 0.13.0, are updated even when released versions reach the same numbers | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
 
 ## 3. Document model
 
@@ -489,7 +492,7 @@ Stack selected for the first implementation:
 | Index | SQLite (`node:sqlite`) |
 | Search | SQLite FTS5 |
 | Graph | Internal graph model |
-| Visualization | Cytoscape.js |
+| Visualization | Cytoscape.js, d3-force |
 | Bibliography | BibTeX, Hayagriva (YAML) |
 | Tests | Vitest |
 | Version control | Git |
