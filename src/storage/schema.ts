@@ -2,7 +2,7 @@
  * Version of the index. Increase it when the tables change, but also when the parser
  * extracts different data: existing indexes are then rebuilt instead of migrated.
  */
-export const indexVersion = 12;
+export const indexVersion = 13;
 
 export const schema = `
 CREATE TABLE index_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);

@@ -9,7 +9,7 @@
 
 #title()
 
-#lead[These properties are the arguments of `note`. Values are literals: strings, numbers, dates, arrays and dictionaries.]
+#lead[These properties are the arguments of `note`. Values are literals: strings, numbers, dates, arrays and dictionaries. The title can also be formatted content.]
 
 = Properties
 
@@ -18,7 +18,7 @@
   table.header([Property], [Type], [Required], [Content]),
   [`schema-version`], [integer], [Yes], [Version of the format of the declaration: `1`. See #link(<schema-version>)[Schema version]],
   [`id`], [string], [Yes], [Unique identifier (UUID in lowercase)],
-  [`title`], [string], [Yes], [Title of the note],
+  [`title`], [string or content], [Yes], [Title of the note: `"Damping"`, or `[*Damping* ratio]` to format it. See #link("../guides/notes.html#formatted-title")[Format the title]],
   [`type`], [string], [Yes], [Lowercase letters, digits and hyphens],
   [`status`], [string], [Yes], [`draft`, `stable` or `archived`],
   [`created`], [date], [Yes], [Date of creation],

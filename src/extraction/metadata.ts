@@ -7,6 +7,7 @@ import {
 import { isTypeName, isUuid, schemaVersion, statuses } from "../domain/identifiers.ts";
 import type { Declaration, NoteMetadata, Relation } from "../domain/parsed-file.ts";
 import { childOf, textOf, type SyntaxNode, type SyntaxTree } from "../parser/syntax.ts";
+import { plainText } from "./text.ts";
 import { expressions, NotStatic, readPair, readValue, toPlain, type StaticValue } from "./values.ts";
 
 const required = ["schema-version", "id", "title", "type", "status", "created"];
@@ -15,6 +16,9 @@ const optional = ["author", "modified", "tags", "aliases", "description", "proje
 /** Messages about a property or a type of relation, given its name. */
 const expected = {
   string: (name: string) => `\`${name}\` must be a string.`,
+  title: (name: string) =>
+    `\`${name}\` must be a string, or content in brackets such as \`[A *title*]\`.`,
+  text: (name: string) => `\`${name}\` must contain text.`,
   integer: (name: string) => `\`${name}\` must be an integer.`,
   date: (name: string) =>
     `\`${name}\` must be a date: \`datetime(year: .., month: .., day: ..)\`.`,
@@ -77,9 +81,16 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
       range: { start: node.start, end: node.end },
       value: { start: pair.value.start, end: pair.value.end },
     });
+    if (name === "title" && pair.value.kind === "ContentBlock") {
+      // Displayed by the package as it is written. The engine only needs its text.
+      const { start, end } = pair.value;
+      values.set(name, { start, end, type: "string", value: plainText(tree, pair.value) });
+      continue;
+    }
     const value = readValue(tree, pair.value);
     if (value instanceof NotStatic) {
-      report("PKM104", `\`${name}\` must be a literal value.`, value.node);
+      const text = name === "title" ? expected.title(name) : `\`${name}\` must be a literal value.`;
+      report("PKM104", text, value.node);
     } else {
       values.set(name, value);
     }
@@ -101,8 +112,13 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
   };
 
   const isFilled = (value: string) => value.trim() !== "";
-  const string = (name: string, check: (value: string) => boolean = () => true, expectation: Expectation = expected.string) => {
-    const value = typed(name, "string", expected.string);
+  const string = (
+    name: string,
+    check: (value: string) => boolean = () => true,
+    expectation: Expectation = expected.string,
+    typeExpectation: Expectation = expected.string,
+  ) => {
+    const value = typed(name, "string", typeExpectation);
     if (!value) return undefined;
     if (!check(value.value)) {
       report("PKM106", expectation(name), value);
@@ -193,7 +209,7 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
   const extra = typed("extra", "dictionary", expected.dictionary);
   const metadata = defined({
     schemaVersion: version?.value,
-    title: string("title", isFilled, expected.filled),
+    title: string("title", isFilled, expected.text, expected.title),
     type,
     status: string("status", (value) => statuses.includes(value), expected.status),
     created: date("created"),

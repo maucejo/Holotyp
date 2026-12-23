@@ -34,7 +34,7 @@ npm install
 npm run package
 ```
 
-The last command creates `holotyp-0.3.0.vsix`. To install it:
+The last command creates `holotyp-0.3.1.vsix`. To install it:
 
 + Open the Command Palette with #keys("Ctrl", "Shift", "P"), or #keys("Cmd", "Shift", "P") on macOS.
 + Run *Extensions: Install from VSIX...* and choose the file.

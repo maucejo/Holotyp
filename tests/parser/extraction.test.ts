@@ -50,6 +50,31 @@ describe("metadata", () => {
     );
   });
 
+  test("a title can be content, read as plain text", () => {
+    const title = (value: string) => parser.parse(note("Body", { title: value }));
+    for (const [value, text] of [
+      ["[Title]", "Title"],
+      ["[The *Kalman* _filter_: `code` \\& $H^oo$ --- a review]", "The Kalman filter: code & H^oo — a review"],
+      ["[\n    On two \\\n    lines // comment\n  ]", "On two lines"],
+      ["[A #text(red)[red] #smallcaps[word]]", "A red word"],
+    ] as const) {
+      const { note: metadata, diagnostics } = title(value);
+      expect(diagnostics).toEqual([]);
+      expect(metadata?.title).toBe(text);
+    }
+    // The declaration is not part of the body, and references in it are not links of the note.
+    const { text, references } = title(`[See #note-ref("${id}")]`);
+    expect([text, references]).toEqual(["Body", []]);
+    for (const [value, code] of [["[]", "PKM106"], ["[#image(\"/a.png\")]", "PKM106"], ["3", "PKM105"], ["$x$", "PKM104"]] as const) {
+      const { note: metadata, diagnostics } = title(value);
+      expect(diagnostics.map((item) => item.code)).toEqual([code]);
+      expect(metadata).toBeDefined();
+      expect(metadata).not.toHaveProperty("title");
+    }
+    // Only the title: the other properties are data.
+    expect(codes(note("", { description: "[Text]" }))).toEqual(["PKM104"]);
+  });
+
   test("comments between arguments", () => {
     const result = parser.parse(note("", { tags: '( // one\n "a", /* two */ "b" )' }));
     expect(result.note?.tags).toEqual(["a", "b"]);

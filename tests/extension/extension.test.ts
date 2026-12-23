@@ -167,9 +167,9 @@ export async function run(): Promise<void> {
   assert.equal(base.workspace.notes.get("inbox/une-idee.typ")?.title, "Une idée");
 
   // The same for a type of another list, then for a new one.
-  for (const [picks, answers, type] of [
-    [["Other...", "research"], ["Autre"], "research"],
-    [["Other...", "New type..."], ["field-trip", "Autre"], "field-trip"],
+  for (const [picks, answers, type, file] of [
+    [["Other...", "research"], ["Autre"], "research", "notes/autre.typ"],
+    [["Other...", "New type..."], ["field-trip", "Sortie"], "field-trip", "notes/sortie.typ"],
   ] as const) {
     const [labels, texts] = [[...picks], [...answers]];
     Object.assign(vscode.window, {
@@ -184,12 +184,12 @@ export async function run(): Promise<void> {
     } finally {
       Object.assign(vscode.window, { showQuickPick, showInputBox });
     }
-    assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, path("notes/autre.typ"));
-    assert.equal(base.workspace.notes.get("notes/autre.typ")?.type, type);
+    assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, path(file));
+    assert.equal(base.workspace.notes.get(file)?.type, type);
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    rmSync(path("notes/autre.typ"));
-    await eventually("note of another type deleted", () => base.workspace.notes.get("notes/autre.typ") === undefined);
+    rmSync(path(file));
+    await eventually("note of another type deleted", () => base.workspace.notes.get(file) === undefined);
   }
   await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   // VSCode reports nothing for a file deleted just after its creation: wait for its event.

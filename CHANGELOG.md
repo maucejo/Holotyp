@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the format of the notes; the change is then described here.
 
+## 0.3.1
+
+The index is rebuilt automatically the first time a base is opened with this version.
+
+### Added
+
+- The title of a note can be formatted: write it in brackets, such as `title: [The _Kalman_ filter]`. Views, search and references use its text without formatting.
+
 ## 0.3.0
 
 ### Added

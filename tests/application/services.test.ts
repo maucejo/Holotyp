@@ -397,6 +397,18 @@ test.skipIf(process.getuid?.() === 0)("an unreadable folder prevents neither cre
   }
 });
 
+test("a title written as content is found, listed and referenced by its text", async () => {
+  const { notes, search, links, root } = await open({
+    "a.typ": simple(1, "", { title: "[The *Kalman* filter]" }),
+    "b.typ": simple(2, `#note-ref("${uuid(1)}")`),
+  });
+  expect(notes.get("a.typ")?.title).toBe("The Kalman filter");
+  expect(search.query("kalman").map(({ path }) => path)).toEqual(["a.typ"]);
+  expect(links.destinations(simple(3, `#note-ref("${uuid(1)}")`), "c.typ")[0]?.title).toBe("The Kalman filter");
+  const manifest = JSON.parse(readFileSync(join(root, ".pkm/manifest.json"), "utf8")) as { notes: Record<string, { title: string }> };
+  expect(manifest.notes[uuid(1)]?.title).toBe("The Kalman filter");
+});
+
 test("groups of notes", async () => {
   const { notes } = await open({
     "a.typ": simple(1, "", { title: '"Note 10"', tags: '("B", "a", "b")', projects: `("${uuid(3)}", "${uuid(8)}")` }),

@@ -307,6 +307,14 @@ paged "theme on a single page" "$meta"'
   assert.eq(query(title).len(), 1)
 }'
 
+paged "title written as content" '#note(id: "x", title: [The *Kalman* filter $H^oo$], type: "concept")
+#show: theme
+#context {
+  assert.eq(query(title).len(), 1)
+  assert.eq(query(title).first().body, [The *Kalman* filter $H^oo$])
+  assert.eq(document.title, [The *Kalman* filter $H^oo$])
+}'
+
 paged "outline without headings" "$meta"'
 #show: theme.with(toc: true, abstract: [An *abstract*.])
 Text

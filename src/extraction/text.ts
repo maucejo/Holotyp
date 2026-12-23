@@ -5,7 +5,7 @@ const shorthands: Record<string, string> = {
 };
 
 /**
- * Text of a heading, without markup. Equations keep their source, and U+FFFC replaces the nodes
+ * Text of a heading or of a title, without markup. Equations keep their source, and U+FFFC replaces the nodes
  * chosen by `isPlaceholder`.
  */
 export function plainText(

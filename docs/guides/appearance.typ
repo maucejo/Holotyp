@@ -137,7 +137,7 @@ The function receives the content of the note, `body`, and a dictionary `note`:
 #table(
   columns: 2,
   table.header([Field], [Content]),
-  [`note.meta`], [Metadata of the note: `title`, `type`, `tags`, `created`... An empty dictionary in a document without `note`],
+  [`note.meta`], [Metadata of the note: `title`, `type`, `tags`, `created`... The title is a string, or content if the note #link("notes.html#formatted-title")[formats it]. An empty dictionary in a document without `note`],
   [`note.type`], [`name`, `label` (name displayed), `primary` and `secondary` (colors) of the type],
   [`note.author`], [Authors, as a list of names: that of the note, of `theme.with(author: ..)`, or of the base],
   [`note.abstract`], [Abstract: the `description` of the note, or the one given to `theme.with`, or `none`],

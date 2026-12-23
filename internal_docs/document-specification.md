@@ -73,6 +73,8 @@ Whitespace, line breaks and comments are allowed between elements. Strings follo
 
 Any other expression is rejected (PKM104): variable, concatenation, function call, conditional or content block `[...]`.
 
+**Exception: the title.** `title` also accepts a content block, `[...]`, which the package displays as it is written. The engine does not evaluate it: it reads its plain text by the same rules as a section heading ([§ 8](#8-extraction-rules)), without markup, with the source of equations. The value of a variable or of a function without a content block is therefore absent from it. This text must not be empty (PKM106); it is the title in the index, the manifest and the interface. References in the title are not indexed.
+
 > **Pitfall.** In Typst, `("a")` is a string and `("a",)` is an array. A single-element array requires a trailing comma. The PKM105 diagnostic should suggest this fix.
 
 ### 3.3. Properties
@@ -81,7 +83,7 @@ Any other expression is rejected (PKM104): variable, concatenation, function cal
 |---|---|---|---|
 | `schema-version` | integer | Yes | `1` for this version |
 | `id` | string | Yes | UUID, see [§ 4.1](#41-notes) |
-| `title` | string | Yes | Non-empty |
+| `title` | string or content block | Yes | Must contain text, see [§ 3.2](#32-static-values) |
 | `type` | string | Yes | See [§ 3.4](#34-document-types) |
 | `status` | string | Yes | `draft`, `stable` or `archived` |
 | `created` | date | Yes | Valid date |

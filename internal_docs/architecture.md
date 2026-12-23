@@ -89,6 +89,7 @@ It must therefore be possible for a note to be:
 | ADR-041 | A reading note names its reference with the custom property `citation-key` in `extra`, so that its title can change; the format does not change, and notes without it are still recognized by their title | Accepted | [Core § 8](core-specification.md#8-services) |
 | ADR-042 | Above 150 notes, the graph is arranged by `d3-force`, bundled in the webview, in short slices. The layout of Cytoscape.js blocks the view for seconds on large bases; it is kept for small graphs | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
 | ADR-043 | The versions of the package restarted at 0.1.0 with the first release. `numbering = "release"` in `typst.toml` identifies released packages, so that those made during the development, up to 0.13.0, are updated even when released versions reach the same numbers | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
+| ADR-044 | `title` accepts a content block besides a string, to format the title of a note. The engine reads its plain text from the syntax tree, without evaluating it: metadata remain static. The schema version stays at 1, as every existing declaration keeps its meaning; versions of Holotyp up to 0.3.0 report such a title (PKM104) but still index the note | Accepted | [Doc. § 3.2](document-specification.md#32-static-values) |
 
 ## 3. Document model
 
@@ -163,7 +164,7 @@ The full definition (values, constraints, diagnostics) is given in the [document
 | Property | Type | Required |
 |---|---|---|
 | `id` | Identifier | Yes |
-| `title` | String | Yes |
+| `title` | String or content | Yes |
 | `type` | Extensible enumeration | Yes |
 | `created` | Date | Yes |
 | `modified` | Date | No |

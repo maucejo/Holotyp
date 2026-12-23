@@ -195,7 +195,7 @@ A composite document can add its own rules after `theme`, except `#set page`: as
 
 | Field | Content |
 |---|---|
-| `meta` | Metadata of the note, `(:)` without a declaration |
+| `meta` | Metadata of the note, `(:)` without a declaration. `title` is a string or content |
 | `type` | `name` (`none` without a valid type), `label`, `primary` and `secondary` of the type |
 | `author` | Array of names: `theme.with(author: ..)`, else the note's, else the base's |
 | `abstract` | `theme.with(abstract: ..)` if given, else the note's `description`, or `none` |

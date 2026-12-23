@@ -56,7 +56,21 @@ The declaration comes first in the file, after the import of `pkm.typ`:
 - *Aliases* are other names, which search and completion also find.
 - *Schema version* is the version of the format of the declaration, `1` today. Holotyp writes it for you: see #link("../reference/metadata.html#schema-version")[Schema version].
 
-Values are written directly: Holotyp reads them without running the file, so a variable or a function call is an error. All properties are described in #link("../reference/metadata.html")[Metadata].
+Values are written directly: Holotyp reads them without running the file, so a variable or a function call is an error. Only the title can be #link(<formatted-title>)[formatted]. All properties are described in #link("../reference/metadata.html")[Metadata].
+
+= Format the title <formatted-title>
+
+Write the title in brackets instead of quotes to use Typst markup in it: emphasis, equations, colors or a line break.
+
+```typc
+  title: [The _Kalman_ filter and the $H_infinity$ norm],
+```
+
+The formatted title appears at the top of the note. Everywhere else, in the views, the search, the graph and the references from other notes, Holotyp uses its text without formatting:
+
+- An equation appears as it is written, here `H_infinity`. To choose the words of a reference, use `#note-link("<id>")[your text]`; to find the note by another name, add an alias.
+- Only text written in brackets is read: `#smallcaps[Kalman]` gives _Kalman_, but the value of a variable is unknown to Holotyp.
+- The brackets must enclose the whole title: `text(red)[Kalman]` is an error, `[#text(red)[Kalman]]` is not.
 
 = Add your own properties
 
