@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the format of the notes; the change is then described here.
 
+## 0.3.0
+
+### Added
+
+- *Create Note* offers other types than the standard ones under *Other...*: those that have a name and a color, those already used in the base, or a new one whose name you enter. *Process Capture...* offers them too.
+- The types `research`, `technical`, `method`, `teaching` and `collaboration` have their own symbol and color in the graph.
+
 ## 0.2.1
 
 The `pkm` package is now 0.1.1: Holotyp offers to update it in existing bases.

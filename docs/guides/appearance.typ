@@ -56,17 +56,17 @@ The six #link("notes.html#types")[standard types] also have a symbol in the grap
   [`composite`], [Synthesis], [#el("span", class: "ht-swatch", attrs: (style: "background: #7b1fa2"))[]`#7b1fa2`], [Star],
 )
 
-Five other types are not standard, but are common enough to have a name and a color of their own. Like #link("notes.html#own-types")[any type of your own], they have no template and appear in the graph as a gray pentagon:
+Five other types are not standard, but are common enough to have a name and a color of their own. Like #link("notes.html#own-types")[any type of your own], they have no template. They have their own symbol in the graph, where the types you add are gray pentagons:
 
 #table(
-  columns: 3,
-  table.header([Type], [Name in the notes], [Color]),
-  [`research`], [Research note], [#el("span", class: "ht-swatch", attrs: (style: "background: #a3164f"))[]`#a3164f`],
-  [`technical`], [Technical note], [#el("span", class: "ht-swatch", attrs: (style: "background: #00687f"))[]`#00687f`],
-  [`method`], [Method note], [#el("span", class: "ht-swatch", attrs: (style: "background: #6d4c41"))[]`#6d4c41`],
-  [`teaching`], [Teaching], [#el("span", class: "ht-swatch", attrs: (style: "background: #1557b0"))[]`#1557b0`],
-  [`collaboration`], [Collaboration], [#el("span", class: "ht-swatch", attrs: (style: "background: #5c6300"))[]`#5c6300`],
-  [Any other type], [Its name, capitalized], [#el("span", class: "ht-swatch", attrs: (style: "background: #616161"))[]`#616161`],
+  columns: 4,
+  table.header([Type], [Name in the notes], [Color], [In the graph]),
+  [`research`], [Research note], [#el("span", class: "ht-swatch", attrs: (style: "background: #a3164f"))[]`#a3164f`], [Plus sign],
+  [`technical`], [Technical note], [#el("span", class: "ht-swatch", attrs: (style: "background: #00687f"))[]`#00687f`], [Parallelogram],
+  [`method`], [Method note], [#el("span", class: "ht-swatch", attrs: (style: "background: #6d4c41"))[]`#6d4c41`], [Triangle pointing down],
+  [`teaching`], [Teaching], [#el("span", class: "ht-swatch", attrs: (style: "background: #1557b0"))[]`#1557b0`], [Bookmark],
+  [`collaboration`], [Collaboration], [#el("span", class: "ht-swatch", attrs: (style: "background: #5c6300"))[]`#5c6300`], [Bow tie],
+  [Any other type], [Its name, capitalized], [#el("span", class: "ht-swatch", attrs: (style: "background: #616161"))[]`#616161`], [Gray pentagon],
 )
 
 `types` in `pkm.typ` changes the name or the color of a type, or gives them to a type of your own:

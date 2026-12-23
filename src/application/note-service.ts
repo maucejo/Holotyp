@@ -32,6 +32,8 @@ export interface NoteKind {
 }
 
 const standardTypes = ["concept", "literature", "capture", "daily", "project", "composite"];
+/** Other types with a name and a color in the package: see `_palettes` in `packages/pkm/src/style.typ`. */
+export const namedTypes = ["research", "technical", "method", "teaching", "collaboration"];
 const defaultTemplate = "templates/note.typ";
 
 /** See § 3.4 of the document format specification. */
@@ -177,6 +179,29 @@ export class NoteService {
       .filter((path) => path !== defaultTemplate && !standard.some(({ template }) => template === path))
       .map((path) => ({ name: path.slice("templates/".length, -".typ".length), template: path }));
     return [...standard, ...custom];
+  }
+
+  /** Types that are not standard: those that the package names, then those already used in the base. */
+  otherTypes(): string[] {
+    const used = this.list().flatMap(({ type }) => type ?? []).sort();
+    return [...new Set([...namedTypes, ...used])].filter((type) => !standardTypes.includes(type));
+  }
+
+  /**
+   * `otherTypes` without those that have a template, which `kinds` lists. They use
+   * `templates/note.typ`: the list is empty without it.
+   */
+  async otherKinds(): Promise<NoteKind[]> {
+    const kinds = await this.kinds();
+    if (!(await this.#files.stat(defaultTemplate))) return [];
+    return this.otherTypes()
+      .filter((type) => !kinds.some(({ name }) => name === type))
+      .map((type) => ({ name: type, template: defaultTemplate, type }));
+  }
+
+  /** How to create a note of any type: with the template named after it, or else the default one. */
+  async kindOf(type: string): Promise<NoteKind> {
+    return (await this.kinds()).find(({ name }) => name === type) ?? { name: type, template: defaultTemplate, type };
   }
 
   /** Every note, sorted by path. */

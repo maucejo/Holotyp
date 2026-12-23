@@ -50,7 +50,7 @@ The *Tasks* view lists the tasks of every note, by due date. Tick one there or o
 
 = Evening: empty the inbox
 
-Run #cmd[Process Capture...], choose an idea, then what it becomes: a `concept`, a `literature` note or a `project`. Holotyp changes its type and moves it out of the inbox, without breaking any reference. Delete the ideas that no longer interest you, like any other file.
+Run #cmd[Process Capture...], choose an idea, then what it becomes: a `concept`, a `literature` note, a `project`, or another type with #cmd[Other...]. Holotyp changes its type and moves it out of the inbox, without breaking any reference. Delete the ideas that no longer interest you, like any other file.
 
 = Follow a project
 

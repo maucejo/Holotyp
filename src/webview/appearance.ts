@@ -15,6 +15,11 @@ const polygons = {
   hexagon: [-0.5, -0.9, 0.5, -0.9, 1, 0, 0.5, 0.9, -0.5, 0.9, -1, 0],
   pentagon: [0, -1, 1, -0.25, 0.62, 0.95, -0.62, 0.95, -1, -0.25],
   star: [0, -1, 0.28, -0.35, 1, -0.3, 0.45, 0.17, 0.62, 0.9, 0, 0.5, -0.62, 0.9, -0.45, 0.17, -1, -0.3, -0.28, -0.35],
+  plus: [-0.35, -1, 0.35, -1, 0.35, -0.35, 1, -0.35, 1, 0.35, 0.35, 0.35, 0.35, 1, -0.35, 1, -0.35, 0.35, -1, 0.35, -1, -0.35, -0.35, -0.35],
+  parallelogram: [-0.4, -0.75, 1, -0.75, 0.4, 0.75, -1, 0.75],
+  triangleDown: [-1, -0.85, 1, -0.85, 0, 1],
+  bookmark: [-0.75, -1, 0.75, -1, 0.75, 1, 0, 0.4, -0.75, 1],
+  bowtie: [-1, -0.9, 0, -0.3, 1, -0.9, 1, 0.9, 0, 0.3, -1, 0.9],
 } as const;
 
 export type Shape = "circle" | keyof typeof polygons;
@@ -27,9 +32,15 @@ const types: Record<string, [string, string, Shape]> = {
   daily: ["#2e7d32", "#6fb35f", "diamond"],
   project: ["#546e7a", "#9aaab3", "hexagon"],
   composite: ["#8e24aa", "#c07ddb", "star"],
+  // Not standard, but named by the package.
+  research: ["#c2185b", "#f0709c", "plus"],
+  technical: ["#00728a", "#4fb4ca", "parallelogram"],
+  method: ["#795548", "#bf9f92", "triangleDown"],
+  teaching: ["#1565c0", "#64a6ee", "bookmark"],
+  collaboration: ["#666d0c", "#b4bc4c", "bowtie"],
 };
 
-/** Other types share an appearance: their name is in the legend and the tooltips. */
+/** The types of the user share an appearance: their name is in the legend and the tooltips. */
 export function appearanceOf(type: string | undefined, dark: boolean): Appearance {
   const [light, night, shape] = types[type ?? ""] ?? ["#757575", "#a0a0a0", "pentagon"];
   return { color: dark ? night : light, shape };

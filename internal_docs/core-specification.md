@@ -328,7 +328,7 @@ Step 3 implements the following services:
 
 Besides note creation and the [package update](package-specification.md#1-configuration), which the user requests, the engine writes only in `.pkm/`.
 
-`NoteService.kinds` lists what can be created: the standard types, then the user's own templates. `templates/<type>.typ` is used for a type if it exists, and `templates/note.typ` otherwise.
+`NoteService.kinds` lists what can be created: the standard types, then the user's own templates. `templates/<type>.typ` is used for a type if it exists, and `templates/note.typ` otherwise. `NoteService.otherTypes` lists the types that are not standard: those named by the package, then those already used in the base. `NoteService.otherKinds` lists those of them without a template of their own, which use `templates/note.typ`. `NoteService.kindOf` gives the template of any type, including a new one.
 
 `CompletionService` works on the current content of a file, saved or not, even if it is incomplete: the source is parsed up to the cursor, where the string is closed. It suggests:
 

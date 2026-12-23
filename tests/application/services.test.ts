@@ -447,6 +447,43 @@ describe("note creation", () => {
     expect(await names({})).toEqual([]);
   });
 
+  test("other types", async () => {
+    const note = "templates/note.typ";
+    const { notes } = await open({
+      ...templates,
+      "templates/method.typ": template("note"),
+      "a.typ": simple(1, "", { type: '"survey"' }),
+      "b.typ": simple(2, "", { type: '"experiment"' }),
+      "c.typ": simple(3, "", { type: '"survey"' }),
+      "d.typ": simple(4, "", { type: '"teaching"' }),
+    });
+    expect(notes.otherTypes()).toEqual(
+      ["research", "technical", "method", "teaching", "collaboration", "experiment", "survey"],
+    );
+    // `method` has its own template: it is already among the main choices.
+    expect(await notes.otherKinds()).toEqual(
+      ["research", "technical", "teaching", "collaboration", "experiment", "survey"]
+        .map((type) => ({ name: type, template: note, type })),
+    );
+    expect(await notes.kindOf("method")).toEqual({ name: "method", template: "templates/method.typ" });
+    expect(await notes.kindOf("composite")).toMatchObject({ template: "templates/composite.typ" });
+    const { path } = await notes.create({ title: "Essai", ...(await notes.kindOf("field-trip")) });
+    expect(notes.get(path)).toMatchObject({ path: "notes/essai.typ", type: "field-trip" });
+    expect((await notes.otherKinds()).map(({ name }) => name)).toContain("field-trip");
+
+    const { notes: bare } = await open({ "templates/composite.typ": template("composite") });
+    expect(await bare.otherKinds()).toEqual([]);
+  });
+
+  test("the types named by the package can all be created", async () => {
+    const words = JSON.parse(
+      readFileSync(new URL("../../packages/pkm/src/i18n/en.json", import.meta.url), "utf8"),
+    ) as { types: Record<string, string> };
+    const { notes } = await open(templates);
+    const offered = [...(await notes.kinds()), ...(await notes.otherKinds())].map(({ name }) => name);
+    expect(offered).toEqual(expect.arrayContaining(Object.keys(words.types)));
+  });
+
   test("folders and existing files", async () => {
     const { notes, root } = await open({ ...templates, "notes/a.typ": "Mine." });
     const create = async (title: string, options: object = {}) =>

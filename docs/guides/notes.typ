@@ -26,6 +26,8 @@ Run #cmd[Create Note], choose a type and enter a title. Holotyp copies the match
   [`composite`], [A report, an article or a synthesis], [`publications/`],
 )
 
+For any other type, choose #cmd[Other...]. The list contains `research`, `technical`, `method`, `teaching` and `collaboration`, the types already used in the base, and #cmd[New type...] to enter #link(<own-types>)[a name of your own]. These notes use the default template and go to `notes/`.
+
 The folder is only a habit: you can move a note anywhere in the base, except in `packages/` and `templates/`.
 
 Each standard type has a name, displayed at the top of each page, a color and a symbol in the graph. #link("appearance.html#type-colors")[Colors of the types] shows them.
@@ -69,8 +71,8 @@ Put them in `extra`. Anything else in the declaration is reported as unknown, wh
 Any name in lowercase letters, digits and hyphens is a valid type, such as `experiment`. Such a type is searched, filtered and listed like any other, with three differences:
 
 - *Name and color.* By default, the note displays the name of the type with a capital letter, in gray. Five types, `research`, `technical`, `method`, `teaching` and `collaboration`, already have a name and a color. To choose them for your type, add it to `types` in `pkm.typ`, as shown in #link("appearance.html#type-colors")[Colors of the types].
-- *Graph.* Every type of your own appears as a gray pentagon, and the legend gives its name.
-- *Creation.* To create such notes from #cmd[Create Note], add a template, as explained below.
+- *Graph.* The same five types have their own symbol. Any other appears as a gray pentagon, and the legend gives its name.
+- *Creation.* In #cmd[Create Note], these types are under #cmd[Other...]. Add a template, as explained below, to give them their own content and to have them in the first list.
 
 = Make your own templates <templates>
 

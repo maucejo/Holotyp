@@ -165,6 +165,32 @@ export async function run(): Promise<void> {
   }
   assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, path("inbox/une-idee.typ"));
   assert.equal(base.workspace.notes.get("inbox/une-idee.typ")?.title, "Une idée");
+
+  // The same for a type of another list, then for a new one.
+  for (const [picks, answers, type] of [
+    [["Other...", "research"], ["Autre"], "research"],
+    [["Other...", "New type..."], ["field-trip", "Autre"], "field-trip"],
+  ] as const) {
+    const [labels, texts] = [[...picks], [...answers]];
+    Object.assign(vscode.window, {
+      showQuickPick: async (items: { label: string }[]) => {
+        const wanted = labels.shift();
+        return items.find(({ label }) => label === wanted);
+      },
+      showInputBox: async () => texts.shift(),
+    });
+    try {
+      await vscode.commands.executeCommand("holotyp.createNote");
+    } finally {
+      Object.assign(vscode.window, { showQuickPick, showInputBox });
+    }
+    assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, path("notes/autre.typ"));
+    assert.equal(base.workspace.notes.get("notes/autre.typ")?.type, type);
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    rmSync(path("notes/autre.typ"));
+    await eventually("note of another type deleted", () => base.workspace.notes.get("notes/autre.typ") === undefined);
+  }
   await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   // VSCode reports nothing for a file deleted just after its creation: wait for its event.
   await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -298,10 +324,14 @@ export async function run(): Promise<void> {
   await vscode.commands.executeCommand("holotyp.openDailyNote");
   assert.equal(vscode.window.activeTextEditor!.document.uri.fsPath, daily);
   const { showInputBox: input, showInformationMessage } = vscode.window;
+  const wantedTypes = ["concept", "Other...", "research"];
   Object.assign(vscode.window, {
     showInputBox: async () => "Piste",
     showInformationMessage: async () => undefined,
-    showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "concept"),
+    showQuickPick: async (items: { label: string }[]) => {
+      const wanted = wantedTypes.shift();
+      return items.find(({ label }) => label === wanted);
+    },
   });
   try {
     await vscode.commands.executeCommand("holotyp.capture");
@@ -309,6 +339,12 @@ export async function run(): Promise<void> {
     assert.equal(captured?.type, "capture");
     await vscode.window.showTextDocument(vscode.Uri.file(path("inbox/piste.typ")));
     await vscode.commands.executeCommand("holotyp.processCapture");
+    // A second one becomes a note of a type that is not standard.
+    await vscode.commands.executeCommand("holotyp.capture");
+    await vscode.window.showTextDocument(vscode.Uri.file(path("inbox/piste.typ")));
+    await vscode.commands.executeCommand("holotyp.processCapture");
+    assert.equal(base.workspace.notes.get("notes/piste-2.typ")?.type, "research");
+    await vscode.window.showTextDocument(vscode.Uri.file(path("notes/piste.typ")));
   } finally {
     Object.assign(vscode.window, { showInputBox: input, showInformationMessage, showQuickPick: pick });
   }
@@ -318,7 +354,7 @@ export async function run(): Promise<void> {
   assert.equal(base.workspace.notes.get("inbox/piste.typ"), undefined);
   await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   await new Promise((resolve) => setTimeout(resolve, 1500));
-  for (const file of ["notes/piste.typ", "notes/tasks.typ", "daily"]) rmSync(path(file), { recursive: true });
+  for (const file of ["notes/piste.typ", "notes/piste-2.typ", "notes/tasks.typ", "daily"]) rmSync(path(file), { recursive: true });
   await eventually("tasks and captures deleted", () => base.workspace.notes.list().length === 2);
   await vscode.window.showTextDocument(vscode.Uri.file(path("notes/a.typ")));
 

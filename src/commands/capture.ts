@@ -4,7 +4,7 @@ import type { BaseController } from "../extension/base-controller.ts";
 import type { BaseRegistry } from "../extension/base-registry.ts";
 import { textColumn } from "../extension/text-column.ts";
 import { chooseBase } from "./choose-base.ts";
-import { typeDescriptions } from "./create-note.ts";
+import { chooseOtherType, otherItem, typeDescriptions } from "./create-note.ts";
 import { editNote } from "./edit-note.ts";
 
 /** Records an idea in the inbox without leaving the current work. */
@@ -36,17 +36,24 @@ export async function processCapture(
   const { base, note } = target;
   const descriptions = typeDescriptions();
   const choice = await vscode.window.showQuickPick(
-    ["concept", "literature", "project"].map((type) => ({
-      label: type,
-      description: descriptions[type] ?? "",
-    })),
+    [
+      ...["concept", "literature", "project"].map((type) => ({
+        label: type,
+        description: descriptions[type] ?? "",
+      })),
+      otherItem,
+    ],
     { title: "Process Capture", placeHolder: "New type of the note" },
   );
   if (!choice) return;
+  const type = choice.label === otherItem.label
+    ? await chooseOtherType(base.workspace.notes.otherTypes(), "Process Capture")
+    : choice.label;
+  if (type === undefined) return;
 
   let destination = note.path;
   await editNote(base, note.path, async (source) => {
-    const { edit, path } = await base.workspace.notes.convert(note.path, source, choice.label);
+    const { edit, path } = await base.workspace.notes.convert(note.path, source, type);
     destination = path;
     return [edit];
   });

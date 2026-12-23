@@ -32,7 +32,7 @@ Run #cmd[Search Notes]. Results are updated as you type, with an extract of the 
 
 #shot("/images/graph.png", alt: "Graph with the panel of filters on the right")
 
-Each #link("notes.html#types")[standard type] of note has its symbol and its color. Other types share a gray pentagon, and the legend gives their names. A note with many connections is larger. A long title is shortened in the graph; the whole title appears when the pointer is over the note, and for the active note. Each kind of connection has its line:
+Each #link("notes.html#types")[standard type] of note has its symbol and its color, as do `research`, `technical`, `method`, `teaching` and `collaboration`: see #link("appearance.html#type-colors")[Colors of the types]. Other types share a gray pentagon, and the legend gives their names. A note with many connections is larger. A long title is shortened in the graph; the whole title appears when the pointer is over the note, and for the active note. Each kind of connection has its line:
 
 - a darker line with its name for a _relation_;
 - a thin line for a _link_;
