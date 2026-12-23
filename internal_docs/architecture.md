@@ -71,7 +71,7 @@ It must therefore be possible for a note to be:
 | ADR-023 | Typst's official parser, `typst-syntax`, is compiled to WebAssembly; extraction is written in TypeScript | Accepted | [Core § 3.1](core-specification.md#31-syntax) |
 | ADR-024 | The package is copied into the knowledge base and imported by its path, so that the base is self-contained | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
 | ADR-025 | A command initializes a knowledge base without modifying existing files; a folder is a base if it contains `pkm.typ` at its root | Accepted | [§ 10.1](#101-knowledge-base) |
-| ADR-026 | `#show: theme` applies the presentation of a standalone note, with the fonts chosen in `/pkm.typ`; inclusions ignore it | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
+| ADR-026 | `#show: theme` applies the presentation of a standalone note, with the fonts chosen in `/pkm.typ`, which `theme.with(fonts: ..)` can change usage by usage for a document; inclusions ignore it | Accepted | [Pkg. § 9](package-specification.md#9-presentation) |
 | ADR-027 | The package of a base is updated only at the user's request, after a backup in `.pkm/backup/`; `/pkm.typ` is completed, never replaced | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
 | ADR-028 | In compiled documents, a link to a note that has no published destination is a `vscode://` address made of its identifier, configured in `/pkm.typ` | Accepted | [Pkg. § 4](package-specification.md#4-links) |
 | ADR-029 | The preview of a note is delegated to the Tinymist extension, which is optional: everything else works without it | Accepted | [§ 2](#2-architecture-decisions) |

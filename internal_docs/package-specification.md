@@ -1,6 +1,6 @@
 # `pkm` package specification
 
-Package version: **0.1.0**. Manifest version: **1**. Status: **accepted**.
+Package version: **0.1.1**. Manifest version: **1**. Status: **accepted**.
 
 This document defines the behavior of the `pkm` Typst package and the manifest it reads. It is intended for developers of the package and of the engine that generates the manifest. The syntax of the calls is defined in the [document format specification](document-specification.md), which takes precedence.
 
@@ -186,11 +186,12 @@ Equations are numbered by [`equate`](https://typst.app/universe/package/equate),
 | `numbering` | Numbering of headings. Default: `"1.1."` |
 | `page` | Arguments of `set page`, such as `(margin: 2cm)` |
 | `author` | Replaces that of the note and of the base |
+| `fonts` | Replaces, usage by usage, the fonts given to `setup`: a usage left out keeps that of the base. Validated as in `setup` |
 | `lang`, `types`, `note-header` | Replace the values given to `setup` |
 
 A composite document can add its own rules after `theme`, except `#set page`: as the header is already displayed, it would start a new page. Use the `page` option instead.
 
-**Design of the base.** `theme: f` in `setup` replaces the design of the package with a function `f(note, body)`, written in a file of the base and imported by `/pkm.typ`. Any other value than `auto` or a function is an error. `#show: theme` and `theme.with(..)` then call `f`, inside `context`, after the fonts and the language of the base have been applied. `note` is a dictionary:
+**Design of the base.** `theme: f` in `setup` replaces the design of the package with a function `f(note, body)`, written in a file of the base and imported by `/pkm.typ`. Any other value than `auto` or a function is an error. `#show: theme` and `theme.with(..)` then call `f`, inside `context`, after the fonts and the language of the document, or else of the base, have been applied. `note` is a dictionary:
 
 | Field | Content |
 |---|---|
@@ -200,7 +201,7 @@ A composite document can add its own rules after `theme`, except `#set page`: as
 | `abstract` | `theme.with(abstract: ..)` if given, else the note's `description`, or `none` |
 | `toc` | Number of levels of the outline, or `none` |
 | `html` | Whether the document is exported to HTML |
-| `options` | Settings of the base (`lang`, `default-author`, `toc`, `types`, `note-header`, `fonts`) and every option of `theme.with(..)`, including unknown ones |
+| `options` | Settings of the base (`lang`, `default-author`, `toc`, `types`, `note-header`, `fonts`) and every option of `theme.with(..)`, including unknown ones. `fonts` contains the fonts of the base completed or replaced by those of the document |
 
 `default-theme(note, body)`, exported by `lib.typ`, applies the design of the package with the options of `note`: a design can add its own rules, then call it. Inclusions ignore a design of the base as they ignore that of the package; boxes and task details do not depend on it.
 
@@ -224,7 +225,7 @@ References in the abstract are indexed like the others. The abstract is not part
 
 In HTML export, only the content, the title, the abstract and the outline are kept.
 
-Fonts are chosen once, in `/pkm.typ`, so that documents look the same inside and outside VSCode:
+Fonts are chosen in `/pkm.typ`, so that documents look the same inside and outside VSCode. `theme.with(fonts: ..)` changes them for one document:
 
 ```typst
 fonts: (

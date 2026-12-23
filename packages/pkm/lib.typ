@@ -26,6 +26,7 @@
 /// - note-url (str, none): prefix of the links to notes without a destination, followed by the identifier.
 /// - link-color (color, none): color of links. `none` keeps that of the text.
 /// - fonts (dictionary): font families of the base, by usage: `body`, `raw` and `math`.
+///   `theme.with(fonts: ..)` changes some of them for a document.
 ///   Each one is a name or an array of names, by order of preference.
 /// - lang (str, none): language of the documents that use `theme`, such as `"fr"`.
 /// - author (str, array, none): author of the notes that do not declare one, displayed by `theme`.
@@ -55,12 +56,16 @@
   )
   let design = theme
 
-  for usage in fonts.keys() {
-    assert(usage in ("body", "raw", "math"), message: "unknown font usage: " + usage)
+  let check-fonts(fonts) = {
+    assert(type(fonts) == dictionary, message: "fonts must be a dictionary, such as (body: \"Lato\")")
+    for usage in fonts.keys() {
+      assert(usage in ("body", "raw", "math"), message: "unknown font usage: " + usage)
+    }
   }
+  check-fonts(fonts)
 
-  // Applies the fonts of the base. Usages without a font keep that of the document.
-  let with-fonts(body) = {
+  // Applies fonts, by usage. Usages without a font keep that of the document.
+  let with-fonts(fonts, body) = {
     show: it => if "body" in fonts { set text(font: fonts.body); it } else { it }
     show: it => if "raw" in fonts { show raw: set text(font: fonts.raw); it } else { it }
     show: it => if "math" in fonts {
@@ -77,11 +82,15 @@
   // presentation.
   let theme(body, ..options) = {
     mark("theme", body: body)
-    show: with-fonts
     let options = (
-      (lang: lang, default-author: author, toc: toc, types: types, note-header: note-header, fonts: fonts)
+      (lang: lang, default-author: author, toc: toc, types: types, note-header: note-header)
         + options.named()
     )
+    // The document changes only the usages it gives: the others keep the fonts of the base.
+    let own-fonts = options.at("fonts", default: (:))
+    check-fonts(own-fonts)
+    options.fonts = fonts + own-fonts
+    show: with-fonts.with(options.fonts)
     // A design of the base also receives the options that `themed` does not know.
     show: if design == auto { themed.with(..options) } else { custom-themed.with(design, ..options) }
     body
@@ -148,7 +157,7 @@
     // `theme` displays the header itself: content placed before it would be alone on a page.
     if note-header != none {
       context if query(<pkm-theme>).len() == 0 {
-        with-fonts(if note-header == auto { default-header(meta) } else { note-header(meta) })
+        with-fonts(fonts, if note-header == auto { default-header(meta) } else { note-header(meta) })
       }
     }
   }

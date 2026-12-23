@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the format of the notes; the change is then described here.
 
+## 0.2.1
+
+The `pkm` package is now 0.1.1: Holotyp offers to update it in existing bases.
+
+### Added
+
+- The fonts can be changed for one document, with `#show: theme.with(fonts: (body: "Lato"))`. The fonts you leave out are those of the base. Until now, this option was accepted but had no effect on the text, the code and the equations.
+
 ## 0.2.0
 
 The index is rebuilt automatically the first time a base is opened with this version.

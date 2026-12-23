@@ -191,6 +191,33 @@ doc "fonts" '#context assert.eq(text.font, "libertinus serif")
 `RAW-CHECKED` $x^2$'
 has RAW-CHECKED
 
+doc "fonts of a document" '#show: theme.with(fonts: (raw: "New Computer Modern", math: "New Computer Modern Math"))
+#context assert.eq(text.font, "dejavu sans mono")
+#show raw: it => context { assert.eq(text.font, "new computer modern"); it }
+#show math.equation: it => context { assert.eq(text.font.first(), "new computer modern math"); it }
+`RAW-CHECKED` $x^2$'
+has RAW-CHECKED
+
+doc "body font of a document" '#show: theme.with(fonts: (body: "New Computer Modern"))
+#context assert.eq(text.font, "new computer modern")
+#show raw: it => context { assert.eq(text.font, ("absent", "libertinus serif")); it }
+`RAW-CHECKED`'
+has RAW-CHECKED
+
+for fonts in '(boddy: "Lato")|unknown font usage: boddy' '"Lato"|fonts must be a dictionary'; do
+  printf '#import "/pkm.typ": *\n#show: theme.with(fonts: %s)\n' "${fonts%%|*}" >"$tmp/base/host.typ"
+  ! typst compile --root "$tmp/base" --features html --format html \
+    "$tmp/base/host.typ" "$tmp/out.html" 2>"$tmp/log" && grep -qF "${fonts##*|}" "$tmp/log"
+  report $? "invalid fonts of a document: ${fonts##*|}"
+done
+
+cp "$tmp/base/pkm.typ" "$tmp/fonts.typ"
+sed -i.bak -e 's|^\( *\)theme: auto,|\1theme: (note, body) => [#repr(note.options.fonts) #body],|' "$tmp/base/pkm.typ"
+doc "fonts given to a design" '#show: theme.with(fonts: (raw: "Own"))
+#context assert.eq(text.font, "dejavu sans mono")'
+has 'body: "DejaVu Sans Mono"' 'raw: "Own"' 'math: "Absent"'
+cp "$tmp/fonts.typ" "$tmp/base/pkm.typ"
+
 doc "inclusion without the theme" '#show "THEMED-BODY": it => context {
   assert.eq(text.font, "libertinus serif")
   [FONT-CHECKED]

@@ -34,7 +34,7 @@ Open `pkm.typ`, at the root of the base. Each setting has a comment:
   ),
 ```
 
-- A font can be a list, by order of preference. The fonts must be installed on your computer.
+- A font can be a list, by order of preference. The fonts must be installed on your computer. A document can use others: see #link(<document-settings>)[Settings of a document].
 - `lang` sets the language of the words displayed in notes. They are translated into English, French, German, Spanish, Italian, Portuguese, Chinese and Russian (`"en"`, `"fr"`, `"de"`, `"es"`, `"it"`, `"pt"`, `"zh"`, `"ru"`); any other language uses English. The interface does not use `lang`: views, commands, the graph and the dashboard follow the language of VSCode, in the same languages. Diagnostics, notifications and settings are in English, and this documentation names views and commands in English.
 - `types` gives a name and a color to your own types of notes, or changes those of the existing ones: see #link(<type-colors>)[Colors of the types].
 - `theme` replaces the design of Holotyp with your own: see #link(<own-theme>)[Use your own theme].
@@ -80,7 +80,7 @@ Five other types are not standard, but are common enough to have a name and a co
 
 Choose a dark color: headings use a slightly lighter version of it. The graph keeps its own colors.
 
-= Settings of a document
+= Settings of a document <document-settings>
 
 ```typst
 #show: theme.with(
@@ -97,6 +97,7 @@ Choose a dark color: headings use a slightly lighter version of it. The graph ke
   [`toc`], [`true` for an outline with two levels, or a number of levels],
   [`numbering`], [Numbering of headings. `"1.1."` by default],
   [`page`], [Page settings, such as margins or paper size],
+  [`fonts`], [Fonts of this document, such as `(body: "Lato")`. `body`, `raw` or `math` keeps the font of the base if you leave it out],
   [`author`, `lang`, `types`], [Replace the settings of the base],
 )
 
