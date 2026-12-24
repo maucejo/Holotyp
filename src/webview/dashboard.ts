@@ -85,12 +85,12 @@ function render({ title, subtitle, actions, sections }: DashboardContent): void 
       button(command, "", run(command), document.createTextNode(label)),
     ),
   );
-  // The first section is the longest: the others are next to it.
-  const [first, ...others] = sections.map(renderSection);
-  byId("sections").replaceChildren(
-    create("div", { className: "column" }, first),
-    create("div", { className: "column" }, ...others),
-  );
+  const column = (isWide: boolean) =>
+    create(
+      "div", { className: "column" },
+      ...sections.filter((section) => (section.isWide ?? false) === isWide).map(renderSection),
+    );
+  byId("sections").replaceChildren(column(true), column(false));
   if (focused !== undefined) {
     document.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
   }

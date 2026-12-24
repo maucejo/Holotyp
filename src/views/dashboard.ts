@@ -17,6 +17,8 @@ import { webviewHtml } from "./webview-html.ts";
 
 /** Items displayed in each section. */
 const limits = { tasks: 12, inbox: 6, projects: 6, recent: 8, problems: 5 };
+/** Notes displayed for each reason to review them. */
+const reviewLimit = 4;
 
 /** Commands that the page can run. */
 const commands = [
@@ -140,6 +142,7 @@ export class DashboardView implements vscode.Disposable {
       ],
       sections: [
         this.#tasks(summary),
+        ...this.#review(summary),
         this.#inbox(summary),
         this.#projects(summary),
         this.#recent(summary),
@@ -158,6 +161,7 @@ export class DashboardView implements vscode.Disposable {
     });
     return {
       id: "tasks",
+      isWide: true,
       title: vscode.l10n.t("Tasks"),
       count,
       empty: vscode.l10n.t("No task to do."),
@@ -235,6 +239,56 @@ export class DashboardView implements vscode.Disposable {
       empty: vscode.l10n.t("This knowledge base has no notes yet."),
       groups: grouped(items),
     };
+  }
+
+  /** Nothing if there is nothing to review. */
+  #review({ review: { contradictions, drafts, orphans } }: Dashboard): DashboardSection[] {
+    const reasons = [
+      {
+        title: vscode.l10n.t("Contradictions"),
+        count: contradictions.length,
+        items: contradictions.slice(0, reviewLimit).map(({ from, to, relation }) => ({
+          // Where the contradiction is declared.
+          id: this.#target({ path: from.path, start: relation.range.start }),
+          text: titleOf(from),
+          detail: vscode.l10n.t("contradicts {0}", titleOf(to)),
+        })),
+      },
+      {
+        title: vscode.l10n.t("Old drafts"),
+        count: drafts.length,
+        items: drafts.slice(0, reviewLimit).map(({ note, modified }) => ({
+          id: this.#target({ path: note.path, start: 0 }),
+          text: titleOf(note),
+          detail: displayDate(modified),
+        })),
+      },
+      {
+        title: vscode.l10n.t("Orphan notes"),
+        count: orphans.length,
+        items: orphans.slice(0, reviewLimit).map((note) => ({
+          id: this.#target({ path: note.path, start: 0 }),
+          text: titleOf(note),
+          ...(note.type !== undefined && { detail: note.type }),
+        })),
+      },
+    ].filter(({ count }) => count > 0);
+    if (reasons.length === 0) return [];
+    return [{
+      id: "review",
+      isWide: true,
+      title: vscode.l10n.t("To review"),
+      count: reasons.reduce((sum, { count }) => sum + count, 0),
+      empty: "",
+      groups: reasons.map(({ title, count, items }) => ({
+        // The number tells that some notes are not displayed.
+        title: count > items.length ? `${title} (${count})` : title,
+        items,
+      })),
+      ...(reasons.some(({ count, items }) => count > items.length) && {
+        more: { label: vscode.l10n.t("Show all notes"), command: "holotyp.notes.focus" },
+      }),
+    }];
   }
 
   #problems({ problems }: Dashboard): DashboardSection {

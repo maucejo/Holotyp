@@ -331,7 +331,7 @@ Services communicate with storage and processing interfaces, not directly with S
 | `CompositionService` | Insert inclusions, follow the dependencies of documents |
 | `BibliographyService` | Read references, open or create reading notes |
 | `TaskService` | List tasks and check them |
-| `DashboardService` | Gather tasks, captures, projects and recent notes |
+| `DashboardService` | Gather tasks, captures, projects, recent notes and notes to review |
 | `ValidationService` | Check integrity |
 
 They are in `src/application/`, and described in the [Core specification](core-specification.md#8-services). Metadata are read by `src/extraction/`, and the index is updated by `src/indexing/`.

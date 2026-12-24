@@ -20,10 +20,10 @@ Your notes are plain `.typ` files. The index is rebuilt from them at any time, n
 - **Tasks**: every checkbox of every note in one view, with due dates and priorities.
 - **Daily note and inbox**: capture an idea without leaving your work, then turn it into a note.
 - **Bibliography**: complete citations from your BibTeX or Hayagriva files, and keep a reading note for each reference.
-- **Dashboard**: tasks, ideas to process, projects and recent notes on one page.
+- **Dashboard**: tasks, ideas to process, projects, recent notes and notes to review on one page.
 - **Diagnostics**: broken references, duplicate identifiers, circular inclusions and invalid metadata are reported as you work.
 
-![Dashboard with tasks by due date, ideas to process, projects and recent notes](docs/images/dashboard.png)
+![Dashboard with tasks by due date, ideas to process, projects, recent notes and notes to review](docs/images/dashboard.png)
 
 ## Getting started
 

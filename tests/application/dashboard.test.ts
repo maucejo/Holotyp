@@ -60,6 +60,44 @@ test("summary of a base", async () => {
   ]);
 });
 
+test("notes to review", async () => {
+  const draft = { status: '"draft"' };
+  const stable = { status: '"stable"' };
+  const link = `#note-ref("${uuid(1)}")`;
+  const contradicts = (n: number) => ({ relations: `(contradicts: ("${uuid(n)}",))` });
+  const { root, index, dashboard } = await open({
+    "hub.typ": simple(1, "", stable),
+    // Each one declares the same contradiction.
+    "a.typ": simple(2, "", { ...contradicts(3), ...stable }),
+    "b.typ": simple(3, "", { ...contradicts(2), ...stable }),
+    "c.typ": simple(4, "", { ...contradicts(3), status: '"archived"' }),
+    "d.typ": simple(5, "", { relations: `(supports: ("${uuid(3)}",))`, ...stable }),
+    "draft-1.typ": simple(6, link, draft),
+    "draft-2.typ": simple(7, link, draft),
+    "limit.typ": simple(8, link, draft),
+    "recent.typ": simple(9, link, draft),
+    "stable.typ": simple(10, link, stable),
+    "alone-10.typ": simple(20, "", { title: '"Alone 10"', ...draft }),
+    "alone-9.typ": simple(21, "", { title: '"Alone 9"', ...stable }),
+    "alone-archived.typ": simple(22, "", { status: '"archived"' }),
+    "inbox/x.typ": simple(23, "", { type: '"capture"', ...draft }),
+    "daily/x.typ": simple(24, "", { type: '"daily"', ...draft }),
+  });
+  // Today is December 18: 30 days ago is November 18.
+  const touch = (path: string, date: Date) => utimesSync(join(root, path), date, date);
+  touch("limit.typ", new Date(2026, 10, 18, 23, 59));
+  touch("recent.typ", new Date(2026, 10, 19, 0, 1));
+  await index.updateAll();
+
+  const { contradictions, drafts, orphans } = (await dashboard.summary()).review;
+  expect(contradictions.map(({ from, to }) => [from.path, to.path])).toEqual([["a.typ", "b.typ"]]);
+  expect(drafts.map(({ note: { path } }) => path)).toEqual([
+    "alone-10.typ", "draft-2.typ", "draft-1.typ", "limit.typ",
+  ]);
+  expect(drafts.at(-1)!.modified).toBe("2026-11-18");
+  expect(orphans.map(({ path }) => path)).toEqual(["alone-9.typ", "alone-10.typ"]);
+});
+
 test("reading notes", async () => {
   const { root, index, bibliography, notes, completion } = await open({
     "bibliography/refs.bib": [

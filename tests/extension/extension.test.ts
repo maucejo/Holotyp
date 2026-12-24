@@ -403,6 +403,7 @@ export async function run(): Promise<void> {
   await eventually("dashboard displayed", () => dashboard.rendered?.tasks === 1);
   assert.equal(dashboard.rendered!.projects, 1);
   assert.equal(dashboard.rendered!.recent, 4);
+  assert.equal(dashboard.rendered!.review, 2, "the project and the reading note are orphans");
   assert.ok(dashboard.rendered!.problems! >= 1);
   const [shown] = base.workspace.tasks.list();
   await tasks.toggle([{ kind: "task", base, task: shown! }]);

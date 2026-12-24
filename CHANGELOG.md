@@ -10,6 +10,7 @@ The index is rebuilt automatically the first time a base is opened with this ver
 
 - Lists of notes that stay up to date: `#note-list(project: "<id>")` displays the notes of a project as links. Notes can also be chosen by tag, type and status, sorted by title or date, and shown with some of their properties. Filters are completed as you type.
 - A citation can give the page, the section or the figure it refers to: `#citation("key", supplement: [p. 12])`. With the default style, it is displayed as [1, p. 12].
+- The dashboard has a *To review* section: notes that contradict each other, drafts that have not changed for 30 days, and orphan notes, which have no connection with another one.
 
 ## 0.3.1
 

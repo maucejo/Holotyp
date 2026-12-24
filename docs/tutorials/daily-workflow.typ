@@ -17,9 +17,9 @@
 
 = Morning: open the dashboard
 
-Run #cmd[Show Dashboard]. It gathers the tasks that are overdue or planned, the ideas to process, the progress of your projects and the notes you modified last. Its buttons start the most common commands.
+Run #cmd[Show Dashboard]. It gathers the tasks that are overdue or planned, the ideas to process, the progress of your projects, the notes you modified last and the #link(<review>)[notes to review]. Its buttons start the most common commands.
 
-#shot("/images/dashboard.png", alt: "Dashboard with tasks by due date, ideas to process, projects and recent notes")
+#shot("/images/dashboard.png", alt: "Dashboard with tasks by due date, ideas to process, projects, recent notes and notes to review")
 
 = During the day: write in the daily note
 
@@ -51,6 +51,24 @@ The *Tasks* view lists the tasks of every note, by due date. Tick one there or o
 = Evening: empty the inbox
 
 Run #cmd[Process Capture...], choose an idea, then what it becomes: a `concept`, a `literature` note, a `project`, or another type with #cmd[Other...]. Holotyp changes its type and moves it out of the inbox, without breaking any reference. Delete the ideas that no longer interest you, like any other file.
+
+= From time to time: review your notes <review>
+
+When there is something to review, the dashboard has a *To review* section, with up to three lists:
+
+#table(
+  columns: 2,
+  table.header([List], [What to do]),
+  [*Contradictions*], [A note declares that it `contradicts` another one. Compare them, then correct one, archive it or keep both: a contradiction can be a result in itself],
+  [*Old drafts*], [Notes with the status `draft` whose file has not changed for 30 days, the oldest first. Complete them, set their `status` to `"stable"`, or delete them],
+  [*Orphan notes*], [Notes without any link, inclusion, relation or project. Connect them to another note, or delete them],
+)
+
+Click on an item to open the note. Each list shows four items at most; when there are more, their number is next to its title. Archived notes are left out, and so are the ideas of the inbox and daily notes in the last two lists.
+
+#calepin.elements.callout(kind: "note", title: [Age of a draft])[
+  The age is that of the file. If you copy or clone the base to another computer, its files can look new there: old drafts then come back after 30 days.
+]
 
 = Follow a project
 

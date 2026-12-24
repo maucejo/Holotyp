@@ -4,6 +4,11 @@ export interface CalendarDate {
   day: number;
 }
 
+/** Date of a moment in the user's time zone. */
+export function localDate(moment: Date): CalendarDate {
+  return { year: moment.getFullYear(), month: moment.getMonth() + 1, day: moment.getDate() };
+}
+
 /** `YYYY-MM-DD` */
 export function toIsoDate({ year, month, day }: CalendarDate): string {
   const pad = (value: number, length: number) => String(value).padStart(length, "0");

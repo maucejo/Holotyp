@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { Clock, IdGenerator } from "../domain/environment.ts";
+import { localDate, type Clock, type IdGenerator } from "../domain/environment.ts";
 import { NoteExtractor } from "../extraction/note-extractor.ts";
 import { Indexer } from "../indexing/indexer.ts";
 import { WasmSyntaxParser } from "../parser/wasm-parser.ts";
@@ -45,12 +45,7 @@ export interface EngineOptions {
   ids?: IdGenerator;
 }
 
-const systemClock: Clock = {
-  today() {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
-  },
-};
+const systemClock: Clock = { today: () => localDate(new Date()) };
 
 /** Entry point of the engine: chooses the implementations and assembles the services. */
 export class WorkspaceService {
@@ -97,12 +92,13 @@ export class WorkspaceService {
       clock: this.#clock,
     });
     const validation = new ValidationService(store, files);
+    const graph = new GraphService(snapshots);
     return {
       root,
       index: indexer,
       notes,
       links: new LinkService(this.#parser, files, store, snapshots),
-      graph: new GraphService(snapshots),
+      graph,
       search,
       completion: new CompletionService({
         syntaxParser: this.#syntaxParser,
@@ -114,7 +110,14 @@ export class WorkspaceService {
       composition: new CompositionService(this.#syntaxParser, this.#parser, snapshots),
       bibliography: new BibliographyService(store, notes, snapshots),
       tasks,
-      dashboard: new DashboardService(store, snapshots, tasks, validation),
+      dashboard: new DashboardService({
+        index: store,
+        snapshots,
+        tasks,
+        graph,
+        validation,
+        clock: this.#clock,
+      }),
       validation,
       async close() {
         await indexer.idle();

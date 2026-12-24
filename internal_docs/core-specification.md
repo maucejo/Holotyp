@@ -327,7 +327,7 @@ Step 3 implements the following services:
 | `CompletionService` | Suggest values for the string being typed |
 | `CompositionService` | List the notes and the parts that a document can include, write the inclusion, and list what a note includes and the documents that include it |
 | `BibliographyService` | List references with the notes that cite them and their reading note, create a reading note |
-| `DashboardService` | Summarize tasks, captures, projects, recent notes and problems |
+| `DashboardService` | Summarize tasks, captures, projects, recent notes, notes to review and problems |
 | `TaskService` | List tasks, group them by due date, prepare the edits that check or uncheck one |
 | `ValidationService` | Diagnostics of a file or of the whole base |
 
@@ -369,7 +369,17 @@ The inclusions of a note are followed through the parts included: if a document 
 
 `BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note whose `extra` has its key in `citation-key`, or else, for a note without this property, the one that has its title. A new one has this property and contains the citation and the bibliography, so that it compiles on its own.
 
-`DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out. The page receives texts that are ready to be displayed, and identifies items by numbers: it never sends back a path.
+`DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out.
+
+It also computes the notes to review, without archived notes:
+
+- contradictions: relations `contradicts`, once for two notes that declare each other;
+- old drafts: notes with the status `draft` whose file has not changed for 30 days (`draftDays`). The modification time of the file is used rather than `modified`, which is optional and written by hand;
+- orphan notes, as in the graph.
+
+Captures, already in the inbox, and daily notes are left out of the last two. Nothing is stored: a note leaves the list when its cause disappears.
+
+The page receives texts that are ready to be displayed, and identifies items by numbers: it never sends back a path.
 
 ## 9. Tests
 

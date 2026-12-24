@@ -9,6 +9,8 @@ export interface DashboardContent {
 
 export interface DashboardSection {
   id: string;
+  /** In the wide column. The others are next to it, or below in a narrow tab. */
+  isWide?: boolean;
   title: string;
   /** Number of items, including those that are not displayed. */
   count?: number;

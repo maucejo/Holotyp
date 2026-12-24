@@ -49,4 +49,4 @@ Each #link("notes.html#types")[standard type] of note has its symbol and its col
 
 = Find isolated notes
 
-Check *Orphan notes only* to list the notes without any connection. They are drawn as an outline. It is a good starting point to review a base: link these notes, or delete them.
+Check *Orphan notes only* to list the notes without any connection. They are drawn as an outline. It is a good starting point to review a base: link these notes, or delete them. #link("../tutorials/daily-workflow.html")[The dashboard] lists them too, in *To review*.
