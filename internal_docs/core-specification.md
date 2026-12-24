@@ -316,6 +316,8 @@ In the text typed by the user, `type:`, `status:` and `tag:` are filters, as in 
 
 **Unlinked mentions** (`src/search/mentions.ts`) are the titles and aliases of other notes in the text of a source, as whole words, without case or diacritics. Only continuous text is read (`src/extraction/prose.ts`): no heading, code, equation or link. The longest name wins, and a name does not go from one sentence to the next. Only the first mention of a note is kept, and only if the source does not refer to this note in any way, including by its relations and projects. An edit that inserts a reference is only given if the edited source, once parsed, contains this reference and no new diagnostic.
 
+In the other direction, the mentions of a note in the others are looked for in the files that contain the words of its title or of an alias, according to the index: at most 200 files are read and 20 mentions given. The same rules apply. Daily notes are searched, archived ones are not.
+
 ## 8. Services
 
 Step 3 implements the following services:

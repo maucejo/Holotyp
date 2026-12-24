@@ -15,6 +15,7 @@ The index is rebuilt automatically the first time a base is opened with this ver
 - The identifiers in `projects` behave like other references: the title of the project is displayed next to them, and a click with Ctrl, or Cmd on macOS, opens it.
 - *Suggest Links...* finds the notes that are close to the active one and not connected to it yet: those whose title is in its text, then those that share its most distinctive words. The one you choose is inserted as a reference at the cursor.
 - The title or an alias of another note is marked in the text of a note that does not refer to it. The quick fix *Link to...* turns it into a link and keeps your words. The setting `holotyp.mentions.enabled` turns these marks off.
+- The *Backlinks* view lists the *Unlinked mentions*: the notes that contain the title or an alias of the active note without referring to it. A button links each one.
 
 ## 0.3.1
 

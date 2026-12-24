@@ -9,6 +9,7 @@
   "command.updatePackage": "更新 pkm 包",
   "command.copyReference": "复制笔记引用",
   "command.groupNotes": "笔记分组方式...",
+  "command.linkMention": "链接此提及",
   "command.suggestLinks": "建议链接...",
   "command.insertInclusion": "在文档中包含笔记...",
   "command.exportPdf": "将笔记导出为 PDF...",

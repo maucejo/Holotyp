@@ -71,6 +71,7 @@
   "Due: {0}": "截止：{0}",
   "Low priority": "低优先级",
   "Open a note to see what refers to it.": "打开一篇笔记以查看引用它的内容。",
+  "Unlinked mentions": "未链接的提及",
   "No other note refers to this one.": "没有其他笔记引用此笔记。",
   "Open a note to see what it includes.": "打开一篇笔记以查看它包含的内容。",
   "This note includes no other note, and no document includes it.": "此笔记不包含其他笔记，也没有文档包含它。",

@@ -71,6 +71,7 @@
   "Due: {0}": "Fällig: {0}",
   "Low priority": "Niedrige Priorität",
   "Open a note to see what refers to it.": "Öffnen Sie eine Notiz, um zu sehen, was auf sie verweist.",
+  "Unlinked mentions": "Nicht verknüpfte Erwähnungen",
   "No other note refers to this one.": "Keine andere Notiz verweist auf diese.",
   "Open a note to see what it includes.": "Öffnen Sie eine Notiz, um zu sehen, was sie einbindet.",
   "This note includes no other note, and no document includes it.": "Diese Notiz bindet keine andere Notiz ein, und kein Dokument bindet sie ein.",

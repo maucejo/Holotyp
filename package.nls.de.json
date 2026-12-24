@@ -9,6 +9,7 @@
   "command.updatePackage": "pkm-Paket aktualisieren",
   "command.copyReference": "Verweis auf die Notiz kopieren",
   "command.groupNotes": "Notizen gruppieren nach...",
+  "command.linkMention": "Diese Erwähnung verknüpfen",
   "command.suggestLinks": "Verknüpfungen vorschlagen...",
   "command.insertInclusion": "Notiz in Dokument einbinden...",
   "command.exportPdf": "Notiz als PDF exportieren...",

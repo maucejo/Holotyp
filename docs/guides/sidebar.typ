@@ -78,11 +78,12 @@ The only button, *Show Dashboard*, opens the dashboard, which also starts with t
 
 = Backlinks
 
-The *Backlinks* view follows the note of the active editor, whose title it shows next to its name. It lists what the other notes say about it, in three groups:
+The *Backlinks* view follows the note of the active editor, whose title it shows next to its name. It lists what the other notes say about it, in four groups:
 
 - *Relations*: notes that declare a #link("links.html")[relation] towards it, with the type of the relation;
 - *Links*: notes that refer to it with `#note-ref` or `#note-link`, with the text around the reference;
-- *Inclusions*: documents that include it.
+- *Inclusions*: documents that include it;
+- *Unlinked mentions*, folded at first: notes that contain its title or an alias without referring to it. Point at one and click the link button to turn the first mention into a link, without changing the text. The other note is modified and saved. At most 20 notes are listed; `20+` means that there are more.
 
 Click an item to open the other note at the reference. The view keeps its content when you move to another view, and changes when you open another note.
 

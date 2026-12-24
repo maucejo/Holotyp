@@ -71,6 +71,7 @@
   "Due: {0}": "Échéance : {0}",
   "Low priority": "Priorité basse",
   "Open a note to see what refers to it.": "Ouvrez une note pour voir ce qui y renvoie.",
+  "Unlinked mentions": "Mentions non liées",
   "No other note refers to this one.": "Aucune autre note ne renvoie à celle-ci.",
   "Open a note to see what it includes.": "Ouvrez une note pour voir ce qu’elle inclut.",
   "This note includes no other note, and no document includes it.": "Cette note n’inclut aucune autre note, et aucun document ne l’inclut.",

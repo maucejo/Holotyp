@@ -312,6 +312,18 @@ export async function run(): Promise<void> {
   assert.ok(fix?.edit && await vscode.workspace.applyEdit(fix.edit), fixes.map(({ title }) => title).join());
   assert.ok(host.getText().endsWith(`Les #note-link("${uuid(12)}")[vibrations des cristaux].\n`), host.getText());
   await eventually("mention linked", () => mentions().length === 0);
+  // The same from the note mentioned, with the button of the Backlinks view.
+  write("notes/mention.typ", note("Des vibrations des cristaux.", { id: `"${uuid(13)}"` }));
+  await eventually("mentioning note indexed", () => base.workspace.notes.get("notes/mention.typ") !== undefined);
+  const { references } = await base.workspace.suggestions.mentionedIn("notes/close.typ");
+  assert.deepEqual(references.map(({ path: file }) => file), ["notes/mention.typ"]);
+  await vscode.commands.executeCommand("holotyp.linkMention", {
+    kind: "reference", base, reference: references[0]!, mentioned: base.workspace.notes.get("notes/close.typ")!,
+  });
+  assert.ok(readFileSync(path("notes/mention.typ"), "utf8").includes(`Des #note-link("${uuid(12)}")[vibrations des cristaux].`));
+  assert.equal(base.workspace.links.backlinks("notes/close.typ").length, 1);
+  rmSync(path("notes/mention.typ"));
+  await eventually("mentioning note deleted", () => base.workspace.notes.get("notes/mention.typ") === undefined);
   await replaceHost(beforeSuggestion);
   rmSync(path("notes/close.typ"));
   await eventually("close note deleted", () => base.workspace.notes.get("notes/close.typ") === undefined);

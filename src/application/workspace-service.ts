@@ -114,6 +114,7 @@ export class WorkspaceService {
         syntaxParser: this.#syntaxParser,
         parser: this.#parser,
         index: store,
+        files,
         snapshots,
         links,
       }),

@@ -248,6 +248,30 @@ describe("unlinked mentions", () => {
     expect(await find(`resonance #note-ref("${uuid(5)}")`)).toEqual([]);
   });
 
+  test("in the other notes, by title or alias", async () => {
+    const { suggestions } = await open({
+      ...files,
+      "in-title.typ": named(11, "On damping ratio"),
+      "one.typ": named(12, "Note 10", {}, "Some text.\nThe damping\nratio is small."),
+      "two.typ": named(13, "Note 9", { type: '"daily"' }, "L’amortissement réduit."),
+      "other-order.typ": named(14, "Other", {}, "ratio of damping, `damping ratio`"),
+      "linked.typ": named(15, "Linked", {}, `damping ratio #note-ref("${uuid(3)}")`),
+      "past.typ": named(16, "Past", { status: '"archived"' }, "damping ratio"),
+    });
+    const { references, hasMore } = await suggestions.mentionedIn("ratio.typ");
+    expect(hasMore).toBe(false);
+    expect(references.map(({ path, title, excerpt }) => [path, title, excerpt])).toEqual([
+      ["two.typ", "Note 9", "L’[amortissement réduit]."],
+      ["one.typ", "Note 10", "The [damping ratio] is small."],
+    ]);
+    expect(await suggestions.mentionedIn("ratio.typ", { limit: 1 })).toMatchObject({ references: [{}], hasMore: true });
+    expect(await suggestions.mentionedIn("ratio.typ", { limit: 2 })).toMatchObject({ hasMore: false });
+    // A word of a longer name is not a mention.
+    expect(paths((await suggestions.mentionedIn("damping.typ")).references)).toEqual(["other-order.typ"]);
+    expect((await suggestions.mentionedIn("archived.typ")).references).toEqual([]);
+    expect((await suggestions.mentionedIn("none.typ")).references).toEqual([]);
+  });
+
   test("the text of the link does not change", async () => {
     const { suggestions, notes } = await open(files);
     const source = named(1, "Spectrum", {}, "The *Damping\nratio*(1).");

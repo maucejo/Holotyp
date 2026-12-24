@@ -66,7 +66,7 @@
   table.header([View], [Content]),
   [Notes], [Every note, grouped by type, tag, project or status],
   [Tasks], [Tasks of every note, by due date],
-  [Backlinks], [Relations, links and inclusions towards the active note],
+  [Backlinks], [Relations, links and inclusions towards the active note, and its unlinked mentions],
   [Dependencies], [What the active note includes, and the documents that include it],
 )
 

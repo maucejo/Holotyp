@@ -9,6 +9,7 @@
   "command.updatePackage": "Mettre à jour le package pkm",
   "command.copyReference": "Copier la référence à la note",
   "command.groupNotes": "Grouper les notes par...",
+  "command.linkMention": "Lier cette mention",
   "command.suggestLinks": "Suggérer des liens...",
   "command.insertInclusion": "Inclure une note dans le document...",
   "command.exportPdf": "Exporter la note en PDF...",

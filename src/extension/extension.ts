@@ -6,6 +6,7 @@ import { createNote } from "../commands/create-note.ts";
 import { openDailyNote } from "../commands/daily-note.ts";
 import { exportPdf } from "../commands/export-pdf.ts";
 import { initialize } from "../commands/initialize.ts";
+import { linkMention } from "../commands/link-mention.ts";
 import { insertInclusion } from "../commands/insert-inclusion.ts";
 import { markModified } from "../commands/mark-modified.ts";
 import { openReadingNote } from "../commands/reading-note.ts";
@@ -15,7 +16,7 @@ import { searchNotes } from "../commands/search-notes.ts";
 import { suggestLinks } from "../commands/suggest-links.ts";
 import { toggleTask } from "../commands/toggle-task.ts";
 import { offerPackageUpdate, updatePackage } from "../commands/update-package.ts";
-import { BacklinksView, openAt } from "../views/backlinks.ts";
+import { BacklinksView, openAt, type BacklinksItem } from "../views/backlinks.ts";
 import { DashboardView } from "../views/dashboard.ts";
 import { DependenciesView } from "../views/dependencies.ts";
 import { GraphView } from "../views/graph.ts";
@@ -95,6 +96,10 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     register("holotyp.previewNote", (item?: NotesItem) => previewNote(registry, fileOf(item))),
     register("holotyp.exportPdf", (item?: NotesItem) => exportPdf(registry, log, fileOf(item))),
     register("holotyp.insertInclusion", () => insertInclusion(registry)),
+    register("holotyp.linkMention", async (item?: BacklinksItem) => {
+      if (item?.kind !== "reference" || !item.mentioned) return;
+      await linkMention(item.base, item.reference.path, item.mentioned);
+    }),
     register("holotyp.suggestLinks", () => suggestLinks(registry)),
     register("holotyp.updatePackage", (base?: BaseController) =>
       updatePackage(registry, engine, resource("base"), base),

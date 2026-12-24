@@ -115,6 +115,12 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "holotyp.linkMention",
+        "category": "Holotyp",
+        "title": "%command.linkMention%",
+        "icon": "$(link)"
+      },
+      {
         "command": "holotyp.suggestLinks",
         "category": "Holotyp",
         "title": "%command.suggestLinks%",
@@ -296,7 +302,18 @@
           "group": "1_create@3"
         }
       ],
+      "commandPalette": [
+        {
+          "command": "holotyp.linkMention",
+          "when": "false"
+        }
+      ],
       "view/item/context": [
+        {
+          "command": "holotyp.linkMention",
+          "when": "view == holotyp.backlinks && viewItem == mention",
+          "group": "inline"
+        },
         {
           "command": "holotyp.previewNote",
           "when": "view == holotyp.notes && viewItem =~ /^note/",

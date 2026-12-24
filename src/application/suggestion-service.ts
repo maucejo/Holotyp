@@ -1,13 +1,15 @@
 import type { Range } from "../domain/diagnostic.ts";
 import type { NoteParser } from "../domain/parsed-file.ts";
-import type { IndexedNote, IndexStore } from "../domain/stores.ts";
+import type { FileStore, IndexedNote, IndexStore } from "../domain/stores.ts";
 import { bodyStart } from "../extraction/insertion.ts";
 import { proseRanges } from "../extraction/prose.ts";
 import type { SyntaxParser } from "../parser/syntax.ts";
 import { findNames, isMeaningful, namesOf, type Names } from "../search/mentions.ts";
+import { stopWords } from "../search/stop-words.ts";
 import { distinctiveWords, foldedWords, relatedNotes, textWords } from "../search/related.ts";
 import type { TextEdit } from "./composition-service.ts";
-import type { LinkService } from "./link-service.ts";
+import { excerptAround } from "./excerpt.ts";
+import type { IncomingReference, LinkService } from "./link-service.ts";
 import { titleOf } from "./note-groups.ts";
 import type { Snapshot, SnapshotProvider } from "./snapshot.ts";
 
@@ -26,11 +28,15 @@ export interface Mention {
   notes: IndexedNote[];
 }
 
+/** Files read to look for the mentions of a note. */
+const maxFiles = 200;
+
 /** Finds notes close to another one that are not connected to it, from the words of the index. */
 export class SuggestionService {
   readonly #syntaxParser: SyntaxParser;
   readonly #parser: NoteParser;
   readonly #index: Pick<IndexStore, "wordCounts" | "wordOccurrences">;
+  readonly #files: Pick<FileStore, "read">;
   readonly #snapshots: SnapshotProvider;
   readonly #links: Pick<LinkService, "destinations">;
   /** Kept until the index changes: a text is searched again after each modification. */
@@ -40,12 +46,14 @@ export class SuggestionService {
     syntaxParser: SyntaxParser;
     parser: NoteParser;
     index: Pick<IndexStore, "wordCounts" | "wordOccurrences">;
+    files: Pick<FileStore, "read">;
     snapshots: SnapshotProvider;
     links: Pick<LinkService, "destinations">;
   }) {
     this.#syntaxParser = options.syntaxParser;
     this.#parser = options.parser;
     this.#index = options.index;
+    this.#files = options.files;
     this.#snapshots = options.snapshots;
     this.#links = options.links;
   }
@@ -135,6 +143,54 @@ export class SuggestionService {
     });
   }
 
+  /**
+   * Mentions of a note in the others, as saved, with the text around them. They are those that
+   * `mentions` gives for each of these notes, except the archived ones.
+   */
+  async mentionedIn(path: string, { limit = 20 } = {}): Promise<{ references: IncomingReference[]; hasMore: boolean }> {
+    const snapshot = this.#snapshots.current();
+    const note = snapshot.note(path);
+    const references: IncomingReference[] = [];
+    if (!note || !isSuggested(note)) return { references, hasMore: false };
+    const referring = this.#referring(note);
+    const collator = new Intl.Collator(undefined, { numeric: true });
+    const candidates = this.#containing(note)
+      .flatMap((file) => snapshot.note(file) ?? [])
+      .filter((item) => item !== note && item.status !== "archived" && !referring.has(item.path))
+      .sort((a, b) => collator.compare(titleOf(a), titleOf(b)));
+    // The words may be in another order, or in code: only the text can tell.
+    for (const candidate of candidates.slice(0, maxFiles)) {
+      // The file may have been deleted since the last update.
+      const source = await this.#files.read(candidate.path).catch(() => "");
+      const mention = this.mentions(source, candidate.path).find(({ notes }) => notes.some(({ id }) => id === note.id));
+      if (!mention) continue;
+      if (references.length === limit) return { references, hasMore: true };
+      const text = source.slice(mention.range.start, mention.range.end).replace(/\s+/g, " ");
+      references.push({
+        path: candidate.path,
+        title: titleOf(candidate),
+        range: mention.range,
+        excerpt: excerptAround(source, mention.range, text),
+      });
+    }
+    return { references, hasMore: candidates.length > maxFiles };
+  }
+
+  /** Files that contain every significant word of the title, or of an alias, of a note. */
+  #containing(note: IndexedNote): string[] {
+    const found = new Set<string>();
+    for (const name of [note.title, ...note.aliases]) {
+      const words = foldedWords(name ?? "");
+      if (!isMeaningful(words)) continue;
+      const paths = [...new Set(words)]
+        .filter((word) => !stopWords.has(word))
+        .map((word) => new Set(this.#index.wordOccurrences([word]).map((item) => item.path)))
+        .reduce((a, b) => new Set([...a].filter((path) => b.has(path))));
+      for (const path of paths) found.add(path);
+    }
+    return [...found];
+  }
+
   /** Edit that turns a mention into a link, without changing the text displayed. */
   link(source: string, range: Range, note: IndexedNote): (Range & { text: string }) | undefined {
     const text = source.slice(range.start, range.end);
@@ -156,15 +212,18 @@ export class SuggestionService {
   #connected(source: string, path: string): Set<string> {
     const snapshot = this.#snapshots.current();
     const saved = snapshot.note(path);
-    const { links, inclusions, relations } = snapshot;
     return new Set([
       ...this.#links.destinations(source, path).map((destination) => destination.path),
-      ...(saved
-        ? [
-            ...[links, inclusions, relations].flatMap((graph) => graph.incoming(saved).map(({ from }) => from.path)),
-            ...snapshot.notes.filter(({ projects }) => projects.includes(saved.id)).map((item) => item.path),
-          ]
-        : []),
+      ...(saved ? this.#referring(saved) : []),
+    ]);
+  }
+
+  /** Notes that refer to another one in any way, as saved. */
+  #referring(note: IndexedNote): Set<string> {
+    const { notes, links, inclusions, relations } = this.#snapshots.current();
+    return new Set([
+      ...[links, inclusions, relations].flatMap((graph) => graph.incoming(note).map(({ from }) => from.path)),
+      ...notes.filter(({ projects }) => projects.includes(note.id)).map((item) => item.path),
     ]);
   }
 }

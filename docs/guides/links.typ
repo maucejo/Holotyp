@@ -100,7 +100,7 @@ Names use lowercase letters, digits and hyphens, and are unique in the note. Pla
 
 = See what refers to a note
 
-The *Backlinks* view follows the active editor. It lists the relations, links and inclusions that come from other notes, with the sentence around each link.
+The *Backlinks* view follows the active editor. It lists the relations, links and inclusions that come from other notes, with the sentence around each link. It also lists the #link("sidebar.html#backlinks")[unlinked mentions] of the note in the others.
 
 = Declare relations
 

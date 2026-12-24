@@ -71,6 +71,7 @@
   "Due: {0}": "Срок: {0}",
   "Low priority": "Низкий приоритет",
   "Open a note to see what refers to it.": "Откройте заметку, чтобы увидеть, что на неё ссылается.",
+  "Unlinked mentions": "Несвязанные упоминания",
   "No other note refers to this one.": "Никакая другая заметка не ссылается на эту.",
   "Open a note to see what it includes.": "Откройте заметку, чтобы увидеть, что она включает.",
   "This note includes no other note, and no document includes it.": "Эта заметка не включает других заметок, и ни один документ не включает её.",
