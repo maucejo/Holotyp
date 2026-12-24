@@ -179,7 +179,7 @@ describe("stored data", () => {
   test("a note is read as it was parsed", async () => {
     const source = simple(
       1,
-      `#anchor("s")\n= S\nOne two.\n#anchor("f", uid: "${uuid(9)}")[x]\n#citation("k") #image("/i.png") #embed("${uuid(2)}", anchor: "z")`,
+      `#anchor("s")\n= S\nOne two.\n#anchor("f", uid: "${uuid(9)}")[x]\n#citation("k") #citation("k", supplement: [p. 2]) #image("/i.png") #embed("${uuid(2)}", anchor: "z")`,
       { tags: '("B", "a")', aliases: '("y", "x")', extra: "(k: (1, none))", modified: "datetime(year: 2027, month: 1, day: 2)" },
     );
     const base = new TestBase({ "a.typ": source });
@@ -191,7 +191,7 @@ describe("stored data", () => {
       sections: parsed.sections,
       fragments: parsed.fragments,
       references: parsed.references,
-      wordCount: 4,
+      wordCount: 6,
     });
     expect(source.slice(stored!.idRange.start, stored!.idRange.end)).toBe(`"${uuid(1)}"`);
   });

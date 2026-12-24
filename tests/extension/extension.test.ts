@@ -40,7 +40,7 @@ export async function run(): Promise<void> {
       return registerInlayHintsProvider(selector, provider);
     },
   });
-  const { bases, graph, tasks, dashboard, handleUri } = await extension.activate();
+  const { bases, graph, tasks, citations, dashboard, handleUri } = await extension.activate();
   Object.assign(vscode.languages, { registerInlayHintsProvider });
   assert.deepEqual(await bases.all(), [], "an ordinary folder is not a base");
   assert.ok(!existsSync(path(".pkm")), "an ordinary folder is not modified");
@@ -470,6 +470,24 @@ export async function run(): Promise<void> {
   );
   assert.equal(yaml!.targetUri.fsPath, path("notes/assets/more.yml"));
   assert.equal(yaml!.targetRange.start.line, 1);
+  // The view of the citations: `zed` is not cited.
+  write("notes/cite.typ", note('See #citation("gp", supplement: [p. 7]). #citation("hay")', { id: `"${uuid(8)}"` }));
+  await eventually("page indexed", () =>
+    base.workspace.notes.get("notes/cite.typ")!.references.some((item) => item.kind === "citation" && item.supplement === "p. 7"));
+  await vscode.commands.executeCommand("holotyp.citations.focus");
+  const cited = await citations.getChildren();
+  assert.deepEqual(cited.map((item) => citations.getTreeItem(item).label), ["Processes", "Hayagriva"]);
+  const passages = await citations.getChildren(cited[0]);
+  const passage = citations.getTreeItem(passages[0]!);
+  assert.equal(passages.length, 1);
+  assert.ok(String(passage.description).startsWith("p. 7 · See [gp]."), String(passage.description));
+  await vscode.commands.executeCommand(passage.command!.command, ...(passage.command!.arguments as unknown[]));
+  const shownPassage = vscode.window.activeTextEditor!;
+  assert.equal(shownPassage.document.getText(shownPassage.selection), 'citation("gp", supplement: [p. 7])');
+  // Its button creates the reading note, without a list to choose from. The command then opens the same one.
+  await vscode.commands.executeCommand("holotyp.openReadingNote", cited[0]);
+  assert.equal(vscode.window.activeTextEditor!.document.uri.fsPath, path("notes/processes.typ"));
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/a.typ")));
   Object.assign(vscode.window, {
     showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "Processes"),
   });

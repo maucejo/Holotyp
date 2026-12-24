@@ -19,7 +19,7 @@ Your notes are plain `.typ` files. The index is rebuilt from them at any time, n
 - **Composite documents**: include a note, a section or a fragment in a report, follow its dependencies, and export it to PDF.
 - **Tasks**: every checkbox of every note in one view, with due dates and priorities.
 - **Daily note and inbox**: capture an idea without leaving your work, then turn it into a note.
-- **Bibliography**: complete citations from your BibTeX or Hayagriva files, and keep a reading note for each reference.
+- **Bibliography**: complete citations from your BibTeX or Hayagriva files, and keep a reading note for each reference, and see in the *Citations* view which notes rely on it, and on which page.
 - **Dashboard**: tasks, ideas to process, projects, recent notes and notes to review on one page.
 - **Diagnostics**: broken references, duplicate identifiers, circular inclusions and invalid metadata are reported as you work.
 
@@ -32,7 +32,7 @@ Your notes are plain `.typ` files. The index is rebuilt from them at any time, n
 3. Run **Holotyp: Create Note**, then choose a type and a title.
 4. Write. To refer to another note, type `#note-ref("` and choose its title.
 
-Open the Holotyp icon in the Activity Bar to find the *Notes*, *Tasks*, *Backlinks* and *Dependencies* views.
+Open the Holotyp icon in the Activity Bar to find the *Notes*, *Tasks*, *Backlinks*, *Dependencies* and *Citations* views.
 
 ### Requirements
 

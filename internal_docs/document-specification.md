@@ -182,7 +182,7 @@ Native labels (`<covariance>`) can still be used in a note, but Holotyp does not
 | `note-link` | `#note-link("<uuid>", anchor: "a")[text]` | Link whose text is chosen by the author |
 | `note-ref` | `#note-ref("<uuid>", anchor: "a")` | Reference whose text is generated from the target |
 | `resource-link` | `#resource-link("/resources/x.pdf")[text]` | Link to a file in the base |
-| `citation` | `#citation("key")`, `#citation("key", supplement: [p. 12])` | Citation of a BibTeX or Hayagriva entry. `supplement`, a content or a string, locates the cited passage; it is displayed, not indexed |
+| `citation` | `#citation("key")`, `#citation("key", supplement: [p. 12])` | Citation of a BibTeX or Hayagriva entry. `supplement`, a content or a string, locates the cited passage; its text without markup is indexed, unless it is computed |
 | `note-list` | `#note-list(project: "<uuid>", tag: "a", type: ("b", "c"), status: "draft", sort: "title")` | List of the notes that match every filter |
 
 - `anchor` is optional. Without it, the reference targets the whole note.

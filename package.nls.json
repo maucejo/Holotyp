@@ -25,8 +25,10 @@
   "view.tasks": "Tasks",
   "view.backlinks": "Backlinks",
   "view.dependencies": "Dependencies",
+  "view.citations": "Citations",
   "view.welcome": "Knowledge Base",
   "welcome.welcome": "No knowledge base is open.\n[Initialize Knowledge Base](command:holotyp.initialize)",
   "welcome.notes": "This knowledge base has no notes yet.\n[Create Note](command:holotyp.createNote)",
-  "welcome.tasks": "No task. In a note, write “- [ ] Text”, with #due(\"2027-01-15\") or #priority(\"high\") if necessary."
+  "welcome.tasks": "No task. In a note, write “- [ ] Text”, with #due(\"2027-01-15\") or #priority(\"high\") if necessary.",
+  "welcome.citations": "No citation. In a note, write #citation(\"key\") to cite a reference of a BibTeX or Hayagriva file."
 }

@@ -25,8 +25,10 @@
   "view.tasks": "任务",
   "view.backlinks": "反向链接",
   "view.dependencies": "依赖",
+  "view.citations": "引文",
   "view.welcome": "知识库",
   "welcome.welcome": "没有打开的知识库。\n[初始化知识库](command:holotyp.initialize)",
   "welcome.notes": "此知识库还没有笔记。\n[新建笔记](command:holotyp.createNote)",
-  "welcome.tasks": "没有任务。在笔记中写“- [ ] 文本”，必要时加上 #due(\"2027-01-15\") 或 #priority(\"high\")。"
+  "welcome.tasks": "没有任务。在笔记中写“- [ ] 文本”，必要时加上 #due(\"2027-01-15\") 或 #priority(\"high\")。",
+  "welcome.citations": "没有引文。在笔记中写 #citation(\"键\")，即可引用 BibTeX 或 Hayagriva 文件中的文献。"
 }

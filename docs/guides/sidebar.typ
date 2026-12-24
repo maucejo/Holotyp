@@ -3,17 +3,17 @@
 #show: doc
 
 #set document(title: [The Holotyp side bar])
-#metadata((title: "The Holotyp side bar", description: "The Notes, Tasks, Backlinks and Dependencies views, their buttons and their menus.")) <website-metadata>
+#metadata((title: "The Holotyp side bar", description: "The Notes, Tasks, Backlinks, Dependencies and Citations views, their buttons and their menus.")) <website-metadata>
 
 #calepin.setup(fenced-chunks: false)
 
 #title()
 
-#lead[The Holotyp icon in the Activity Bar opens a side bar with four views. This page describes what each one shows, and what its buttons and menus do.]
+#lead[The Holotyp icon in the Activity Bar opens a side bar with five views. This page describes what each one shows, and what its buttons and menus do.]
 
 = Open the side bar
 
-Click the Holotyp icon in the Activity Bar, on the left of the window. The side bar contains four views, which you can fold, resize or reorder like any VSCode view:
+Click the Holotyp icon in the Activity Bar, on the left of the window. The side bar contains five views, which you can fold, resize or reorder like any VSCode view:
 
 #table(
   columns: 2,
@@ -22,9 +22,10 @@ Click the Holotyp icon in the Activity Bar, on the left of the window. The side 
   [*Tasks*], [The tasks of every note, by due date],
   [*Backlinks*], [What refers to the note you are editing],
   [*Dependencies*], [What the note you are editing includes, and what includes it],
+  [*Citations*], [The references cited in the base, and the passages that cite them],
 )
 
-If the folder you opened is not a base yet, the side bar shows a single view, *Knowledge Base*, with a button to #link("../getting-started/quick-start.html")[initialize one]. If you open several bases in one workspace, the *Notes* and *Tasks* views list each base under its folder.
+If the folder you opened is not a base yet, the side bar shows a single view, *Knowledge Base*, with a button to #link("../getting-started/quick-start.html")[initialize one]. If you open several bases in one workspace, the *Notes*, *Tasks* and *Citations* views list each base under its folder.
 
 The buttons of a view appear in its title bar when the pointer is over it. Hover a button to see its name. The names of views and commands follow the language of VSCode; this documentation gives them in English.
 
@@ -104,3 +105,13 @@ Each item unfolds to show the next level: what an included note itself includes,
   [*Include a Note in Document...*], [Inserts a note, a section or a fragment at the cursor],
   [*Export Note to PDF...*], [Compiles the active note to a PDF file],
 )
+
+= Citations
+
+The *Citations* view lists the #link("bibliography.html")[references] that at least one note cites with `#citation`, sorted by author and year. Next to the title are the authors, the year and the number of notes that cite the reference.
+
+Unfold a reference to see the passages that cite it, sorted by note. Each one shows the title of the note, the page or the section cited if the citation gives it, then the text around it. A book icon marks the reading note of the reference. Click a passage to open it.
+
+Point at a reference and click the book button to open its reading note, or to create it. The same button in the title bar offers every reference of your files, including those that no note cites.
+
+A citation whose key is in no bibliography file is not listed: the *Problems* panel reports it.

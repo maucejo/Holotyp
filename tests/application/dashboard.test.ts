@@ -139,3 +139,23 @@ test("reading notes", async () => {
     { kind: "citation", label: "gp2006", detail: 'Rasmussen & Williams, 2006 · "Gaussian" Processes', text: "gp2006" },
   ]);
 });
+
+test("citations of a reference", async () => {
+  const { root, bibliography } = await open({
+    "refs.bib": "@book{k, title = {T}}\n@book{other, title = {O}}",
+    "b.typ": simple(1, 'As in #citation("k", supplement: [p. 2]).\n\nThen #citation("other") and #citation("k").', { title: '"Note 10"' }),
+    "a.typ": simple(2, '#citation("k")', { title: '"Note 2"' }),
+    "c.typ": simple(3, "k"),
+  });
+  const list = async (key: string) =>
+    (await bibliography.citations(key)).map(({ path, title, supplement, excerpt }) => [path, title, supplement, excerpt]);
+  expect(await list("k")).toEqual([
+    ["a.typ", "Note 2", undefined, "[k]"],
+    ["b.typ", "Note 10", "p. 2", "As in [k]."],
+    ["b.typ", "Note 10", undefined, 'Then #citation("other") and [k].'],
+  ]);
+  expect(await list("absent")).toEqual([]);
+  const [, second] = await bibliography.citations("k");
+  const source = readFileSync(join(root, "b.typ"), "utf8");
+  expect(source.slice(second!.range.start, second!.range.end)).toBe('citation("k", supplement: [p. 2])');
+});

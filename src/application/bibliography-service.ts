@@ -1,6 +1,9 @@
-import type { BibliographyEntry, IndexedNote, IndexStore } from "../domain/stores.ts";
+import type { BibliographyEntry, FileStore, IndexedNote, IndexStore } from "../domain/stores.ts";
 import { fold } from "../domain/text.ts";
 import { quote } from "../extraction/values.ts";
+import { excerptAround } from "./excerpt.ts";
+import type { IncomingReference } from "./link-service.ts";
+import { titleOf } from "./note-groups.ts";
 import type { NoteService } from "./note-service.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
 
@@ -11,17 +14,30 @@ export interface Reference extends BibliographyEntry {
   readingNote?: IndexedNote;
 }
 
+/** A passage that cites a reference. */
+export interface Citation extends IncomingReference {
+  /** Place cited in the reference, such as `p. 12`. */
+  supplement?: string;
+}
+
 /** Custom property of a reading note: the key of its reference. The title can then be changed. */
 const keyProperty = "citation-key";
 
 /** Entries of the bibliography files, and the notes about them. */
 export class BibliographyService {
   readonly #index: Pick<IndexStore, "citations">;
+  readonly #files: Pick<FileStore, "read">;
   readonly #notes: NoteService;
   readonly #snapshots: SnapshotProvider;
 
-  constructor(index: Pick<IndexStore, "citations">, notes: NoteService, snapshots: SnapshotProvider) {
+  constructor(
+    index: Pick<IndexStore, "citations">,
+    files: Pick<FileStore, "read">,
+    notes: NoteService,
+    snapshots: SnapshotProvider,
+  ) {
     this.#index = index;
+    this.#files = files;
     this.#notes = notes;
     this.#snapshots = snapshots;
   }
@@ -48,6 +64,33 @@ export class BibliographyService {
         return { ...entry, citedBy: citing.get(entry.key) ?? 0, ...(readingNote && { readingNote }) };
       })
       .sort((a, b) => collator.compare(describeEntry(a) || a.key, describeEntry(b) || b.key));
+  }
+
+  /** Citations of a reference in every note, sorted by title, then in document order. */
+  async citations(key: string): Promise<Citation[]> {
+    const collator = new Intl.Collator(undefined, { numeric: true });
+    const citing = this.#snapshots
+      .current()
+      .notes.map((note) => ({
+        note,
+        citations: note.references.flatMap((item) => (item.kind === "citation" && item.key === key ? [item] : [])),
+      }))
+      .filter(({ citations }) => citations.length > 0)
+      .sort((a, b) => collator.compare(titleOf(a.note), titleOf(b.note)) || collator.compare(a.note.path, b.note.path));
+    const found = await Promise.all(
+      citing.map(async ({ note, citations }) => {
+        // The file may have been deleted since the last update.
+        const source = await this.#files.read(note.path).catch(() => undefined);
+        return citations.map(({ range, supplement }): Citation => ({
+          path: note.path,
+          title: titleOf(note),
+          range,
+          excerpt: source === undefined ? "" : excerptAround(source, range, key),
+          ...(supplement && { supplement }),
+        }));
+      }),
+    );
+    return found.flat();
   }
 
   /** Creates a literature note that cites an entry, so that it compiles on its own. */

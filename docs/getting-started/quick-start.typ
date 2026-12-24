@@ -26,7 +26,7 @@ my-base/
 └── .pkm/           Index, rebuilt from your files at any time
 ```
 
-A Holotyp icon appears in the Activity Bar. It opens the *Notes*, *Tasks*, *Backlinks* and *Dependencies* views, described in #link("../guides/sidebar.html")[The Holotyp side bar].
+A Holotyp icon appears in the Activity Bar. It opens the *Notes*, *Tasks*, *Backlinks*, *Dependencies* and *Citations* views, described in #link("../guides/sidebar.html")[The Holotyp side bar].
 
 = Write a note
 

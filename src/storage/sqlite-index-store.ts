@@ -298,7 +298,8 @@ export class SqliteIndexStore implements IndexStore {
         : reference.kind === "citation" ? [reference.key]
         : [reference.id, reference.anchor];
       this.#values(
-        "links", file, position, reference.kind, target, anchor, start, end,
+        "links", file, position, reference.kind, target, anchor,
+        reference.kind === "citation" ? reference.supplement : undefined, start, end,
         reference.targetRange.start, reference.targetRange.end,
       );
     });
@@ -426,7 +427,9 @@ function toReference(row: Row): Reference {
     targetRange: range(row.target_start, row.target_end)!,
   };
   if (kind === "resource") return { kind, path: target, ...ranges };
-  if (kind === "citation") return { kind, key: target, ...ranges };
+  if (kind === "citation") {
+    return { kind, key: target, ...optional({ supplement: row.supplement as string | null }), ...ranges };
+  }
   return { kind, id: target, ...optional({ anchor: row.anchor as string | null }), ...ranges };
 }
 

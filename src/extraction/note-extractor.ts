@@ -282,10 +282,18 @@ class Extraction {
       if (hasAnchor && anchor === undefined) return;
       this.#references.push({ kind, id: target, ...(anchor !== undefined && { anchor }), ...ranges });
     } else if (call.name === "citation") {
-      this.#references.push({ kind: "citation", key: target, ...ranges });
+      const supplement = this.#readSupplement(named.get("supplement"));
+      this.#references.push({ kind: "citation", key: target, ...(supplement && { supplement }), ...ranges });
     } else if (call.name === "resource-link" && !isUrl(target)) {
       this.#references.push({ kind: "resource", path: target, ...ranges });
     }
+  }
+
+  /** Text of a content or of a string. Anything else is displayed in the document, but is not known here. */
+  #readSupplement(node: SyntaxNode | undefined): string | undefined {
+    if (node?.kind === "ContentBlock") return plainText(this.#tree, node);
+    const value = node && readValue(this.#tree, node);
+    return value && !(value instanceof NotStatic) && value.type === "string" ? value.value.trim() : undefined;
   }
 
   /** Reads the filters of `note-list`. A list with an invalid one is not computed. */

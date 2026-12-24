@@ -55,11 +55,17 @@ The method is described in #citation("ewins2000", supplement: [chap. 3]).
 See also #citation("rao2017", supplement: [pp. 158--162]).
 ```
 
-The text is free: a page, a chapter, a section, a figure, an equation... With the default style, the first citation gives _[1, chap. 3]_. The style of the bibliography decides how it is displayed, and a few of them, such as `nature` or `vancouver`, leave it out. Holotyp still counts the citation and checks its key.
+The text is free: a page, a chapter, a section, a figure, an equation... With the default style, the first citation gives _[1, chap. 3]_. The style of the bibliography decides how it is displayed, and a few of them, such as `nature` or `vancouver`, leave it out. Holotyp still counts the citation, checks its key and shows the page in the *Citations* view.
 
 #calepin.elements.callout(kind: "note")[
-  The native syntax `@ewins2000` also works in Typst, but Holotyp does not index it: it looks the same as a reference to a label. Use `citation` if you want Holotyp to count the citation and to check its key.
+  The native syntax `@ewins2000` also works in Typst, but Holotyp does not index it: it looks the same as a reference to a label. Use `citation` if you want Holotyp to list the citation and to check its key.
 ]
+
+= Find what relies on a reference <citations>
+
+The *Citations* view of the #link("sidebar.html#citations")[side bar] works the other way round: it lists the references that your notes cite and, under each one, the passages that cite it. Each passage shows its note, the page or the section given in `supplement`, and the text around the citation. Click one to open it.
+
+Use it to find where you have already used a result, or to check every passage that relies on a source.
 
 = Keep reading notes
 

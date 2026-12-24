@@ -1,11 +1,24 @@
 import * as vscode from "vscode";
-import { authorsOf, titleOfEntry } from "../application/bibliography-service.ts";
+import { authorsOf, titleOfEntry, type Reference } from "../application/bibliography-service.ts";
+import type { BaseController } from "../extension/base-controller.ts";
 import type { BaseRegistry } from "../extension/base-registry.ts";
 import { textColumn } from "../extension/text-column.ts";
 import { chooseBase } from "./choose-base.ts";
 
-/** Opens the reading note of a bibliography entry, creating it if necessary. */
-export async function openReadingNote(bases: BaseRegistry): Promise<void> {
+/** Opens the reading note of a bibliography entry, creating it if necessary. Without `selected`, the user chooses it. */
+export async function openReadingNote(
+  bases: BaseRegistry,
+  selected?: { base: BaseController; reference: Reference },
+): Promise<void> {
+  if (selected) {
+    const { base, reference } = selected;
+    await base.settled();
+    // The note may have been created since the view was displayed.
+    const current = base.workspace.bibliography.list().find(({ key }) => key === reference.key);
+    if (!current) throw new Error(`The reference \`${reference.key}\` is no longer in the bibliography.`);
+    await open(base, current);
+    return;
+  }
   const base = await chooseBase(bases);
   if (!base) return;
   await base.settled();
@@ -36,9 +49,11 @@ export async function openReadingNote(bases: BaseRegistry): Promise<void> {
       matchOnDescription: true,
     },
   );
-  if (!choice) return;
-  const { reference } = choice;
-  const path = reference.readingNote?.path ?? (await bibliography.createReadingNote(reference)).path;
+  if (choice) await open(base, choice.reference);
+}
+
+async function open(base: BaseController, reference: Reference): Promise<void> {
+  const path = reference.readingNote?.path ?? (await base.workspace.bibliography.createReadingNote(reference)).path;
   await vscode.window.showTextDocument(vscode.Uri.joinPath(base.folder, path), {
     viewColumn: textColumn() ?? vscode.ViewColumn.Active,
   });

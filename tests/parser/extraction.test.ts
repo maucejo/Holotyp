@@ -93,7 +93,11 @@ describe("metadata", () => {
   test("a citation of a page is a citation of its reference", () => {
     const { references, diagnostics } = parser.parse(note('#citation("doe2020", supplement: [p. 12, #note-ref("' + id + '")])'));
     expect(diagnostics).toEqual([]);
-    expect(references).toMatchObject([{ kind: "citation", key: "doe2020" }, { kind: "ref", id }]);
+    expect(references).toMatchObject([{ kind: "citation", key: "doe2020", supplement: "p. 12," }, { kind: "ref", id }]);
+    const supplement = (value: string) => parser.parse(note(`#citation("k", supplement: ${value})`)).references[0];
+    expect(supplement("[pp. 158--162, *ch. 2*]")).toMatchObject({ supplement: "pp. 158–162, ch. 2" });
+    expect(supplement('"p. 3"')).toMatchObject({ supplement: "p. 3" });
+    for (const other of ["none", "page", "[]", '""']) expect(supplement(other), other).not.toHaveProperty("supplement");
   });
 
   test("comments between arguments", () => {

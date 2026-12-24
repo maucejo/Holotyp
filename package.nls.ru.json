@@ -25,8 +25,10 @@
   "view.tasks": "Задачи",
   "view.backlinks": "Обратные ссылки",
   "view.dependencies": "Зависимости",
+  "view.citations": "Цитирования",
   "view.welcome": "База знаний",
   "welcome.welcome": "Нет открытой базы знаний.\n[Инициализировать базу знаний](command:holotyp.initialize)",
   "welcome.notes": "В этой базе знаний ещё нет заметок.\n[Создать заметку](command:holotyp.createNote)",
-  "welcome.tasks": "Нет задач. В заметке напишите «- [ ] Текст», при необходимости с #due(\"2027-01-15\") или #priority(\"high\")."
+  "welcome.tasks": "Нет задач. В заметке напишите «- [ ] Текст», при необходимости с #due(\"2027-01-15\") или #priority(\"high\").",
+  "welcome.citations": "Нет цитирований. В заметке напишите #citation(\"ключ\"), чтобы процитировать источник из файла BibTeX или Hayagriva."
 }

@@ -69,6 +69,7 @@
   [Tasks], [Tasks of every note, by due date],
   [Backlinks], [Relations, links and inclusions towards the active note, and its unlinked mentions],
   [Dependencies], [What the active note includes, and the documents that include it],
+  [Citations], [References cited in the base, with the passages that cite them],
 )
 
 #link("../guides/sidebar.html")[The Holotyp side bar] describes their buttons and menus.

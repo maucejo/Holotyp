@@ -68,7 +68,7 @@ type Reference = {
 } & (
   | { kind: "link" | "ref" | "transclude" | "embed"; id: string; anchor?: string }
   | { kind: "resource"; path: string }
-  | { kind: "citation"; key: string }
+  | { kind: "citation"; key: string; supplement?: string }
 );
 
 interface Diagnostic {
@@ -207,6 +207,7 @@ CREATE TABLE links (
   kind TEXT NOT NULL,             -- link, ref, transclude, embed, resource, citation
   target TEXT NOT NULL,           -- UUID, path or key
   anchor TEXT,
+  supplement TEXT,                -- place cited in a reference
   "start" INTEGER NOT NULL, "end" INTEGER NOT NULL,
   target_start INTEGER NOT NULL, target_end INTEGER NOT NULL,
   PRIMARY KEY (file, position)
@@ -334,7 +335,7 @@ Step 3 implements the following services:
 | `SuggestionService` | Suggest notes to link from a source, find the notes it mentions without a link, and give the edits that insert references |
 | `CompletionService` | Suggest values for the string being typed |
 | `CompositionService` | List the notes and the parts that a document can include, write the inclusion, and list what a note includes and the documents that include it |
-| `BibliographyService` | List references with the notes that cite them and their reading note, create a reading note |
+| `BibliographyService` | List references with the number of notes that cite them and their reading note, find the passages that cite one, create a reading note |
 | `DashboardService` | Summarize tasks, captures, projects, recent notes, notes to review and problems |
 | `TaskService` | List tasks, group them by due date, prepare the edits that check or uncheck one |
 | `ValidationService` | Diagnostics of a file or of the whole base |
@@ -379,7 +380,7 @@ The inclusions of a note are followed through the parts included: if a document 
 
 `NoteService.capture` creates a note of type `capture` in `inbox/`. `NoteService.convert` gives the edit that changes the type of a note and, if the note is in the usual folder of its current type, its new path.
 
-`BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note whose `extra` has its key in `citation-key`, or else, for a note without this property, the one that has its title. A new one has this property and contains the citation and the bibliography, so that it compiles on its own.
+`BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note whose `extra` has its key in `citation-key`, or else, for a note without this property, the one that has its title. A new one has this property and contains the citation and the bibliography, so that it compiles on its own. `citations(key)` gives the passages that cite a reference, sorted by note, with the place cited and the text around them, read from the files. The keys of native citations, `@key`, are not known.
 
 `DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out.
 

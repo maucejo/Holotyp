@@ -333,7 +333,7 @@ Services communicate with storage and processing interfaces, not directly with S
 | `SplitService` | Move a part of a note to a new one |
 | `SuggestionService` | Suggest notes to link, find unlinked mentions, insert references |
 | `CompositionService` | Insert inclusions, follow the dependencies of documents |
-| `BibliographyService` | Read references, open or create reading notes |
+| `BibliographyService` | Read references, find what cites them, open or create reading notes |
 | `TaskService` | List tasks and check them |
 | `DashboardService` | Gather tasks, captures, projects, recent notes and notes to review |
 | `ValidationService` | Check integrity |

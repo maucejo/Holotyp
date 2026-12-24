@@ -219,6 +219,12 @@
           "when": "holotyp.hasBase"
         },
         {
+          "id": "holotyp.citations",
+          "name": "%view.citations%",
+          "icon": "media/holotyp.svg",
+          "when": "holotyp.hasBase"
+        },
+        {
           "id": "holotyp.welcome",
           "name": "%view.welcome%",
           "when": "!holotyp.hasBase"
@@ -237,6 +243,10 @@
       {
         "view": "holotyp.tasks",
         "contents": "%welcome.tasks%"
+      },
+      {
+        "view": "holotyp.citations",
+        "contents": "%welcome.citations%"
       }
     ],
     "menus": {
@@ -270,6 +280,11 @@
           "command": "holotyp.suggestLinks",
           "when": "view == holotyp.backlinks",
           "group": "navigation@2"
+        },
+        {
+          "command": "holotyp.openReadingNote",
+          "when": "view == holotyp.citations",
+          "group": "navigation@1"
         },
         {
           "command": "holotyp.insertInclusion",
@@ -321,6 +336,11 @@
         }
       ],
       "view/item/context": [
+        {
+          "command": "holotyp.openReadingNote",
+          "when": "view == holotyp.citations && viewItem == reference",
+          "group": "inline"
+        },
         {
           "command": "holotyp.linkMention",
           "when": "view == holotyp.backlinks && viewItem == mention",

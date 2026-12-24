@@ -85,7 +85,8 @@ export type Reference = {
 } & (
   | { kind: NoteReferenceKind; id: string; anchor?: string }
   | { kind: "resource"; path: string }
-  | { kind: "citation"; key: string }
+  /** `supplement`: place cited in the reference, such as `p. 12`, without markup. */
+  | { kind: "citation"; key: string; supplement?: string }
 );
 
 export const listOrders = ["title", "created", "modified"] as const;

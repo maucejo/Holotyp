@@ -25,8 +25,10 @@
   "view.tasks": "Attività",
   "view.backlinks": "Backlink",
   "view.dependencies": "Dipendenze",
+  "view.citations": "Citazioni",
   "view.welcome": "Base di conoscenza",
   "welcome.welcome": "Nessuna base di conoscenza è aperta.\n[Inizializza una base di conoscenza](command:holotyp.initialize)",
   "welcome.notes": "Questa base di conoscenza non ha ancora note.\n[Crea una nota](command:holotyp.createNote)",
-  "welcome.tasks": "Nessuna attività. In una nota, scrivi «- [ ] Testo», con #due(\"2027-01-15\") o #priority(\"high\") se necessario."
+  "welcome.tasks": "Nessuna attività. In una nota, scrivi «- [ ] Testo», con #due(\"2027-01-15\") o #priority(\"high\") se necessario.",
+  "welcome.citations": "Nessuna citazione. In una nota, scrivi #citation(\"chiave\") per citare un riferimento di un file BibTeX o Hayagriva."
 }

@@ -18,6 +18,7 @@ import { suggestLinks } from "../commands/suggest-links.ts";
 import { toggleTask } from "../commands/toggle-task.ts";
 import { offerPackageUpdate, updatePackage } from "../commands/update-package.ts";
 import { BacklinksView, openAt, type BacklinksItem } from "../views/backlinks.ts";
+import { CitationsView, type CitationsItem } from "../views/citations.ts";
 import { DashboardView } from "../views/dashboard.ts";
 import { DependenciesView } from "../views/dependencies.ts";
 import { GraphView } from "../views/graph.ts";
@@ -38,6 +39,7 @@ export interface HolotypApi {
   bases: BaseRegistry;
   graph: GraphView;
   tasks: TasksView;
+  citations: CitationsView;
   dashboard: DashboardView;
   /** Opens a link to a note found in a compiled document. */
   handleUri(uri: vscode.Uri): Promise<void>;
@@ -52,6 +54,7 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
   const graphView = new GraphView(registry, resource("webview"));
   const dashboardView = new DashboardView(registry, resource("webview"));
   const tasksView = new TasksView(registry);
+  const citationsView = new CitationsView(registry);
   const notesView = new NotesView(registry, context.workspaceState);
 
   const reporting =
@@ -78,10 +81,13 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     register("holotyp.showGraph", () => graphView.show("base")),
     register("holotyp.showLocalGraph", () => graphView.show("note")),
     tasksView,
+    citationsView,
     dashboardView,
     register("holotyp.markModified", () => markModified(registry)),
     register("holotyp.showDashboard", () => dashboardView.show()),
-    register("holotyp.openReadingNote", () => openReadingNote(registry)),
+    register("holotyp.openReadingNote", (item?: CitationsItem) =>
+      openReadingNote(registry, item?.kind === "reference" ? item : undefined),
+    ),
     register("holotyp.toggleTask", () => toggleTask(registry)),
     register("holotyp.openDailyNote", () => openDailyNote(registry)),
     register("holotyp.capture", () => capture(registry)),
@@ -123,7 +129,7 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     }),
   );
   for (const { uri } of vscode.workspace.workspaceFolders ?? []) void registry.open(uri);
-  return { bases: registry, graph: graphView, tasks: tasksView, dashboard: dashboardView, handleUri };
+  return { bases: registry, graph: graphView, tasks: tasksView, citations: citationsView, dashboard: dashboardView, handleUri };
 }
 
 /** File of a note selected in a view. */

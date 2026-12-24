@@ -122,7 +122,7 @@ export class WorkspaceService {
       }),
       split: new SplitService(this.#syntaxParser, this.#parser, notes, snapshots),
       composition: new CompositionService(this.#syntaxParser, this.#parser, snapshots),
-      bibliography: new BibliographyService(store, notes, snapshots),
+      bibliography: new BibliographyService(store, files, notes, snapshots),
       tasks,
       dashboard: new DashboardService({
         index: store,
