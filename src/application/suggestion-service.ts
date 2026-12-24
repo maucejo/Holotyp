@@ -1,13 +1,15 @@
+import type { Range } from "../domain/diagnostic.ts";
 import type { NoteParser } from "../domain/parsed-file.ts";
 import type { IndexedNote, IndexStore } from "../domain/stores.ts";
 import { bodyStart } from "../extraction/insertion.ts";
+import { proseRanges } from "../extraction/prose.ts";
 import type { SyntaxParser } from "../parser/syntax.ts";
+import { findNames, isMeaningful, namesOf, type Names } from "../search/mentions.ts";
 import { distinctiveWords, foldedWords, relatedNotes, textWords } from "../search/related.ts";
-import { stopWords } from "../search/stop-words.ts";
 import type { TextEdit } from "./composition-service.ts";
 import type { LinkService } from "./link-service.ts";
 import { titleOf } from "./note-groups.ts";
-import type { SnapshotProvider } from "./snapshot.ts";
+import type { Snapshot, SnapshotProvider } from "./snapshot.ts";
 
 export interface LinkSuggestion {
   note: IndexedNote;
@@ -17,6 +19,13 @@ export interface LinkSuggestion {
   words: string[];
 }
 
+/** Title or alias of another note in a text, without a link to this note. */
+export interface Mention {
+  range: Range;
+  /** Several notes can have the same title or alias. */
+  notes: IndexedNote[];
+}
+
 /** Finds notes close to another one that are not connected to it, from the words of the index. */
 export class SuggestionService {
   readonly #syntaxParser: SyntaxParser;
@@ -24,6 +33,8 @@ export class SuggestionService {
   readonly #index: Pick<IndexStore, "wordCounts" | "wordOccurrences">;
   readonly #snapshots: SnapshotProvider;
   readonly #links: Pick<LinkService, "destinations">;
+  /** Kept until the index changes: a text is searched again after each modification. */
+  #names: { snapshot: Snapshot; names: Names } | undefined;
 
   constructor(options: {
     syntaxParser: SyntaxParser;
@@ -52,8 +63,7 @@ export class SuggestionService {
       notes
         .filter(
           (item) =>
-            item.path !== path && !connected.has(item.path) && !resolver.isDuplicated(item.id) &&
-            item.status !== "archived" && item.type !== "daily",
+            item.path !== path && !connected.has(item.path) && !resolver.isDuplicated(item.id) && isSuggested(item),
         )
         .map((item) => [item.path, item]),
     );
@@ -97,14 +107,49 @@ export class SuggestionService {
    * content: in the declaration, in code, in a comment...
    */
   insert(source: string, cursor: number, note: IndexedNote): TextEdit | undefined {
-    if (cursor < bodyStart(this.#syntaxParser.parse(source))) return undefined;
-    const call = `#note-ref("${note.id}")`;
+    const edit = this.#replace(source, { start: cursor, end: cursor }, `#note-ref("${note.id}")`);
+    return edit && { offset: cursor, text: edit.text };
+  }
+
+  /**
+   * First mention of each note that a source, saved or not, does not refer to in any way. A name
+   * shared with the note itself, or with one that is already linked, is ignored.
+   */
+  mentions(source: string, path: string): Mention[] {
+    const snapshot = this.#snapshots.current();
+    if (this.#names?.snapshot !== snapshot) {
+      this.#names = { snapshot, names: namesOf(snapshot.notes.filter(isSuggested)) };
+    }
+    const tree = this.#syntaxParser.parse(source);
+    const start = bodyStart(tree);
+    // Without a declaration, the file is not a note.
+    if (start === 0) return [];
+    const ranges = proseRanges(tree).filter((range) => range.start >= start);
+    const found = findNames(source, ranges, this.#names.names);
+    if (found.length === 0) return [];
+    const known = new Set([path, ...this.#links.destinations(source, path).map((item) => item.path)]);
+    return found.filter(({ notes }) => {
+      if (notes.some((note) => known.has(note.path) || snapshot.resolver.isDuplicated(note.id))) return false;
+      for (const note of notes) known.add(note.path);
+      return true;
+    });
+  }
+
+  /** Edit that turns a mention into a link, without changing the text displayed. */
+  link(source: string, range: Range, note: IndexedNote): (Range & { text: string }) | undefined {
+    const text = source.slice(range.start, range.end);
+    return this.#replace(source, range, `#note-link("${note.id}")[${text}]`);
+  }
+
+  /** Edit that writes a call, if Typst reads it as content. */
+  #replace(source: string, { start, end }: Range, call: string): (Range & { text: string }) | undefined {
+    if (start < bodyStart(this.#syntaxParser.parse(source))) return undefined;
     // Without a semicolon, what follows could continue the call.
-    const text = /^(?:[([]|\.[\p{L}_])/u.test(source.slice(cursor)) ? `${call};` : call;
-    const edited = this.#parser.parse(source.slice(0, cursor) + text + source.slice(cursor));
-    const isRead = edited.references.some(({ range }) => range.start === cursor + 1);
+    const text = /^(?:[([]|\.[\p{L}_])/u.test(source.slice(end)) ? `${call};` : call;
+    const edited = this.#parser.parse(source.slice(0, start) + text + source.slice(end));
+    const isRead = edited.references.some(({ range }) => range.start === start + 1);
     const isValid = edited.diagnostics.length <= this.#parser.parse(source).diagnostics.length;
-    return isRead && isValid ? { offset: cursor, text } : undefined;
+    return isRead && isValid ? { start, end, text } : undefined;
   }
 
   /** Notes linked to a source in any way and in any direction. */
@@ -124,11 +169,15 @@ export class SuggestionService {
   }
 }
 
+/** Archived notes belong to the past, and the titles of daily notes are dates. */
+function isSuggested({ status, type }: IndexedNote): boolean {
+  return status !== "archived" && type !== "daily";
+}
+
 /** Title or alias of a note that a text contains, as whole words. */
 function mentionOf(note: IndexedNote, content: string): string | undefined {
   return [note.title, ...note.aliases].find((name) => {
     const words = foldedWords(name ?? "");
-    const isMeaningful = words.some((word) => word.length > 2 && !stopWords.has(word) && /\p{L}/u.test(word));
-    return isMeaningful && content.includes(` ${words.join(" ")} `);
+    return isMeaningful(words) && content.includes(` ${words.join(" ")} `);
   });
 }

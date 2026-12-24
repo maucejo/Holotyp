@@ -63,6 +63,22 @@ Each suggestion gives its reasons. Choose one to insert `#note-ref` at the curso
 
 Archived and daily notes are not suggested. Everything is computed on your computer from the index, without any external service. Words are compared as they are written, apart from case, accents and the most common plurals: synonyms and translations are not recognized.
 
+= Link the notes you mention <mentions>
+
+When your text contains the title or an alias of another note, and the note does not refer to it yet, Holotyp puts a discreet mark of three dots under it. Place the cursor on it, press #keys("Ctrl+."), or #keys("Cmd+.") on macOS, and choose *Link to...*: the words become a link, and your text does not change.
+
+```typst
+The damping ratio is small.
+The #note-link("0a1b2c3d-4e5f-4607-8819-2a3b4c5d6e7f")[damping ratio] is small.
+```
+
+- Only the first mention of each note is marked. Once the note is linked, the mark disappears.
+- Case and accents do not matter, but the words must be the same: a plural is not recognized. Add it to the `aliases` of the note if you use it often.
+- If several notes have the same title or alias, you choose which one to link.
+- Headings, equations, code and links are ignored, as well as archived and daily notes.
+
+These marks are not problems: they are not in the *Problems* panel. To hide them, turn off `holotyp.mentions.enabled` in the settings.
+
 = Name sections and fragments
 
 An _anchor_ gives a name to a part of a note. Before a heading, it names the whole section, with its subsections:

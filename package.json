@@ -324,6 +324,12 @@
           "default": true,
           "scope": "resource",
           "description": "Display the title of the target next to the identifiers of references."
+        },
+        "holotyp.mentions.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Mark the titles of other notes in the text of a note that does not refer to them, with a quick fix to link them."
         }
       }
     }

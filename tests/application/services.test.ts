@@ -196,6 +196,72 @@ describe("suggestions of links", () => {
   });
 });
 
+describe("unlinked mentions", () => {
+  const named = (n: number, title: string, args: Record<string, string> = {}, body = "") =>
+    simple(n, body, { title: `"${title}"`, ...args });
+  const files = {
+    "a.typ": named(1, "Spectrum"),
+    "damping.typ": named(2, "Damping"),
+    "ratio.typ": named(3, "Damping ratio", { aliases: '("Amortissement réduit",)' }),
+    "book.typ": named(4, "Modal Testing: Theory"),
+    "same-1.typ": named(5, "Resonance"),
+    "same-2.typ": named(6, "Peak", { aliases: '("Resonance",)' }),
+    "archived.typ": named(7, "Footbridge", { status: '"archived"' }),
+    "with.typ": named(8, "With"),
+  };
+  const find = async (body: string, args: Record<string, string> = {}) => {
+    const { suggestions } = await open(files);
+    const source = named(1, "Spectrum", args, body);
+    return suggestions
+      .mentions(source, "a.typ")
+      .map(({ range, notes }) => [source.slice(range.start, range.end), ...paths(notes)]);
+  };
+
+  test("the first of each note, the longest name first", async () => {
+    expect(await find("The damping\nratio, damping and _DAMPING ratio_. With the footbridge, spectrum.")).toEqual([
+      ["damping\nratio", "ratio.typ"],
+      ["damping", "damping.typ"],
+    ]);
+    expect(await find("L’amortissement reduit. A resonance.")).toEqual([
+      ["amortissement reduit", "ratio.typ"],
+      ["resonance", "same-1.typ", "same-2.typ"],
+    ]);
+  });
+
+  test("only whole names in the text", async () => {
+    expect(await find("Modal testing: theory")).toEqual([["Modal testing: theory", "book.typ"]]);
+    expect(await find("Modal testing. Theory")).toEqual([]);
+    expect(await find("anti-damping damping-like x.damping dampings")).toEqual([]);
+    for (const body of [
+      "= Damping", "`damping`", "$damping$", "// damping", '#let x = "damping"', "#link(\"https://a.b\")[damping]",
+      `#note-link("${uuid(5)}")[damping]`, "https://a.b/damping",
+    ]) {
+      expect(await find(body), body).toEqual([]);
+    }
+    expect(await find("#box[- *damping*]")).toEqual([["damping", "damping.typ"]]);
+  });
+
+  test("notes already linked are left out, in whatever way", async () => {
+    expect(await find(`damping #note-ref("${uuid(2)}")`)).toEqual([]);
+    expect(await find("damping", { relations: `(supports: ("${uuid(2)}",))` })).toEqual([]);
+    // One of the two notes with this name is linked: the text most likely mentions this one.
+    expect(await find(`resonance #note-ref("${uuid(5)}")`)).toEqual([]);
+  });
+
+  test("the text of the link does not change", async () => {
+    const { suggestions, notes } = await open(files);
+    const source = named(1, "Spectrum", {}, "The *Damping\nratio*(1).");
+    const [mention] = suggestions.mentions(source, "a.typ");
+    const edit = suggestions.link(source, mention!.range, notes.get("ratio.typ")!)!;
+    expect(edit).toEqual({ ...mention!.range, text: `#note-link("${uuid(3)}")[Damping\nratio]` });
+    const linked = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+    expect(suggestions.mentions(linked, "a.typ")).toEqual([]);
+    const followed = named(1, "Spectrum", {}, "damping(1)");
+    const [other] = suggestions.mentions(followed, "a.typ");
+    expect(suggestions.link(followed, other!.range, notes.get("damping.typ")!)?.text).toBe(`#note-link("${uuid(2)}")[damping];`);
+  });
+});
+
 describe("links and graphs", () => {
   const files = {
     "a.typ": simple(1, `#note-ref("${uuid(2)}", anchor: "s") #note-link("${uuid(1)}") #citation("k") #note-ref("${uuid(9)}")`),

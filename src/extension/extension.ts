@@ -25,6 +25,7 @@ import type { BaseController } from "./base-controller.ts";
 import { BaseRegistry } from "./base-registry.ts";
 import { registerLanguageFeatures } from "./language-features.ts";
 import { openNoteUri } from "./note-uris.ts";
+import { registerMentions } from "./mentions.ts";
 import { registerTitleHints } from "./title-hints.ts";
 import { describeError } from "./errors.ts";
 
@@ -69,6 +70,7 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     registry,
     registerLanguageFeatures(registry),
     registerTitleHints(registry),
+    registerMentions(registry),
     notesView,
     graphView,
     register("holotyp.showGraph", () => graphView.show("base")),

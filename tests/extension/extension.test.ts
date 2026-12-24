@@ -297,8 +297,22 @@ export async function run(): Promise<void> {
     Object.assign(vscode.window, { showQuickPick: pick });
   }
   assert.ok(host.getText().endsWith(`réseau. #note-ref("${uuid(12)}")`), host.getText());
-  await hostEditor.edit((edit) =>
-    edit.replace(new vscode.Range(0, 0, host.lineCount, 0), beforeSuggestion));
+  // Mention of the title of a note, marked in the text and linked by a quick fix.
+  const replaceHost = (text: string) =>
+    hostEditor.edit((edit) => edit.replace(new vscode.Range(0, 0, host.lineCount, 0), text));
+  await replaceHost(`${beforeSuggestion}\nLes vibrations des cristaux.\n`);
+  const mentions = () => vscode.languages.getDiagnostics(hostUri).filter((item) => item.code === "unlinked-mention");
+  await eventually("mention marked", () => mentions().length === 1);
+  assert.equal(host.getText(mentions()[0]!.range), "vibrations des cristaux");
+  assert.equal(mentions()[0]!.severity, vscode.DiagnosticSeverity.Hint);
+  const fixes = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+    "vscode.executeCodeActionProvider", hostUri, mentions()[0]!.range,
+  );
+  const fix = fixes.find(({ title }) => title === "Link to “Vibrations des cristaux”");
+  assert.ok(fix?.edit && await vscode.workspace.applyEdit(fix.edit), fixes.map(({ title }) => title).join());
+  assert.ok(host.getText().endsWith(`Les #note-link("${uuid(12)}")[vibrations des cristaux].\n`), host.getText());
+  await eventually("mention linked", () => mentions().length === 0);
+  await replaceHost(beforeSuggestion);
   rmSync(path("notes/close.typ"));
   await eventually("close note deleted", () => base.workspace.notes.get("notes/close.typ") === undefined);
 

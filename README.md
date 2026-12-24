@@ -13,7 +13,7 @@ Your notes are plain `.typ` files. The index is rebuilt from them at any time, n
 
 ## Features
 
-- **References between notes**: complete them by title, hover over them to preview the target, jump to it, and see the notes that point to the current one in the *Backlinks* view. Holotyp suggests the notes that you could link. References use stable identifiers, so that you can rename and move files.
+- **References between notes**: complete them by title, hover over them to preview the target, jump to it, and see the notes that point to the current one in the *Backlinks* view. Holotyp marks the titles of other notes in your text, and suggests the notes that you could link. References use stable identifiers, so that you can rename and move files.
 - **Search and Notes view**: search the text of the notes, with filters such as `type:concept` or `tag:kernels`. Group notes by type, tag, project or status.
 - **Graph**: the whole base or the surroundings of a note, with typed relations (*supports*, *contradicts*, *extends*...), filters and orphan notes.
 - **Composite documents**: include a note, a section or a fragment in a report, follow its dependencies, and export it to PDF.
@@ -119,7 +119,7 @@ All commands start with *Holotyp:* in the Command Palette.
 | Update pkm Package | Installs the version of the package provided with the extension, after a backup |
 | Rebuild Index | Recreates the index from the files |
 
-The titles displayed next to identifiers can be hidden with the `holotyp.titleHints.enabled` setting.
+The titles displayed next to identifiers can be hidden with the `holotyp.titleHints.enabled` setting, and the marks under the titles of notes that you could link with `holotyp.mentions.enabled`.
 
 ## Contributing
 

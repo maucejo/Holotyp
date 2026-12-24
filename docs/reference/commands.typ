@@ -72,10 +72,11 @@
 
 #link("../guides/sidebar.html")[The Holotyp side bar] describes their buttons and menus.
 
-= Setting
+= Settings
 
 #table(
   columns: 3,
   table.header([Setting], [Default], [Effect]),
   [`holotyp.titleHints.enabled`], [`true`], [Displays the title of the target next to the identifiers of references],
+  [`holotyp.mentions.enabled`], [`true`], [Marks the titles of other notes in the text of a note that does not refer to them],
 )

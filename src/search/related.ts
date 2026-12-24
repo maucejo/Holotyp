@@ -19,7 +19,7 @@ const maxReasons = 5;
 const [k, b] = [1.2, 0.75];
 
 /** Folds a word like the index, which keeps ligatures. */
-const foldWord = (word: string) => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const foldWord = (word: string) => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Words in their order, folded, without punctuation. */
 export function foldedWords(text: string): string[] {

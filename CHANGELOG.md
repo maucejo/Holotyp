@@ -14,6 +14,7 @@ The index is rebuilt automatically the first time a base is opened with this ver
 - Hover over the identifier of a note, or over the title next to it, to see its type, its status, its description and its first lines. For a section or a fragment, the preview shows its own text.
 - The identifiers in `projects` behave like other references: the title of the project is displayed next to them, and a click with Ctrl, or Cmd on macOS, opens it.
 - *Suggest Links...* finds the notes that are close to the active one and not connected to it yet: those whose title is in its text, then those that share its most distinctive words. The one you choose is inserted as a reference at the cursor.
+- The title or an alias of another note is marked in the text of a note that does not refer to it. The quick fix *Link to...* turns it into a link and keeps your words. The setting `holotyp.mentions.enabled` turns these marks off.
 
 ## 0.3.1
 

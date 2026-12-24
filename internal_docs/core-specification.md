@@ -314,6 +314,8 @@ In the text typed by the user, `type:`, `status:` and `tag:` are filters, as in 
 
 **Suggestions of links** (`src/search/related.ts`) compare the current content of a note with the index. Words of at least three letters are kept, without the common words of the supported languages (`src/search/stop-words.ts`), and plurals in *s*, or *x* after *au* and *eu*, are ignored. The 40 most distinctive ones, by frequency in the note and rarity in the base, are searched in the other notes, scored with BM25. Notes whose title or an alias is in the text come first. The others need at least two words in common. Archived and daily notes, and those already connected in any way, are left out. The frequencies come from `fts5vocab` tables, temporary and specific to each connection.
 
+**Unlinked mentions** (`src/search/mentions.ts`) are the titles and aliases of other notes in the text of a source, as whole words, without case or diacritics. Only continuous text is read (`src/extraction/prose.ts`): no heading, code, equation or link. The longest name wins, and a name does not go from one sentence to the next. Only the first mention of a note is kept, and only if the source does not refer to this note in any way, including by its relations and projects. An edit that inserts a reference is only given if the edited source, once parsed, contains this reference and no new diagnostic.
+
 ## 8. Services
 
 Step 3 implements the following services:
@@ -326,7 +328,7 @@ Step 3 implements the following services:
 | `LinkService` | Resolve a target, list backlinks, inclusions and outgoing links, describe incoming references with the text around them, give the destinations of the references of a source, preview a destination |
 | `GraphService` | Dependencies, dependents, relations of a note, types of relations, orphan notes, and the network of every note and connection, for display |
 | `SearchService` | Search, complete titles and aliases |
-| `SuggestionService` | Suggest notes to link from a source, and give the edit that inserts a reference |
+| `SuggestionService` | Suggest notes to link from a source, find the notes it mentions without a link, and give the edits that insert references |
 | `CompletionService` | Suggest values for the string being typed |
 | `CompositionService` | List the notes and the parts that a document can include, write the inclusion, and list what a note includes and the documents that include it |
 | `BibliographyService` | List references with the notes that cite them and their reading note, create a reading note |
