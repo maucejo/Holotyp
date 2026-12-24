@@ -17,6 +17,7 @@ import { NoteService } from "./note-service.ts";
 import { updatePackage, type PackageUpdate } from "./package-update.ts";
 import { SearchService } from "./search-service.ts";
 import { SnapshotProvider } from "./snapshot.ts";
+import { SplitService } from "./split-service.ts";
 import { SuggestionService } from "./suggestion-service.ts";
 import { TaskService } from "./task-service.ts";
 import { ValidationService } from "./validation-service.ts";
@@ -31,6 +32,7 @@ export interface Workspace {
   readonly search: SearchService;
   readonly completion: CompletionService;
   readonly suggestions: SuggestionService;
+  readonly split: SplitService;
   readonly composition: CompositionService;
   readonly bibliography: BibliographyService;
   readonly tasks: TaskService;
@@ -118,6 +120,7 @@ export class WorkspaceService {
         snapshots,
         links,
       }),
+      split: new SplitService(this.#syntaxParser, this.#parser, notes, snapshots),
       composition: new CompositionService(this.#syntaxParser, this.#parser, snapshots),
       bibliography: new BibliographyService(store, notes, snapshots),
       tasks,

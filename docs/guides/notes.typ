@@ -120,6 +120,27 @@ For example, `templates/experiment.typ`:
 
 Holotyp adds the identifier, the title and the date.
 
+= Split a long note <extract>
+
+Select the text that deserves its own note, then run #cmd[Extract Selection to Note...], also in the context menu of the editor. Enter a title, choose a type, then what takes the place of the text:
+
+#table(
+  columns: 2,
+  table.header([Choice], [Result]),
+  [Leave a reference], [The title of the new note, as a link],
+  [Include the new note], [The text remains in the compiled document, but is now written in the other note],
+)
+
+If the selection is a part of a line, a reference takes its place.
+
+Select whole paragraphs, lists or sections. For a single section, the heading stays, with its anchor, and gives its title to the new note. Holotyp adapts what is moved:
+
+- headings start at the first level in the new note, and keep their level in the document that includes it;
+- paths to files start from the root of the base;
+- the imports that the text needs are copied, and so is the bibliography if it cites references.
+
+A message warns you beforehand if the text uses a name defined in the rest of the note, or if references to its anchors or labels would be broken. The new note is saved at once. The original one is changed in the editor, and you save it when you are ready: undoing the change does not delete the new note.
+
 = Browse notes
 
 The *Notes* view lists every note. Run #cmd[Group Notes By...] to group them by type, tag, project or status. A note with several tags is in several groups. Right-click on a note to copy a reference to it or to export it.

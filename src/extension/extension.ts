@@ -7,6 +7,7 @@ import { openDailyNote } from "../commands/daily-note.ts";
 import { exportPdf } from "../commands/export-pdf.ts";
 import { initialize } from "../commands/initialize.ts";
 import { linkMention } from "../commands/link-mention.ts";
+import { extractNote } from "../commands/extract-note.ts";
 import { insertInclusion } from "../commands/insert-inclusion.ts";
 import { markModified } from "../commands/mark-modified.ts";
 import { openReadingNote } from "../commands/reading-note.ts";
@@ -95,6 +96,7 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     ),
     register("holotyp.previewNote", (item?: NotesItem) => previewNote(registry, fileOf(item))),
     register("holotyp.exportPdf", (item?: NotesItem) => exportPdf(registry, log, fileOf(item))),
+    register("holotyp.extractNote", () => extractNote(registry)),
     register("holotyp.insertInclusion", () => insertInclusion(registry)),
     register("holotyp.linkMention", async (item?: BacklinksItem) => {
       if (item?.kind !== "reference" || !item.mentioned) return;

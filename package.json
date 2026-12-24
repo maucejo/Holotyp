@@ -115,6 +115,11 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "holotyp.extractNote",
+        "category": "Holotyp",
+        "title": "%command.extractNote%"
+      },
+      {
         "command": "holotyp.linkMention",
         "category": "Holotyp",
         "title": "%command.linkMention%",
@@ -300,6 +305,13 @@
           "command": "holotyp.openReadingNote",
           "when": "view == holotyp.notes",
           "group": "1_create@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "holotyp.extractNote",
+          "when": "holotyp.hasBase && editorHasSelection && resourceExtname == .typ",
+          "group": "1_modification@9"
         }
       ],
       "commandPalette": [

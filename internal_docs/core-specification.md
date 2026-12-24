@@ -330,6 +330,7 @@ Step 3 implements the following services:
 | `LinkService` | Resolve a target, list backlinks, inclusions and outgoing links, describe incoming references with the text around them, give the destinations of the references of a source, preview a destination |
 | `GraphService` | Dependencies, dependents, relations of a note, types of relations, orphan notes, and the network of every note and connection, for display |
 | `SearchService` | Search, complete titles and aliases |
+| `SplitService` | Check a selection, move it to a new note, and give the edit that replaces it |
 | `SuggestionService` | Suggest notes to link from a source, find the notes it mentions without a link, and give the edits that insert references |
 | `CompletionService` | Suggest values for the string being typed |
 | `CompositionService` | List the notes and the parts that a document can include, write the inclusion, and list what a note includes and the documents that include it |
@@ -362,6 +363,8 @@ Besides note creation and the [package update](package-specification.md#1-config
 `LinkService.destinations` and the validation resolve resource paths from the note's path (`resolveResource`, `src/domain/paths.ts`).
 
 `LinkService.preview` gives the metadata of a note and its beginning as plain text, at most 8 blocks and about 400 characters (`src/extraction/preview.ts`). The text is read from the syntax tree of the saved file, never compiled: equations keep their source, and references are replaced with the title of their target. The interface displays it as escaped Markdown, so that a note cannot add an image or a command to it.
+
+`SplitService` moves a selection to a new note (`src/extraction/selection.ts`). The selection must be made of whole elements of the top level, except for text, which can be cut, and the rest of the note must stay valid. The heading of a single section stays in place, with its anchor. In the new note, the highest heading is at the first level, and `offset` restores the levels in an inclusion; relative paths start from the root; the imports that the content may use and, if it cites references, the bibliography, are copied. Names, labels and anchors used from the other side are reported before anything is written, not corrected.
 
 `CompositionService` prepares edits, which the adapter applies:
 

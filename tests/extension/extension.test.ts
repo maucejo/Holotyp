@@ -328,6 +328,30 @@ export async function run(): Promise<void> {
   rmSync(path("notes/close.typ"));
   await eventually("close note deleted", () => base.workspace.notes.get("notes/close.typ") === undefined);
 
+  // Extraction of a section, whose heading stays.
+  await replaceHost(`${beforeSuggestion}\n== Détail\n\nLe détail.\n`);
+  const sectionStart = host.getText().indexOf("== Détail");
+  hostEditor.selection = new vscode.Selection(host.positionAt(sectionStart), host.positionAt(host.getText().length));
+  const choices = ["concept", "Include the new note"];
+  const { showInputBox: askTitle } = vscode.window;
+  Object.assign(vscode.window, {
+    showInputBox: async ({ value }: vscode.InputBoxOptions) => value,
+    showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === choices[0] && choices.shift()),
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.extractNote");
+  } finally {
+    Object.assign(vscode.window, { showInputBox: askTitle, showQuickPick: pick });
+  }
+  assert.deepEqual(choices, []);
+  const extracted = base.workspace.notes.get("notes/detail.typ");
+  assert.equal(extracted?.title, "Détail");
+  assert.ok(readFileSync(path("notes/detail.typ"), "utf8").endsWith("\n\nLe détail.\n"));
+  assert.ok(host.getText().endsWith(`== Détail\n\n#transclude("${extracted!.id}")\n`), host.getText());
+  await replaceHost(beforeSuggestion);
+  rmSync(path("notes/detail.typ"));
+  await eventually("extracted note deleted", () => base.workspace.notes.get("notes/detail.typ") === undefined);
+
   // Export, which saves the document and waits for the manifest.
   const pdf = vscode.Uri.file(path("notes/host.pdf"));
   const { showSaveDialog, showErrorMessage, showWarningMessage: warn } = vscode.window;

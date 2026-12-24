@@ -111,6 +111,7 @@ All commands start with *Holotyp:* in the Command Palette.
 | Show Graph / Show Graph Around Note | Opens the graph of the base / of the active note |
 | Include a Note in Document... | Inserts a note, a section or a fragment |
 | Preview Note / Export Note to PDF... | Displays the compiled note / saves it |
+| Extract Selection to Note... | Moves the selected text to a new note, and leaves a reference or an inclusion |
 | Copy Reference to Note | Copies a reference, ready to paste |
 | Suggest Links... | Finds notes close to the active one, and inserts a reference |
 | Check or Uncheck Task | Changes the task under the cursor |

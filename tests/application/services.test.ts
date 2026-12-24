@@ -8,7 +8,7 @@ import { SnapshotProvider } from "../../src/application/snapshot.ts";
 import { WorkspaceService, type Workspace } from "../../src/application/workspace-service.ts";
 import { filterNetwork, type EdgeKind, type NetworkFilter } from "../../src/graph/network.ts";
 import { fixtureRoot, TestBase } from "../support/base.ts";
-import { note, parser, syntaxParser } from "../support/parser.ts";
+import { codes, note, parser, syntaxParser } from "../support/parser.ts";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const simple = (n: number, body = "", args: Record<string, string> = {}) =>
@@ -193,6 +193,109 @@ describe("suggestions of links", () => {
       expect(insert(body), body).toBeUndefined();
     }
     expect(suggestions.insert(files["a.typ"], 0, target)).toBeUndefined();
+  });
+});
+
+describe("extraction of a note", () => {
+  const template = readFileSync(join(import.meta.dirname, "../../templates/note.typ"), "utf8");
+  const kind = { name: "concept", template: "templates/note.typ", type: "concept" };
+  /** Extracts the text between two `|`, in a note of the folder `n/`. */
+  const extract = async (body: string, replacement: "reference" | "inclusion" = "reference", others: Record<string, string> = {}) => {
+    const workspace = await open({ "templates/note.typ": template, "n/a.typ": simple(1, body.replaceAll("|", "")), ...others });
+    const [before, content, after] = simple(1, body).split("|") as [string, string, string];
+    const source = before + content + after;
+    const selection = workspace.split.select(source, "n/a.typ", { start: before.length, end: before.length + content.length });
+    const { path, edit } = await workspace.split.extract(source, selection, { title: "New", kind, replacement });
+    const created = readFileSync(join(workspace.root, path), "utf8");
+    const { id } = workspace.notes.get(path)!;
+    const edited = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+    const header = source.length - `${body.replaceAll("|", "")}\n`.length;
+    return {
+      selection, path,
+      left: edited.slice(header).trimEnd().replaceAll(id, "ID"),
+      body: created.slice(created.indexOf("#show: theme")).replace(/^[\s\S]*?\n\)\n/, "").trim(),
+      problems: [...codes(edited), ...codes(created)],
+    };
+  };
+
+  test("a sentence, and paragraphs", async () => {
+    const sentence = await extract("Before. |A *sentence*.| After.");
+    expect(sentence).toMatchObject({
+      path: "notes/new.typ", left: 'Before. #note-ref("ID") After.', body: "A *sentence*.", problems: [],
+    });
+    expect(sentence.selection).toMatchObject({ isInline: true, warnings: [] });
+    const paragraphs = await extract("Before.\n|\nOne.\n\n- Two\n\n|After.", "inclusion");
+    expect(paragraphs).toMatchObject({
+      left: 'Before.\n\n#transclude("ID")\n\nAfter.', body: "One.\n\n- Two", problems: [],
+    });
+    expect(paragraphs.selection.isInline).toBe(false);
+    expect((await extract("|Text|(note)")).left).toBe('#note-ref("ID");(note)');
+  });
+
+  test("the heading of a section stays, with its anchor", async () => {
+    const section = '= A\n\n#anchor("b")\n|== The *B* part\n\nText.\n\n=== C\n\nMore.\n|\n= D';
+    const { selection, ...result } = await extract(section, "inclusion");
+    expect(result).toEqual({
+      path: "notes/new.typ",
+      left: '= A\n\n#anchor("b")\n== The *B* part\n\n#transclude("ID", offset: 2)\n\n= D',
+      body: "Text.\n\n= C\n\nMore.",
+      problems: [],
+    });
+    expect(selection).toMatchObject({ title: "The B part", anchors: [], warnings: [] });
+  });
+
+  test("the anchor of the next section stays", async () => {
+    const { left, body, problems } = await extract('|One.\n\n#anchor("a")|\n= A');
+    expect({ left, body, problems }).toEqual({ left: '#note-ref("ID")\n\n#anchor("a")\n= A', body: "One.", problems: [] });
+  });
+
+  test("several sections are moved with their headings and anchors", async () => {
+    const back = { "b.typ": simple(2, `#note-ref("${uuid(1)}", anchor: "b") #note-ref("${uuid(1)}")`) };
+    const result = await extract('= A\n\n#anchor("b")\n|== B\n\n1\n\n== C\n\n2|', "inclusion", back);
+    expect(result).toMatchObject({
+      left: '= A\n\n#transclude("ID", offset: 1)', body: '#anchor("b")\n= B\n\n1\n\n= C\n\n2', problems: [],
+    });
+    expect(result.selection).toMatchObject({ title: "B", anchors: ["b"] });
+    expect(result.selection.warnings).toEqual([expect.stringMatching(/anchors .* broken: 1/)]);
+  });
+
+  test("paths, imports and the bibliography follow", async () => {
+    const { body, left } = await extract([
+      '#import "lib.typ": f, g', '#import "@preview/cetz:0.3.0"', '#import "../all.typ": *', '#import "unused.typ": h', "",
+      '|#image("fig/a.png") #image("/r/b.png") #f(1) #citation("k")|', "",
+      '#bibliography("refs.bib")',
+    ].join("\n"));
+    expect(body).toBe([
+      '#import "/n/lib.typ": f, g', '#import "/all.typ": *', "",
+      '#image("/n/fig/a.png") #image("/r/b.png") #f(1) #citation("k")', "",
+      '#bibliography("/n/refs.bib")',
+    ].join("\n"));
+    expect(left).toContain('#note-ref("ID")\n\n#bibliography("refs.bib")');
+  });
+
+  test("what would be missing is announced", async () => {
+    const { selection } = await extract([
+      "#let x = 1", "#let unused = 2", "$ a $ <out>", "",
+      "|#let y = 2", "#x #text(unused: 1)[a] @out", "", "$ b $ <in>|", "", "#y @in",
+    ].join("\n"));
+    expect(selection).toMatchObject({ missing: ["x"], needed: ["y"], labels: ["out", "in"] });
+    expect(selection.warnings).toHaveLength(3);
+  });
+
+  test("selections that cannot be moved", async () => {
+    for (const [body, message] of [
+      ["Text |  | text", /Select the text/],
+      ["- one |two\n- three|", /cuts an element/],
+      ["A |*strong| text*", /cuts an element/],
+      ["$a |+ b|$", /cuts an element/],
+      ['|#anchor("a")|\n= A', /Select the text/],
+    ] as const) {
+      await expect(extract(body), body).rejects.toThrow(message);
+    }
+    const { split } = await open({ "a.typ": simple(1, "Text") });
+    const source = simple(1, "Text");
+    expect(() => split.select(source, "a.typ", { start: 0, end: source.length })).toThrow(/after its declaration/);
+    expect(() => split.select("Text", "a.typ", { start: 0, end: 4 })).toThrow(/after its declaration/);
   });
 });
 
