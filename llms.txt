@@ -14,6 +14,7 @@
 - [Composite documents](https://maucejo.github.io/Holotyp/guides/composite-documents.html): Include notes, sections and fragments in a report or an article.
 - [Links and relations](https://maucejo.github.io/Holotyp/guides/links.html): Refer to notes and sections, follow backlinks and declare relations.
 - [Maintain a base](https://maucejo.github.io/Holotyp/guides/maintenance.html): Synchronize, back up, update and repair a knowledge base.
+- [Lists of notes](https://maucejo.github.io/Holotyp/guides/note-lists.html): Display in a note the list of the notes of a project, of a tag or of a type, always up to date.
 - [Notes](https://maucejo.github.io/Holotyp/guides/notes.html): Create, describe and organize notes.
 - [Preview and export](https://maucejo.github.io/Holotyp/guides/preview-export.html): See the compiled notes, export them to PDF and compile outside VSCode.
 - [Projects](https://maucejo.github.io/Holotyp/guides/projects.html): Gather the notes and the tasks of a piece of work, and follow its progress.
