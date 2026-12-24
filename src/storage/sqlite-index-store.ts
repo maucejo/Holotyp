@@ -11,6 +11,7 @@ import type {
   IndexStore,
   SearchQuery,
   SearchResult,
+  WordOccurrence,
 } from "../domain/stores.ts";
 import { indexVersion, schema } from "./schema.ts";
 
@@ -18,6 +19,8 @@ type Row = Record<string, string | number | null>;
 
 /** Weights of the columns of `note_fts`: title, aliases, tags, description and body. */
 const weights = "10, 5, 5, 2, 1";
+/** Weights of an occurrence of a word, to compare two notes. */
+const wordWeights = "CASE col WHEN 'title' THEN 5 WHEN 'aliases' THEN 5 WHEN 'tags' THEN 3 WHEN 'description' THEN 2 ELSE 1 END";
 
 /** Delimiters of the matches in an excerpt: control characters, absent from documents. */
 const [matchStart, matchEnd] = ["\u0002", "\u0003"];
@@ -206,6 +209,30 @@ export class SqliteIndexStore implements IndexStore {
     }));
   }
 
+  wordCounts(words: string[], path: string): Map<string, number> {
+    const file = this.#all("SELECT id FROM files WHERE path = ?", path)[0]?.id ?? -1;
+    const counts = new Map<string, number>();
+    for (const word of words) {
+      const count = (this.#all("SELECT doc FROM temp.words WHERE term = ?", word)[0]?.doc ?? 0) as number;
+      // The note itself only matters for rare words: looking for it takes longer for the others.
+      const others = count > 1 ? count : this.#all(
+        "SELECT 1 FROM temp.word_places WHERE term = ? AND doc <> ? LIMIT 1", word, file as number,
+      ).length;
+      if (others > 0) counts.set(word, others);
+    }
+    return counts;
+  }
+
+  wordOccurrences(words: string[]): WordOccurrence[] {
+    return words.flatMap((word) =>
+      this.#all(
+        `SELECT files.path, SUM(${wordWeights}) AS weight FROM temp.word_places JOIN files ON files.id = doc
+         WHERE term = ? GROUP BY doc`,
+        word,
+      ).map(({ path, weight }) => ({ word, path: path as string, weight: weight as number })),
+    );
+  }
+
   revision(): string {
     // `data_version` follows the other connections, and `total_changes` this one.
     const { data_version: others } = this.#all("PRAGMA data_version")[0]!;
@@ -345,7 +372,12 @@ function open(path: string, busyTimeout: number): DatabaseSync | undefined {
     const version = hasState
       ? (db.prepare("SELECT value FROM index_state WHERE key = 'version'").get() as Row | undefined)
       : undefined;
-    if (version?.value === String(indexVersion)) return db;
+    if (version?.value === String(indexVersion)) {
+      // Views of the full-text index, which belong to this connection and store nothing.
+      db.exec(`CREATE VIRTUAL TABLE temp.words USING fts5vocab(main, note_fts, row);
+               CREATE VIRTUAL TABLE temp.word_places USING fts5vocab(main, note_fts, instance);`);
+      return db;
+    }
     db.close();
     return undefined;
   } catch (error) {

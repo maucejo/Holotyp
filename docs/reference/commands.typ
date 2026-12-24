@@ -23,6 +23,7 @@
   [Process Capture...], [Turns an idea into another type of note and moves it],
   [Open or Create Reading Note...], [Opens the note of a bibliography entry],
   [Copy Reference to Note], [Copies a `note-ref` call, ready to paste],
+  [Suggest Links...], [Finds notes close to the active one, and inserts a reference to the one you choose],
   [Set Modification Date to Today], [Writes `modified` in the declaration],
   [Check or Uncheck Task], [Changes the task on the line of the cursor],
 )

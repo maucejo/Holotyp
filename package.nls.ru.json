@@ -9,6 +9,7 @@
   "command.updatePackage": "Обновить пакет pkm",
   "command.copyReference": "Копировать ссылку на заметку",
   "command.groupNotes": "Группировать заметки по...",
+  "command.suggestLinks": "Предложить ссылки...",
   "command.insertInclusion": "Включить заметку в документ...",
   "command.exportPdf": "Экспортировать заметку в PDF...",
   "command.openDailyNote": "Открыть ежедневную заметку",

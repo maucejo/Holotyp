@@ -31,7 +31,17 @@ export async function run(): Promise<void> {
       .map(({ code }) => code);
 
   const extension = vscode.extensions.getExtension<HolotypApi>("aucejom.holotyp")!;
+  // The tooltip of a hint is only requested by the interface, not by a command.
+  let hintsProvider: vscode.InlayHintsProvider | undefined;
+  const { registerInlayHintsProvider } = vscode.languages;
+  Object.assign(vscode.languages, {
+    registerInlayHintsProvider: (selector: vscode.DocumentSelector, provider: vscode.InlayHintsProvider) => {
+      hintsProvider = provider;
+      return registerInlayHintsProvider(selector, provider);
+    },
+  });
   const { bases, graph, tasks, dashboard, handleUri } = await extension.activate();
+  Object.assign(vscode.languages, { registerInlayHintsProvider });
   assert.deepEqual(await bases.all(), [], "an ordinary folder is not a base");
   assert.ok(!existsSync(path(".pkm")), "an ordinary folder is not modified");
 
@@ -120,6 +130,16 @@ export async function run(): Promise<void> {
   );
   assert.deepEqual(hints.map(({ label }) => label), ["Équation, Section"]);
   assert.equal(draft.getText(new vscode.Range(link!.range.end, hints[0]!.position)), '"');
+  // Preview of the target, over the identifier and over its title. Its text is escaped.
+  const markdown = (content: unknown) => (content as vscode.MarkdownString).value;
+  const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
+    "vscode.executeHoverProvider", draft.uri, link!.range.start,
+  );
+  const preview = hovers.flatMap(({ contents }) => contents.map(markdown)).find((text) => text.includes("c\\.typ"));
+  assert.ok(preview?.startsWith("**Équation\\, Section**\n"), preview);
+  const { token } = new vscode.CancellationTokenSource();
+  const [hint] = (await hintsProvider!.provideInlayHints(draft, new vscode.Range(0, 0, draft.lineCount, 0), token))!;
+  assert.equal(markdown((await hintsProvider!.resolveInlayHint!(hint!, token))!.tooltip), preview);
 
   // Backlinks follow the active editor and the index.
   await draft.save();
@@ -260,6 +280,27 @@ export async function run(): Promise<void> {
   const call = `#transclude("${uuid(5)}", anchor: "methode", offset: 1)`;
   assert.ok(host.getText().endsWith(`= Contexte\n\n${call}\n`), host.getText());
   assert.ok(host.isDirty, "the document is left to the user");
+
+  // Suggestion of a link, inserted at the cursor.
+  write("notes/close.typ", note("Phonons et réseaux", { id: `"${uuid(12)}"`, title: '"Vibrations des cristaux"' }));
+  await eventually("close note indexed", () => base.workspace.notes.get("notes/close.typ") !== undefined);
+  const beforeSuggestion = host.getText();
+  await hostEditor.edit((edit) => edit.insert(host.positionAt(host.getText().length), "\nPhonon dans un réseau. "));
+  const cursorEnd = host.positionAt(host.getText().length);
+  hostEditor.selection = new vscode.Selection(cursorEnd, cursorEnd);
+  Object.assign(vscode.window, {
+    showQuickPick: async (items: { label: string }[]) => items.find(({ label }) => label === "Vibrations des cristaux"),
+  });
+  try {
+    await vscode.commands.executeCommand("holotyp.suggestLinks");
+  } finally {
+    Object.assign(vscode.window, { showQuickPick: pick });
+  }
+  assert.ok(host.getText().endsWith(`réseau. #note-ref("${uuid(12)}")`), host.getText());
+  await hostEditor.edit((edit) =>
+    edit.replace(new vscode.Range(0, 0, host.lineCount, 0), beforeSuggestion));
+  rmSync(path("notes/close.typ"));
+  await eventually("close note deleted", () => base.workspace.notes.get("notes/close.typ") === undefined);
 
   // Export, which saves the document and waits for the manifest.
   const pdf = vscode.Uri.file(path("notes/host.pdf"));

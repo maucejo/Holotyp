@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
 import type { Suggestion } from "../application/completion-service.ts";
 import type { Destination } from "../application/link-service.ts";
+import type { BaseController } from "./base-controller.ts";
 import type { BaseRegistry } from "./base-registry.ts";
+import { previewMarkdown } from "./note-preview.ts";
 import { positionsIn } from "./positions.ts";
 
 // By name rather than by language: the `typst` language comes from another extension.
@@ -21,6 +23,7 @@ export function registerLanguageFeatures(bases: BaseRegistry): vscode.Disposable
     vscode.languages.registerCompletionItemProvider(selector, completion(bases), '"', "/"),
     vscode.languages.registerDocumentLinkProvider(selector, links(bases)),
     vscode.languages.registerDefinitionProvider(selector, definitions(bases)),
+    vscode.languages.registerHoverProvider(selector, hovers(bases)),
   );
 }
 
@@ -91,11 +94,8 @@ function definitions(bases: BaseRegistry): vscode.DefinitionProvider {
     async provideDefinition(document, position) {
       const located = await bases.locate(document.uri);
       if (!located) return undefined;
-      const { folder, workspace } = located.base;
-      const offset = document.offsetAt(position);
-      const destination = workspace.links
-        .destinations(document.getText(), located.path)
-        .find(({ origin }) => origin.start <= offset && offset <= origin.end);
+      const { folder } = located.base;
+      const destination = destinationAt(document, position, located);
       // Resources may not be text files: only links lead to them.
       if (!destination || destination.kind === "resource") return undefined;
       const targetUri = vscode.Uri.joinPath(folder, destination.path);
@@ -108,6 +108,31 @@ function definitions(bases: BaseRegistry): vscode.DefinitionProvider {
       ];
     },
   };
+}
+
+/** Displays the beginning of a note over its identifier. */
+function hovers(bases: BaseRegistry): vscode.HoverProvider {
+  return {
+    async provideHover(document, position) {
+      const located = await bases.locate(document.uri);
+      const destination = located && destinationAt(document, position, located);
+      if (!destination) return undefined;
+      const preview = await located.base.workspace.links.preview(destination);
+      return preview && new vscode.Hover(previewMarkdown(preview), stringContent(document, destination));
+    },
+  };
+}
+
+/** Destination of the reference whose identifier, path or key is at a position. */
+function destinationAt(
+  document: vscode.TextDocument,
+  position: vscode.Position,
+  { base, path }: { base: BaseController; path: string },
+): Destination | undefined {
+  const offset = document.offsetAt(position);
+  return base.workspace.links
+    .destinations(document.getText(), path)
+    .find(({ origin }) => origin.start <= offset && offset <= origin.end);
 }
 
 /** Range of the text between the quotes. */

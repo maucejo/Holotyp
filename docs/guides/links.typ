@@ -48,8 +48,20 @@ Holotyp checks that these files exist, reports a path that leaves the base, open
 = Move between notes
 
 - Hold #keys("Ctrl"), or #keys("Cmd") on macOS, and click on an identifier to open its target. #keys("F12") also works.
+- Hover over an identifier, or over the title next to it, to see a preview of the note: its type, status, tags and description, then its first lines. For a section or a fragment, the preview shows its own text. Equations appear as they are written in Typst, and changes appear once the note is saved.
 - The title of the target is displayed next to each identifier. It is not part of the file.
 - In the preview, a click on a link opens the note in VSCode.
+
+= Find notes to link <suggestions>
+
+Place the cursor where you want a reference, then run #cmd[Suggest Links...]. Holotyp lists up to ten notes that are not connected to the active one:
+
+- first, those whose title or an alias is in its text;
+- then, those that share its most distinctive words: frequent in the note, and rare in the base.
+
+Each suggestion gives its reasons. Choose one to insert `#note-ref` at the cursor. If the cursor is not in the text, for example in the declaration, the reference is copied, ready to paste.
+
+Archived and daily notes are not suggested. Everything is computed on your computer from the index, without any external service. Words are compared as they are written, apart from case, accents and the most common plurals: synonyms and translations are not recognized.
 
 = Name sections and fragments
 

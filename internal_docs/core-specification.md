@@ -312,6 +312,8 @@ In the text typed by the user, `type:`, `status:` and `tag:` are filters, as in 
 
 **Completion** suggests targets for references: notes whose title or an alias contains the text typed. Labels that start with it come first, then those with a word that does. Duplicated notes are left out, since they cannot be referenced.
 
+**Suggestions of links** (`src/search/related.ts`) compare the current content of a note with the index. Words of at least three letters are kept, without the common words of the supported languages (`src/search/stop-words.ts`), and plurals in *s*, or *x* after *au* and *eu*, are ignored. The 40 most distinctive ones, by frequency in the note and rarity in the base, are searched in the other notes, scored with BM25. Notes whose title or an alias is in the text come first. The others need at least two words in common. Archived and daily notes, and those already connected in any way, are left out. The frequencies come from `fts5vocab` tables, temporary and specific to each connection.
+
 ## 8. Services
 
 Step 3 implements the following services:
@@ -321,9 +323,10 @@ Step 3 implements the following services:
 | `WorkspaceService` | Open a base (creating `.pkm/` if necessary), giving access to the other services, update its package, and close it |
 | `Indexer` | Update changed paths, update everything, rebuild |
 | `NoteService` | Create a note from a template, open the daily note, capture an idea, change the type of a note, list templates, get a note by path or identifier, list notes |
-| `LinkService` | Resolve a target, list backlinks, inclusions and outgoing links, describe incoming references with the text around them, give the destinations of the references of a source |
+| `LinkService` | Resolve a target, list backlinks, inclusions and outgoing links, describe incoming references with the text around them, give the destinations of the references of a source, preview a destination |
 | `GraphService` | Dependencies, dependents, relations of a note, types of relations, orphan notes, and the network of every note and connection, for display |
 | `SearchService` | Search, complete titles and aliases |
+| `SuggestionService` | Suggest notes to link from a source, and give the edit that inserts a reference |
 | `CompletionService` | Suggest values for the string being typed |
 | `CompositionService` | List the notes and the parts that a document can include, write the inclusion, and list what a note includes and the documents that include it |
 | `BibliographyService` | List references with the notes that cite them and their reading note, create a reading note |
@@ -353,6 +356,8 @@ Besides note creation and the [package update](package-specification.md#1-config
 | `image` | The same, limited to the formats of images |
 
 `LinkService.destinations` and the validation resolve resource paths from the note's path (`resolveResource`, `src/domain/paths.ts`).
+
+`LinkService.preview` gives the metadata of a note and its beginning as plain text, at most 8 blocks and about 400 characters (`src/extraction/preview.ts`). The text is read from the syntax tree of the saved file, never compiled: equations keep their source, and references are replaced with the title of their target. The interface displays it as escaped Markdown, so that a note cannot add an image or a command to it.
 
 `CompositionService` prepares edits, which the adapter applies:
 

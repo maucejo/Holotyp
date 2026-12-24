@@ -115,6 +115,12 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "holotyp.suggestLinks",
+        "category": "Holotyp",
+        "title": "%command.suggestLinks%",
+        "icon": "$(link)"
+      },
+      {
         "command": "holotyp.insertInclusion",
         "category": "Holotyp",
         "title": "%command.insertInclusion%",
@@ -248,6 +254,11 @@
           "command": "holotyp.showLocalGraph",
           "when": "view == holotyp.backlinks",
           "group": "navigation@1"
+        },
+        {
+          "command": "holotyp.suggestLinks",
+          "when": "view == holotyp.backlinks",
+          "group": "navigation@2"
         },
         {
           "command": "holotyp.insertInclusion",

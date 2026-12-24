@@ -9,6 +9,7 @@
   "command.updatePackage": "pkm-Paket aktualisieren",
   "command.copyReference": "Verweis auf die Notiz kopieren",
   "command.groupNotes": "Notizen gruppieren nach...",
+  "command.suggestLinks": "Verknüpfungen vorschlagen...",
   "command.insertInclusion": "Notiz in Dokument einbinden...",
   "command.exportPdf": "Notiz als PDF exportieren...",
   "command.openDailyNote": "Tagesnotiz öffnen",

@@ -40,6 +40,8 @@ export interface Declaration {
   /** Content between the parentheses. */
   body: Range;
   args: { name: string; range: Range; value: Range }[];
+  /** String literals of `projects`, in the same order as those of the metadata. */
+  projectRanges: Range[];
 }
 
 export interface Section {

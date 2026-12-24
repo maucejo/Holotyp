@@ -86,7 +86,7 @@ The *Backlinks* view follows the note of the active editor, whose title it shows
 
 Click an item to open the other note at the reference. The view keeps its content when you move to another view, and changes when you open another note.
 
-The button *Show Graph Around Note* opens the graph centered on the note.
+The button *Show Graph Around Note* opens the graph centered on the note, and *Suggest Links...* finds #link("links.html#suggestions")[other notes to link].
 
 = Dependencies
 

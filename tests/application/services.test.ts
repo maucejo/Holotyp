@@ -8,7 +8,7 @@ import { SnapshotProvider } from "../../src/application/snapshot.ts";
 import { WorkspaceService, type Workspace } from "../../src/application/workspace-service.ts";
 import { filterNetwork, type EdgeKind, type NetworkFilter } from "../../src/graph/network.ts";
 import { fixtureRoot, TestBase } from "../support/base.ts";
-import { note, parser } from "../support/parser.ts";
+import { note, parser, syntaxParser } from "../support/parser.ts";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const simple = (n: number, body = "", args: Record<string, string> = {}) =>
@@ -57,6 +57,143 @@ test("the fixture base, from opening to closing", async () => {
   await reopened.close();
   rmSync(root, { recursive: true });
   await expect(engine.open(root)).rejects.toThrow();
+});
+
+describe("previews", () => {
+  const target = [
+    "#set text(blue)",
+    `The *half-power* method, see #note-ref("${uuid(1)}") and #note-link("${uuid(1)}")[this],`,
+    'follows #citation("doe", supplement: [p. 2]) for $xi << 1$. // Not displayed',
+    "",
+    "// Not displayed either",
+    "- [ ] First #due(\"2027-01-01\")",
+    "- Second",
+    "",
+    "```py",
+    "a = 1",
+    "  b = 2",
+    "```",
+    '#anchor("s")',
+    "= Section",
+    `Text of the section, #note-ref("${uuid(2)}", anchor: "s") #note-ref("${uuid(9)}").`,
+    "== Subsection",
+    '#anchor("f")[Content of the *fragment*.]',
+  ].join("\n");
+  const open2 = (reference: string, args: Record<string, string> = {}) => open({
+    "a.typ": simple(1, reference),
+    "b.typ": simple(2, target, { description: '"Summary"', tags: '("x",)', ...args }),
+  });
+  const previewOf = async ({ root, links }: Workspace) => {
+    const [destination] = links.destinations(readFileSync(join(root, "a.typ"), "utf8"), "a.typ");
+    return links.preview(destination!);
+  };
+
+  test("a note", async () => {
+    const base = await open2(`#note-ref("${uuid(2)}")`);
+    expect(await previewOf(base)).toEqual({
+      path: "b.typ", title: "Note 2", type: "concept", status: "draft", tags: ["x"], description: "Summary",
+      blocks: [
+        { kind: "text", text: "The half-power method, see Note 1 and this, follows [doe] for xi << 1." },
+        { kind: "item", text: "[ ] First" },
+        { kind: "item", text: "Second" },
+        { kind: "code", text: "a = 1\n  b = 2" },
+        { kind: "heading", text: "Section" },
+        { kind: "text", text: "Text of the section, Section …." },
+        { kind: "heading", text: "Subsection" },
+        { kind: "text", text: "Content of the fragment." },
+      ],
+    });
+    // The file has just been deleted.
+    rmSync(join(base.root, "b.typ"));
+    expect(await previewOf(base)).toMatchObject({ title: "Note 2", blocks: [] });
+  });
+
+  test("a section and a fragment", async () => {
+    const section = await previewOf(await open2(`#transclude("${uuid(2)}", anchor: "s")`));
+    expect(section).toMatchObject({ title: "Note 2, Section" });
+    expect(section).not.toHaveProperty("description");
+    expect(section!.blocks.map(({ text }) => text)).toEqual([
+      "Text of the section, Section ….", "Subsection", "Content of the fragment.",
+    ]);
+    const fragment = await previewOf(await open2(`#note-ref("${uuid(2)}", anchor: "f")`));
+    expect(fragment!.blocks).toEqual([{ kind: "text", text: "Content of the fragment." }]);
+  });
+
+  test("a long note is cut, and other files have no preview", async () => {
+    const base = await open({
+      "a.typ": simple(1, `#note-ref("${uuid(2)}") #resource-link("/b.typ")`),
+      "b.typ": simple(2, `${"word ".repeat(200)}\n\nEnd`),
+    });
+    const { blocks } = (await previewOf(base))!;
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]!.text).toMatch(/ word…$/);
+    expect(blocks[0]!.text.length).toBeLessThanOrEqual(401);
+    const [, resource] = base.links.destinations(readFileSync(join(base.root, "a.typ"), "utf8"), "a.typ");
+    expect(await base.links.preview(resource!)).toBeUndefined();
+  });
+});
+
+describe("suggestions of links", () => {
+  const files = {
+    "a.typ": simple(1, "The damping ratio of a footbridge, with accelerometers and spectra."),
+    "mention.typ": simple(2, "Nothing else.", { title: '"Damping ratio"' }),
+    "alias.typ": simple(3, "", { aliases: '("Foot-bridge", "Footbridge")' }),
+    "close.typ": simple(4, "Accelerometer. SPECTRA. With the and."),
+    "one-word.typ": simple(5, "Accelerometers"),
+    "common.typ": simple(6, "The with and which: nothing."),
+    "archived.typ": simple(7, "accelerometers spectra", { status: '"archived"' }),
+    "daily.typ": simple(8, "accelerometers spectra", { type: '"daily"' }),
+    "linked.typ": simple(9, "accelerometers spectra"),
+    "back.typ": simple(10, `accelerometers spectra #note-ref("${uuid(1)}")`),
+    "related.typ": simple(11, "accelerometers spectra", { relations: `(supports: ("${uuid(1)}",))` }),
+    // Words of more than half of the notes are ignored.
+    ...Object.fromEntries([12, 13, 14, 15, 16, 17, 18].map((n) => [`other-${n}.typ`, simple(n)])),
+  };
+
+  test("mentions first, then words in common", async () => {
+    const { suggestions } = await open(files);
+    // The link is not saved yet.
+    const source = `${files["a.typ"]}#note-ref("${uuid(9)}")`;
+    const found = suggestions.links(source, "a.typ");
+    expect(found.map(({ note: { path }, mention, words }) => [path, mention, words.toSorted()])).toEqual([
+      ["mention.typ", "Damping ratio", ["damping", "ratio"]],
+      ["alias.typ", "Footbridge", ["footbridge"]],
+      ["close.typ", undefined, ["accelerometers", "spectra"]],
+    ]);
+    expect(suggestions.links(source, "a.typ", { limit: 1 })).toHaveLength(1);
+    expect(suggestions.links("No declaration.", "a.typ")).toEqual([]);
+  });
+
+  test("words that only the note contains, or that are not saved yet", async () => {
+    const { suggestions } = await open({
+      "a.typ": simple(1, "unique words alone", { title: '"Alone"' }),
+      "b.typ": simple(2, "phonon lattice réseaux", { title: '"Crystal"' }),
+    });
+    expect(suggestions.links(simple(1, "unique words alone"), "a.typ")).toEqual([]);
+    expect(suggestions.links(simple(1, "Phonons in a láttice, réseau"), "a.typ").map(({ note: { path }, words }) => [path, words])).toEqual([
+      ["b.typ", ["Phonons", "láttice", "réseau"]],
+    ]);
+  });
+
+  test("insertion, only where the reference is read as content", async () => {
+    const { suggestions, notes } = await open(files);
+    const target = notes.get("close.typ")!;
+    const call = `#note-ref("${uuid(4)}")`;
+    const insert = (body: string) => {
+      const source = simple(1, body.replace("|", ""));
+      const cursor = simple(1, body).indexOf("|");
+      return suggestions.insert(source, cursor, target);
+    };
+    expect(insert("Text |here")?.text).toBe(call);
+    expect(insert("- *item |*")?.text).toBe(call);
+    expect(insert("#box[|]")?.text).toBe(call);
+    expect(insert("Text |(here)")?.text).toBe(`${call};`);
+    expect(insert("Text |.")?.text).toBe(call);
+    for (const body of ["// comment |", "/* a | b */", "`code | code`", "#let x = |1", '#text("a | b")', "#show: theme|\n"]) {
+      expect(insert(body), body).toBeUndefined();
+    }
+    expect(suggestions.insert(files["a.typ"], 0, target)).toBeUndefined();
+  });
 });
 
 describe("links and graphs", () => {
@@ -367,6 +504,12 @@ describe("completion", () => {
     ]);
     const related = simple(9, `#note-ref("${uuid(1)}")`, { relations: `(supports: ("${uuid(1)}",))` });
     expect(links.destinations(related, "n/new.typ")).toHaveLength(2);
+    // Invalid and unknown projects lead nowhere, without shifting the others.
+    const member = simple(9, "", { projects: `("x", "${uuid(8)}", "${uuid(1)}")` });
+    const [project, ...rest] = links.destinations(member, "n/new.typ");
+    expect(rest).toEqual([]);
+    expect(project).toMatchObject({ kind: "note", path: "a.typ", title: "Note 1" });
+    expect(member.slice(project!.origin.start, project!.origin.end)).toBe(`"${uuid(1)}"`);
     const { origin } = links.destinations(source, "n/new.typ")[0]!;
     expect(source.slice(origin.start, origin.end)).toBe(`"${uuid(1)}"`);
   });
@@ -376,7 +519,7 @@ describe("completion", () => {
     await base.indexer.updateAll();
     let reads = 0;
     const index = { citations: () => (reads++, base.index.citations()) };
-    const links = new LinkService(parser, base.files, index, new SnapshotProvider(base.index));
+    const links = new LinkService(parser, base.files, index, new SnapshotProvider(base.index), syntaxParser);
     const titles = (source: string) => links.destinations(source, "n.typ").map(({ title }) => title);
     expect(titles(simple(1, '#citation("b") #citation("a") #citation("x") #citation("b")'))).toEqual(["B", "A", "B"]);
     expect(reads).toBe(1);

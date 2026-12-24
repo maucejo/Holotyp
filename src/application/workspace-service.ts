@@ -17,6 +17,7 @@ import { NoteService } from "./note-service.ts";
 import { updatePackage, type PackageUpdate } from "./package-update.ts";
 import { SearchService } from "./search-service.ts";
 import { SnapshotProvider } from "./snapshot.ts";
+import { SuggestionService } from "./suggestion-service.ts";
 import { TaskService } from "./task-service.ts";
 import { ValidationService } from "./validation-service.ts";
 
@@ -29,6 +30,7 @@ export interface Workspace {
   readonly graph: GraphService;
   readonly search: SearchService;
   readonly completion: CompletionService;
+  readonly suggestions: SuggestionService;
   readonly composition: CompositionService;
   readonly bibliography: BibliographyService;
   readonly tasks: TaskService;
@@ -93,11 +95,12 @@ export class WorkspaceService {
     });
     const validation = new ValidationService(store, files);
     const graph = new GraphService(snapshots);
+    const links = new LinkService(this.#parser, files, store, snapshots, this.#syntaxParser);
     return {
       root,
       index: indexer,
       notes,
-      links: new LinkService(this.#parser, files, store, snapshots),
+      links,
       graph,
       search,
       completion: new CompletionService({
@@ -106,6 +109,13 @@ export class WorkspaceService {
         files,
         snapshots,
         search,
+      }),
+      suggestions: new SuggestionService({
+        syntaxParser: this.#syntaxParser,
+        parser: this.#parser,
+        index: store,
+        snapshots,
+        links,
       }),
       composition: new CompositionService(this.#syntaxParser, this.#parser, snapshots),
       bibliography: new BibliographyService(store, notes, snapshots),

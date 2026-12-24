@@ -1,8 +1,11 @@
 import type { Range } from "../domain/diagnostic.ts";
 import { resolveResource } from "../domain/paths.ts";
 import type { NoteParser, Reference } from "../domain/parsed-file.ts";
+import type { NotePreview } from "../domain/preview.ts";
 import type { BibliographyEntry, FileStore, IndexStore } from "../domain/stores.ts";
+import { previewBlocks } from "../extraction/preview.ts";
 import type { ReferenceEdge } from "../graph/note-graph.ts";
+import type { SyntaxParser } from "../parser/syntax.ts";
 import type { Resolution } from "../resolution/resolver.ts";
 import { describeEntry } from "./bibliography-service.ts";
 import { excerptAround } from "./excerpt.ts";
@@ -34,17 +37,20 @@ export class LinkService {
   readonly #files: Pick<FileStore, "read">;
   readonly #index: Pick<IndexStore, "citations">;
   readonly #snapshots: SnapshotProvider;
+  readonly #syntaxParser: SyntaxParser;
 
   constructor(
     parser: NoteParser,
     files: Pick<FileStore, "read">,
     index: Pick<IndexStore, "citations">,
     snapshots: SnapshotProvider,
+    syntaxParser: SyntaxParser,
   ) {
     this.#parser = parser;
     this.#files = files;
     this.#index = index;
     this.#snapshots = snapshots;
+    this.#syntaxParser = syntaxParser;
   }
 
   resolve(id: string, anchor?: string): Resolution {
@@ -66,15 +72,18 @@ export class LinkService {
 
   /**
    * Destinations of the references of a source, saved or not, that lead to a file. They include
-   * the relations of its declaration, and the projects of its lists of notes.
+   * the relations and the projects of its declaration, and the projects of its lists of notes.
    *
    * @param file Path of the source, from which relative paths are resolved.
    */
   destinations(source: string, file: string): Destination[] {
-    const { note, references, lists } = this.#parser.parse(source);
-    const projects = lists.flatMap(({ project, projectRanges }) =>
-      project.map((target, index) => ({ target, range: projectRanges[index]! })),
-    );
+    const { note, declaration, references, lists } = this.#parser.parse(source);
+    const located = (ids: string[], ranges: Range[]) =>
+      ids.map((target, index) => ({ target, range: ranges[index]! }));
+    const projects = [
+      ...located(note?.projects ?? [], declaration?.projectRanges ?? []),
+      ...lists.flatMap(({ project, projectRanges }) => located(project, projectRanges)),
+    ];
     const notes = [...(note?.relations ?? []), ...projects].flatMap(({ target: id, range }): Destination[] => {
       const target = this.resolve(id);
       if (!target.found || target.fragment) return [];
@@ -113,6 +122,28 @@ export class LinkService {
       ];
     });
     return [...notes, ...others];
+  }
+
+  /** What a destination contains, if it is a note or a part of one, as saved. */
+  async preview({ kind, path, range, title }: Destination): Promise<NotePreview | undefined> {
+    const note = kind === "note" ? this.#snapshots.current().note(path) : undefined;
+    if (!note) return undefined;
+    // The file may have been deleted since the last update.
+    const source = await this.#files.read(path).catch(() => "");
+    const blocks = previewBlocks(this.#syntaxParser.parse(source), range, (id, anchor) => {
+      const target = this.resolve(id, anchor);
+      return target.found ? (target.section?.title || target.note.title) ?? target.note.path : "…";
+    });
+    const { type, status, tags, description } = note;
+    return {
+      path,
+      title,
+      ...(type !== undefined && { type }),
+      ...(status !== undefined && { status }),
+      tags,
+      ...(description !== undefined && !range && { description }),
+      blocks,
+    };
   }
 
   /** Links to a note, its sections and its fragments, from other notes. */

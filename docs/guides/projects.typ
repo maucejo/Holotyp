@@ -59,6 +59,7 @@ Add the identifier of the project to `projects`, in the declaration of each note
 ```
 
 - Between the quotes, completion only suggests projects: type a part of the title.
+- The title of the project is displayed next to its identifier. Hover over it for a preview, or #link("links.html#move-between-notes")[open the project] like any other reference.
 - Any note can belong to a project, whatever its type, including a daily note or a reading note.
 - A note can belong to several projects: `projects: ("<id 1>", "<id 2>")`.
 - An identifier that is not a note of type `project` is reported (PKM407).

@@ -62,6 +62,7 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
     range: { start, end },
     body: { start: open?.end ?? end, end: close?.start ?? end },
     args: [],
+    projectRanges: [],
   };
 
   const declared = new Set<string>();
@@ -148,6 +149,14 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
     return valid(name, items, check, expectation).map(({ value }) => value);
   };
 
+  const projects = () =>
+    valid("projects", typed("projects", "array", expected.strings)?.items ?? [], isUuid, expected.uuidItems).map(
+      ({ value, start, end }) => {
+        declaration.projectRanges.push({ start, end });
+        return value;
+      },
+    );
+
   const author = () => {
     const value = values.get("author");
     if (value?.type === "array") return valid("author", value.items, isFilled, expected.filledItems).map((item) => item.value);
@@ -218,7 +227,7 @@ export function readDeclaration(tree: SyntaxTree, call: SyntaxNode): Declaration
     tags: strings("tags", isFilled, expected.filledItems),
     aliases: strings("aliases", isFilled, expected.filledItems),
     description: string("description"),
-    projects: strings("projects", isUuid, expected.uuidItems),
+    projects: projects(),
     relations: relations(),
     extra: extra ? (toPlain(extra) as NoteMetadata["extra"]) : {},
   });

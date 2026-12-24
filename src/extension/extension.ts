@@ -12,6 +12,7 @@ import { openReadingNote } from "../commands/reading-note.ts";
 import { previewNote } from "../commands/preview-note.ts";
 import { rebuildIndex } from "../commands/rebuild-index.ts";
 import { searchNotes } from "../commands/search-notes.ts";
+import { suggestLinks } from "../commands/suggest-links.ts";
 import { toggleTask } from "../commands/toggle-task.ts";
 import { offerPackageUpdate, updatePackage } from "../commands/update-package.ts";
 import { BacklinksView, openAt } from "../views/backlinks.ts";
@@ -92,6 +93,7 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     register("holotyp.previewNote", (item?: NotesItem) => previewNote(registry, fileOf(item))),
     register("holotyp.exportPdf", (item?: NotesItem) => exportPdf(registry, log, fileOf(item))),
     register("holotyp.insertInclusion", () => insertInclusion(registry)),
+    register("holotyp.suggestLinks", () => suggestLinks(registry)),
     register("holotyp.updatePackage", (base?: BaseController) =>
       updatePackage(registry, engine, resource("base"), base),
     ),

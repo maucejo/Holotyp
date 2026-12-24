@@ -9,6 +9,7 @@
   "command.updatePackage": "Aggiorna il pacchetto pkm",
   "command.copyReference": "Copia il riferimento alla nota",
   "command.groupNotes": "Raggruppa le note per...",
+  "command.suggestLinks": "Suggerisci collegamenti...",
   "command.insertInclusion": "Includi una nota nel documento...",
   "command.exportPdf": "Esporta la nota in PDF...",
   "command.openDailyNote": "Apri la nota del giorno",

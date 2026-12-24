@@ -1,4 +1,4 @@
-import { textOf, type SyntaxNode, type SyntaxParser } from "../parser/syntax.ts";
+import { textOf, type SyntaxNode, type SyntaxParser, type SyntaxTree } from "../parser/syntax.ts";
 import { levelOf, presentationOf } from "./presentation.ts";
 
 export interface InsertionPoint {
@@ -10,6 +10,15 @@ export interface InsertionPoint {
   after: string;
 }
 
+/** End of the declaration and of the presentation of a note, or 0. */
+export function bodyStart(tree: SyntaxTree): number {
+  const isDeclaration = ({ kind, children: [callee] }: SyntaxNode) =>
+    kind === "FuncCall" && callee !== undefined && textOf(tree, callee) === "note";
+  return tree.root.children.findLast(
+    (node) => isDeclaration(node) || presentationOf(tree, node) === "theme",
+  )?.end ?? 0;
+}
+
 /**
  * Place of a new paragraph at the top level of a document, as close as possible to an offset:
  * never inside another element, nor before the declaration and the presentation of the note.
@@ -17,12 +26,7 @@ export interface InsertionPoint {
 export function insertionPoint(parser: SyntaxParser, source: string, cursor: number): InsertionPoint {
   const tree = parser.parse(source);
   const nodes = tree.root.children;
-  const isDeclaration = ({ kind, children: [callee] }: SyntaxNode) =>
-    kind === "FuncCall" && callee !== undefined && textOf(tree, callee) === "note";
-  const start = nodes.findLast(
-    (node) => isDeclaration(node) || presentationOf(tree, node) === "theme",
-  )?.end;
-  const wanted = Math.max(cursor, start ?? 0);
+  const wanted = Math.max(cursor, bodyStart(tree));
 
   let offset = wanted;
   const line = source.slice(

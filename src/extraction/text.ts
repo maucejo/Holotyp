@@ -13,7 +13,21 @@ export function plainText(
   node: SyntaxNode,
   isPlaceholder: (node: SyntaxNode) => boolean = () => false,
 ): string {
-  return collect(tree, node, true, new Set(), isPlaceholder).replace(/\s+/g, " ").trim();
+  const replace = (item: SyntaxNode) => (isPlaceholder(item) ? "\uFFFC" : undefined);
+  return collect(tree, node, true, new Set(), replace).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Text of a node of a document, without markup. Equations keep their source.
+ *
+ * @param replace Text displayed in place of a node, or `undefined` to read its content.
+ */
+export function readableText(
+  tree: SyntaxTree,
+  node: SyntaxNode,
+  replace: (node: SyntaxNode) => string | undefined,
+): string {
+  return collect(tree, node, true, new Set(), replace, false);
 }
 
 /** Text of a document, without comments, math and code. */
@@ -29,13 +43,15 @@ function collect(
   root: SyntaxNode,
   keepMath: boolean,
   skipped = new Set<SyntaxNode>(),
-  isPlaceholder: (node: SyntaxNode) => boolean = () => false,
+  replace: (node: SyntaxNode) => string | undefined = () => undefined,
+  inCode = root.kind !== "Markup",
 ): string {
   const parts: string[] = [];
   const visit = (node: SyntaxNode, inCode: boolean): void => {
     if (skipped.has(node)) return;
-    if (isPlaceholder(node)) {
-      parts.push("\uFFFC");
+    const replacement = replace(node);
+    if (replacement !== undefined) {
+      parts.push(replacement);
       return;
     }
     switch (node.kind) {
@@ -81,7 +97,7 @@ function collect(
     for (const child of node.children) visit(child, !markup);
     if (block) parts.push(node.kind === "Heading" ? "\n" : " ");
   };
-  visit(root, root.kind !== "Markup");
+  visit(root, inCode);
   return parts.join("");
 }
 

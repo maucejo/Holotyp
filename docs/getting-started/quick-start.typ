@@ -63,7 +63,7 @@ Save the file. To see the result, run #cmd[Preview Note], which requires Tinymis
 + Choose _Resonance_. Holotyp inserts its identifier, and displays the title next to it.
 + Save the file.
 
-To follow a reference, hold #keys("Ctrl"), or #keys("Cmd") on macOS, and click on the identifier. #keys("F12") does the same.
+To follow a reference, hold #keys("Ctrl"), or #keys("Cmd") on macOS, and click on the identifier. #keys("F12") does the same. To see its first lines without opening it, hover over the identifier.
 
 Now open _Resonance_ again: the *Backlinks* view lists _Damping ratio_, with the sentence that mentions it.
 

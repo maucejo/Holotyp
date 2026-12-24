@@ -91,6 +91,7 @@ It must therefore be possible for a note to be:
 | ADR-043 | The versions of the package restarted at 0.1.0 with the first release. `numbering = "release"` in `typst.toml` identifies released packages, so that those made during the development, up to 0.13.0, are updated even when released versions reach the same numbers | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
 | ADR-044 | `title` accepts a content block besides a string, to format the title of a note. The engine reads its plain text from the syntax tree, without evaluating it: metadata remain static. The schema version stays at 1, as every existing declaration keeps its meaning; versions of Holotyp up to 0.3.0 report such a title (PKM104) but still index the note | Accepted | [Doc. § 3.2](document-specification.md#32-static-values) |
 | ADR-045 | `note-list` displays the notes that match static filters. The engine computes the lists and writes them in the manifest, by a key made of the filters: the package still never searches the base, and documents compile outside VSCode. The notes listed are computed, not written: they are not links and appear neither in backlinks nor in the graphs | Accepted | [Pkg. § 6](package-specification.md#6-information-about-a-note) |
+| ADR-046 | Suggestions of links compare words, with the statistics of the full-text index and BM25: no language model, no external service and nothing more to store. They are only computed on request, by a command, and never change a note without the choice of the user | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
 
 ## 3. Document model
 
@@ -324,10 +325,11 @@ Services communicate with storage and processing interfaces, not directly with S
 |---|---|
 | `WorkspaceService` | Open and close a knowledge base, and give access to the other services |
 | `NoteService` | Create, find and list notes, change their type, list templates |
-| `LinkService` | Resolve references, find backlinks |
+| `LinkService` | Resolve references, find backlinks, preview targets |
 | `CompletionService` | Suggest the targets of references |
 | `GraphService` | Build the graphs |
 | `SearchService` | Perform searches |
+| `SuggestionService` | Suggest notes to link, insert a reference |
 | `CompositionService` | Insert inclusions, follow the dependencies of documents |
 | `BibliographyService` | Read references, open or create reading notes |
 | `TaskService` | List tasks and check them |

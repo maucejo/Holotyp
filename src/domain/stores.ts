@@ -100,6 +100,14 @@ export interface SearchResult {
   excerpt: { text: string; matches: Range[] };
 }
 
+/** Presence of a word in a note. */
+export interface WordOccurrence {
+  word: string;
+  path: string;
+  /** Number of occurrences. Those in the title, the aliases, the tags and the description count more. */
+  weight: number;
+}
+
 /** Derived data: it can be cleared and rebuilt from the files at any time. */
 export interface IndexStore {
   /** Analyzed files, including those that are not notes. */
@@ -118,6 +126,10 @@ export interface IndexStore {
   setCitations(citations: BibliographyEntry[]): void;
   /** Best results first. */
   search(query: SearchQuery): SearchResult[];
+  /** Number of notes that contain each word, without those that only the note at `path` contains. Words are without case or diacritics. */
+  wordCounts(words: string[], path: string): Map<string, number>;
+  /** Notes that contain the words, in the same form. */
+  wordOccurrences(words: string[]): WordOccurrence[];
   /** Changes whenever the index is modified, including by another process. */
   revision(): string;
   clear(): void;
