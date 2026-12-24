@@ -3,7 +3,7 @@
 > **Build your knowledge, one piece at a time.**
 > A personal knowledge environment for Typst (VSCode extension)
 
-Design document, version 1.1
+Design document, version 1.2
 
 ## Contents
 
@@ -320,20 +320,19 @@ Services communicate with storage and processing interfaces, not directly with S
 
 | Service | Main operations |
 |---|---|
-| `WorkspaceService` | Open, close and configure a knowledge base |
-| `NoteService` | Create, edit, move and archive |
-| `MetadataService` | Read, validate and normalize metadata |
-| `LinkService` | Create and resolve links |
+| `WorkspaceService` | Open and close a knowledge base, and give access to the other services |
+| `NoteService` | Create, find and list notes, change their type, list templates |
+| `LinkService` | Resolve references, find backlinks |
+| `CompletionService` | Suggest the targets of references |
 | `GraphService` | Build the graphs |
 | `SearchService` | Perform searches |
-| `IndexService` | Index and rebuild the index |
-| `CompositionService` | Build composite documents |
-| `TemplateService` | Manage templates |
-| `BibliographyService` | Manage references |
+| `CompositionService` | Insert inclusions, follow the dependencies of documents |
+| `BibliographyService` | Read references, open or create reading notes |
+| `TaskService` | List tasks and check them |
+| `DashboardService` | Gather tasks, captures, projects and recent notes |
 | `ValidationService` | Check integrity |
-| `AssetService` | Manage attachments |
-| `ProjectService` | Manage projects (step 7) |
-| `TaskService` | Manage tasks (step 7) |
+
+They are in `src/application/`, and described in the [Core specification](core-specification.md#8-services). Metadata are read by `src/extraction/`, and the index is updated by `src/indexing/`.
 
 ### 7.4. Types of processing
 
@@ -406,7 +405,7 @@ Storage is hybrid, with a clear separation between persistent data and derived d
 | Documents | `files`, `notes`, `sections`, `fragments` |
 | Taxonomy | `note_tags`, `aliases` |
 | Relations | `links`, `relations` |
-| Organization | `project_notes`, `tasks` (step 7) |
+| Organization | `project_notes`, `tasks` |
 | Bibliography | `citations` |
 | Search | `note_fts` |
 | Infrastructure | `index_state`, `diagnostics` |
@@ -478,7 +477,7 @@ The Typst package has its own separate directory, `packages/pkm/`, with its own 
 
 ## 11. Technology stack
 
-Stack selected for the first implementation:
+Current stack:
 
 | Layer | Technology |
 |---|---|
@@ -496,6 +495,7 @@ Stack selected for the first implementation:
 | Visualization | Cytoscape.js, d3-force |
 | Bibliography | BibTeX, Hayagriva (YAML) |
 | Tests | Vitest |
+| Continuous integration | GitHub Actions |
 | Version control | Git |
 
 A local extension with a modular engine is more than sufficient. The following are ruled out for now: a PostgreSQL database, a separate Node.js backend, a permanent local server, a microservices architecture and any mandatory dependency on an external API.
@@ -550,24 +550,35 @@ This scenario checks the consistency of the architecture: creating a note on com
 
 Priority is given to the document format and the composition mechanism.
 
-### 14.1. Steps
+### 14.1. Completed steps
 
-| Step | Content | Deliverable |
+The initial roadmap is complete: every step below is part of the published extension. The numbers are those used elsewhere in the specifications.
+
+| Step | Content | Result |
 |---|---|---|
-| 1. Format specification | Metadata syntax, property schema, identifiers, document types, sections and anchors, link conventions | Document format specification |
-| 2. Typst package | Metadata, link, anchor and inclusion API; document templates | Standalone document library |
-| 3. PKM Core | Business model, parser, Metadata Engine, Link Resolver, SQLite index, validation | Document engine independent of VSCode |
-| 4. VSCode extension | Explorer, commands, search, backlinks, navigation, Typst integration | First usable version |
-| 5. Knowledge Graph | Typed relations, global and local graph, filters, orphan note analysis | Relational navigation system |
-| 6. Composite documents | Inclusion of notes and sections, dependency management, compilation, PDF export | Complete document environment |
-| 7. Advanced features | Daily Notes, Inbox, projects and tasks, bibliography, Dashboard | Integrated personal environment |
+| 1. Format specification | Metadata syntax, property schema, identifiers, document types, sections and anchors, link conventions | [Document format specification](document-specification.md) |
+| 2. Typst package | Metadata, link, anchor and inclusion API; document templates | [Package specification](package-specification.md), `packages/pkm/`, `templates/` |
+| 3. PKM Core | Business model, parser, Metadata Engine, Link Resolver, SQLite index, validation | [Core specification](core-specification.md), engine independent of VSCode in `src/` |
+| 4. VSCode extension | Explorer, commands, search, backlinks, navigation, Typst integration | `src/extension/`, `src/commands/`, `src/views/` |
+| 5. Knowledge Graph | Typed relations, global and local graph, filters, orphan note analysis | Graph view, `src/graph/`, `src/webview/` |
+| 6. Composite documents | Inclusion of notes and sections, dependency management, compilation, PDF export | *Dependencies* view, inclusion and export commands |
+| 7. Advanced features | Daily Notes, Inbox, projects and tasks, bibliography, Dashboard | *Tasks* view, dashboard, daily notes, captures and reading notes |
 
-### 14.2. Next action
+### 14.2. Evolution
 
-Before developing the extension, write the three specifications that form the foundation of the project:
+There is no fixed list of next steps. The [changelog](../CHANGELOG.md) describes what each version adds.
 
-1. **PKM Document Specification**: Typst note format, metadata, identifiers, sections and fragments.
-2. **PKM Typst Package Specification**: public package API, management of links, anchors, inclusions and composition.
-3. **PKM Core Specification**: business model, SQLite schema, parser, indexing, link resolution and service architecture.
+An evolution that changes the format, the package API or an architecture decision is first discussed, then recorded in the decision table ([§ 2](#2-architecture-decisions)) and in the specification concerned. The three specifications are updated with the code: they prevail over this document for details.
 
-Once these documents are defined, developing the extension will be more straightforward and the fundamental decisions will no longer be called into question with each new feature.
+### 14.3. Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and on every pull request:
+
+| Job | Checks |
+|---|---|
+| Engine | Types and engine tests, on Linux and macOS |
+| Typst package | Tests of `packages/pkm` |
+| Extension | Tests of the packaged extension in the oldest supported VSCode and in the current one |
+| Documentation | Construction of the website |
+
+Windows is not covered. Publishing stays manual, with the recipes of the `justfile`.

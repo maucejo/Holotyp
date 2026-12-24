@@ -1,0 +1,105 @@
+# Checks every push to `main` and every pull request. Nothing is published from here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push replaces the checks in progress on the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The version supported by the package and by the parser.
+  TYPST_VERSION: "0.15.1"
+
+jobs:
+  engine:
+    name: Engine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS ignores the case of file names, unlike Linux.
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  package:
+    name: Typst package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: ${{ env.TYPST_VERSION }}
+      - run: packages/pkm/tests/run.sh
+
+  extension:
+    name: Extension (VSCode ${{ matrix.vscode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported version, as in `engines` in package.json, and the current one.
+        vscode: ["1.103.0", stable]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # Exports a document to PDF during the tests.
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: ${{ env.TYPST_VERSION }}
+      - run: npm ci
+      - name: Package the extension
+        run: |
+          npm run package -- --out "$RUNNER_TEMP/holotyp.vsix"
+          unzip -q "$RUNNER_TEMP/holotyp.vsix" -d "$RUNNER_TEMP/vsix"
+      # The packaged files are tested, so that a file missing from .vscodeignore is noticed.
+      - name: Test the packaged extension
+        run: xvfb-run -a npm run test:extension
+        env:
+          VSCODE_VERSION: ${{ matrix.vscode }}
+          EXTENSION_PATH: ${{ runner.temp }}/vsix/extension
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CALEPIN_VERSION: "0.0.67"
+      CALEPIN_SHA256: abc8aaefb0ed5f7f44b449f8e333cd5980f3af6bfe5353628b065958071bf1cf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: ${{ env.TYPST_VERSION }}
+      - name: Install Calepin
+        run: |
+          name=calepin-x86_64-unknown-linux-gnu
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/vincentarelbundock/calepin/releases/download/v$CALEPIN_VERSION/$name.tar.xz"
+          echo "$CALEPIN_SHA256  $name.tar.xz" | sha256sum --check
+          tar -xJf "$name.tar.xz"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - run: calepin compile .
+        working-directory: docs

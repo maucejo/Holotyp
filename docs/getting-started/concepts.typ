@@ -11,7 +11,7 @@
 
 #lead[Holotyp relies on a few ideas. Knowing them makes the rest of the documentation easy to follow.]
 
-#link("why-typst.html")[Why Typst?] explains why notes are written in Typst rather than Markdown.
+#link("why-typst.html")[Why Typst?] explains why notes are written in Typst rather than Markdown. #link("name.html")[Why the name Holotyp?] tells where the name comes from.
 
 = Your files are the only source
 
@@ -41,11 +41,13 @@ Each note has a unique identifier, which references use instead of a path or a t
   [*Inclusion*], [This document contains a part of that note], [`#transclude("...")` in the text],
 )
 
+The graph shows all three, with a different line for each one.
+
 = Projects gather notes
 
 A project is a note of type `project`, which describes a piece of work: its goal, its plan and its tasks. Other notes join it with `projects` in their declaration. The dashboard then follows the progress of the project, from the tasks of all its notes. #link("../guides/projects.html")[Projects] explains how to use them.
 
-The graph shows the three of them, with a different line for each one.
+Belonging to a project is not one of the three connections above, but the graph shows it too, with a dotted line.
 
 = Notes and composite documents
 
