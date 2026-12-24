@@ -411,6 +411,64 @@ test("a title written as content is found, listed and referenced by its text", a
   expect(manifest.notes[uuid(1)]?.title).toBe("The Kalman filter");
 });
 
+describe("lists of notes", () => {
+  const project = uuid(9);
+  const files = {
+    "p.typ": simple(9, `#note-list(project: "${project}")`, { title: '"Projet"', type: '"project"' }),
+    "a.typ": simple(1, "", { title: '"Note 10"', projects: `("${project}",)`, tags: '("A&B, c",)' }),
+    "b.typ": simple(2, "", { title: '"note 9"', projects: `("${project}",)`, tags: '("Memory",)', status: '"stable"' }),
+    "c.typ": simple(3, "", { title: '"Zeta"', type: '"method"', created: "datetime(year: 2027, month: 1, day: 2)" }),
+  };
+  const read = (root: string) =>
+    (JSON.parse(readFileSync(join(root, ".pkm/manifest.json"), "utf8")) as { lists: Record<string, string[]> }).lists;
+
+  test("they are computed in the manifest, and follow the notes", async () => {
+    const { root, index } = await open({
+      ...files,
+      "l.typ": simple(4, [
+        '#note-list(tag: "memory")', '#note-list(tag: ("A&B, c", "MEMORY"), status: ("stable", "archived"))',
+        '#note-list(sort: "created", type: ("method", "project"))', '#note-list(tag: "none")',
+      ].join("\n")),
+    });
+    expect(read(root)).toEqual({
+      [`project=${project}&sort=title`]: [uuid(2), uuid(1)],
+      "tag=memory&sort=title": [uuid(2)],
+      "tag=A%26B%2C c,MEMORY&status=stable,archived&sort=title": [uuid(2)],
+      "type=method,project&sort=created": [uuid(3), uuid(9)],
+      "tag=none&sort=title": [],
+    });
+    writeFileSync(join(root, "c.typ"), simple(3, "", { title: '"Alpha"', projects: `("${project}",)` }));
+    await index.update(["c.typ"]);
+    expect(read(root)[`project=${project}&sort=title`]).toEqual([uuid(3), uuid(2), uuid(1)]);
+    rmSync(join(root, "p.typ"));
+    await index.update(["p.typ"]);
+    expect(read(root)).not.toHaveProperty([`project=${project}&sort=title`]);
+  });
+
+  test("they are not links, but their project is checked and named", async () => {
+    const body = `#note-list(project: ("${project}", "${uuid(1)}"))`;
+    const { links, validation, graph } = await open({ ...files, "l.typ": simple(4, body) });
+    expect(links.backlinks("p.typ")).toEqual([]);
+    expect(graph.orphans().map(({ path }) => path)).toContain("l.typ");
+    expect((await validation.file("l.typ")).map(({ code }) => code)).toEqual(["PKM407"]);
+    expect(links.destinations(simple(4, body), "l.typ").map(({ title }) => title)).toEqual(["Projet", "Note 10"]);
+  });
+
+  test("completion of the filters", async () => {
+    const workspace = await open(files);
+    const labels = async (marked: string) => {
+      const result = await workspace.completion.complete("new.typ", marked.replace("|", ""), marked.indexOf("|"));
+      return result?.items.map(({ label }) => label);
+    };
+    expect(await labels('#note-list(project: "|")')).toEqual(["Projet"]);
+    expect(await labels('#note-list(tag: ("x", "mem|"))')).toEqual(["Memory"]);
+    expect(await labels('#note-list(type: "|")')).toEqual(["concept", "method", "project"]);
+    expect(await labels('#note-list(status: "|")')).toEqual(["draft", "stable", "archived"]);
+    expect(await labels('#note-list(sort: "|")')).toEqual(["title", "created", "modified"]);
+    expect(await labels('#note-list("|")')).toBeUndefined();
+  });
+});
+
 test("groups of notes", async () => {
   const { notes } = await open({
     "a.typ": simple(1, "", { title: '"Note 10"', tags: '("B", "a", "b")', projects: `("${uuid(3)}", "${uuid(8)}")` }),

@@ -16,6 +16,8 @@
   "modified": "Geändert am",
   "unresolved": "Nicht gefunden: ",
   "circular": "Zirkuläre Einbindung: ",
+  "list": "Liste nicht berechnet",
+  "no-notes": "Keine Notizen",
   "date": "[day].[month].[year]",
   "draft": "Entwurf",
   "archived": "Archiviert",

@@ -1,5 +1,5 @@
 import type { Diagnostic, Range } from "./diagnostic.ts";
-import type { Fragment, NoteMetadata, ParsedFile, Reference, Section, Task } from "./parsed-file.ts";
+import type { Fragment, ListQuery, NoteMetadata, ParsedFile, Reference, Section, Task } from "./parsed-file.ts";
 
 export interface FileInfo {
   path: string;
@@ -49,6 +49,7 @@ export interface IndexedNote extends NoteMetadata {
   fragments: Fragment[];
   references: Reference[];
   tasks: Task[];
+  lists: ListQuery[];
 }
 
 export type IndexChange =

@@ -86,6 +86,20 @@ export type Reference = {
   | { kind: "citation"; key: string }
 );
 
+export const listOrders = ["title", "created", "modified"] as const;
+
+/** Notes requested by a call to `note-list`. An empty filter accepts every note. */
+export interface ListQuery {
+  /** UUIDs of projects. */
+  project: string[];
+  tag: string[];
+  type: string[];
+  status: string[];
+  sort: (typeof listOrders)[number];
+  /** String literals of the projects, in the same order. */
+  projectRanges: Range[];
+}
+
 /** Everything the index needs to know about a file. */
 export interface ParsedFile {
   /** Absent if the file has no declaration, or if its `id` is invalid. */
@@ -96,6 +110,7 @@ export interface ParsedFile {
   fragments: Fragment[];
   references: Reference[];
   tasks: Task[];
+  lists: ListQuery[];
   /** Searchable text. */
   text: string;
   diagnostics: Diagnostic[];

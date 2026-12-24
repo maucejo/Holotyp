@@ -13,6 +13,7 @@ The package is used through `/pkm.typ`, at the root of the knowledge base:
 
 #let (
   note, anchor, note-link, note-ref, resource-link, citation, transclude, embed, note-info,
+  note-list,
   theme, appendix,
   due, priority, done,
   info-box, tip-box, warning-box, important-box, proof-box, question-box,
@@ -64,6 +65,7 @@ The engine writes `.pkm/manifest.json`. It is derived data and can be regenerate
       "title": "Proper Complex Gaussian Processes",
       "type": "concept",
       "status": "stable",
+      "created": "2026-12-01",
       "tags": ["gaussian processes"],
       "aliases": ["PCGP"],
       "destination": "notes/complex-gaussian-processes.pdf",
@@ -80,7 +82,8 @@ The engine writes `.pkm/manifest.json`. It is derived data and can be regenerate
       "anchor": "main-result"
     }
   },
-  "citations": ["key"]
+  "citations": ["key"],
+  "lists": { "tag=kernels&sort=title": ["8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19"] }
 }
 ```
 
@@ -91,11 +94,13 @@ The engine writes `.pkm/manifest.json`. It is derived data and can be regenerate
 | `notes.*.path` | Yes | Path relative to the root, without a leading `/` |
 | `notes.*.title` | Yes | Title of the note |
 | `notes.*.type`, `status`, `tags`, `aliases` | No | Declared metadata |
+| `notes.*.created`, `modified` | No | Declared dates, written `YYYY-MM-DD` |
 | `notes.*.destination` | No | Where the rendered note can be read: URL, or path relative to the root |
 | `notes.*.anchors` | No | Sections, with their heading as plain text, and fragments |
 | `notes.*.includes` | No | UUIDs of the notes that are the direct targets of `transclude` and `embed`. A fragment `uid` is replaced by its note |
 | `fragments` | No | Notes and anchors of fragments that have a `uid` |
 | `citations` | No | Available bibliography keys. If absent, keys are not checked |
+| `lists` | No | UUIDs of the notes of each `note-list` of the base, in order, by key: see [§ 6](#6-information-about-a-note) |
 
 ## 3. Declarations
 
@@ -141,9 +146,13 @@ Top-level `#set` rules and `#show` rules with a selector from the source are dro
 
 `#note-info("<uuid>", fields: ("type", "status", "tags"))` displays the title and the requested manifest fields. Empty fields are omitted.
 
+`#note-list(project: .., tag: .., type: .., status: .., sort: "title", limit: none, fields: ())` displays the notes that match every filter as a list of links. The filters are described in the [document format](document-specification.md#5-references). `limit` keeps the first notes, and `fields` adds manifest fields after each title. The main note of the document is left out.
+
+The package does not search the notes: the engine computes each list and writes it in `lists`. Its key is made of the filters given, in the order `project`, `tag`, `type`, `status`, then of `sort`: `project=<uuid>&status=draft,stable&sort=title`. In values, `%`, `&` and `,` are written `%25`, `%26` and `%2C`. The engine and the package build it the same way (`listKey` in `src/resolution/note-list.ts`, `list-key` in `src/manifest.typ`): change both together. A list absent from the manifest is displayed as a marker.
+
 ## 7. Unresolved targets
 
-An unknown note or anchor, a circular inclusion and an unavailable citation are displayed as a red framed marker. They never abort compilation.
+An unknown note or anchor, a circular inclusion, an unavailable citation and a list that is not computed are displayed as a red framed marker. They never abort compilation.
 
 ## 8. Templates
 

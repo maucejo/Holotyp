@@ -37,9 +37,13 @@ Identify the first modes of the footbridge from an ambient vibration test.
 - [x] Book the accelerometers #done("2026-12-16")
 - [ ] Prepare the test plan #due("2027-01-08") #priority("high")
 - [ ] Process the measurements #due("2027-01-22")
+
+= Notes
+
+#note-list(project: "d4e5f6a7-1b2c-4d3e-8f90-a1b2c3d4e5f6", fields: ("type", "status"))
 ```
 
-#shot("/assets/examples/project.png", class: "ht-page", alt: "Compiled project note, with its goal and three tasks")
+#shot("/assets/examples/project.png", class: "ht-page", alt: "Compiled project note, with its goal, three tasks and the list of its notes")
 
 = Create a project
 
@@ -78,4 +82,4 @@ When the work is over, set the `status` of the project note to `"archived"`. The
 = What a project is not
 
 - *Not a folder.* Belonging to a project does not depend on where the files are: the notes of a project can be anywhere, and a folder can hold notes of several projects. To keep the files of a project together, see #link("links.html#files")[Refer to images and files].
-- *Not a link.* Belonging to a project is neither a link nor a relation: it does not appear in the *Backlinks* view, nor in the compiled project note. The #link("search-graph.html")[graph] shows it with its own dotted line, from each note to its project. To list the notes of a project in the project note itself, cite them with `#note-ref`.
+- *Not a link.* Belonging to a project is neither a link nor a relation: it does not appear in the *Backlinks* view, nor in the compiled project note by itself. The #link("search-graph.html")[graph] shows it with its own dotted line, from each note to its project. To list the notes of a project in the project note itself, add `#note-list(project: "<id>")` to it: see #link("note-lists.html")[Lists of notes].

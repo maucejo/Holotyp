@@ -24,7 +24,7 @@ const oldConfiguration = `#import "/packages/pkm/lib.typ": setup
 `;
 
 const added = [
-  ...["due", "priority", "done", "theme", "appendix", "info-box", "tip-box", "warning-box", "important-box", "proof-box", "question-box"],
+  ...["note-list", "due", "priority", "done", "theme", "appendix", "info-box", "tip-box", "warning-box", "important-box", "proof-box", "question-box"],
   ...["note-url", "link-color", "fonts", "lang", "author", "toc", "types", "theme"],
 ];
 
@@ -35,7 +35,7 @@ describe("configuration", () => {
     const { source, added: names } = complete(oldConfiguration)!;
     expect(names).toEqual(added);
     expect(syntaxParser.parse(source).errors).toEqual([]);
-    expect(source).toContain("note-info,\n  due,\n  priority,\n  done,\n  theme,\n  appendix,\n");
+    expect(source).toContain("note-info,\n  note-list,\n  due,\n  priority,\n  done,\n  theme,\n  appendix,\n");
     expect(source).toContain('base-url: "https://example.org/", // mine\n  // Links to notes');
     expect(source).toContain("\n#let mine = 1\n");
     expect(complete(source)).toEqual({ source, added: [] });

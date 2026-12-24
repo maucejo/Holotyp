@@ -183,6 +183,7 @@ Native labels (`<covariance>`) can still be used in a note, but Holotyp does not
 | `note-ref` | `#note-ref("<uuid>", anchor: "a")` | Reference whose text is generated from the target |
 | `resource-link` | `#resource-link("/resources/x.pdf")[text]` | Link to a file in the base |
 | `citation` | `#citation("key")`, `#citation("key", supplement: [p. 12])` | Citation of a BibTeX or Hayagriva entry. `supplement`, a content or a string, locates the cited passage; it is displayed, not indexed |
+| `note-list` | `#note-list(project: "<uuid>", tag: "a", type: ("b", "c"), status: "draft", sort: "title")` | List of the notes that match every filter |
 
 - `anchor` is optional. Without it, the reference targets the whole note.
 - The text of `note-link` and `resource-link` is optional. It defaults to the target's title and to the file name, respectively.
@@ -190,6 +191,8 @@ Native labels (`<covariance>`) can still be used in a note, but Holotyp does not
 - Aliases are used for search and completion. They are not valid targets.
 - A resource is a file of the base, given by a path from the root (`/x`) or from the folder of the note (`x`, `../x`), as Typst resolves it. Literal paths of the native `image`, `bibliography` (a string or an array), `read`, `json`, `yaml`, `csv`, `toml`, `xml` and `cbor` are also indexed as resource references; other arguments, such as bytes, are ignored. URLs are not resources. A path that leaves the base, or a missing file, is reported (PKM404).
 - Native `@key` citations work in Typst but are not indexed: nothing statically distinguishes them from a reference to a label.
+
+- `note-list` takes static arguments (PKM403), all optional: `project`, `tag`, `type` and `status` accept a string or an array of strings, of which one is enough. `sort` is `"title"` (default), `"created"` or `"modified"`, the most recent first; a note without `modified` uses `created`. Tags ignore case. A list with an invalid filter (PKM410) is not computed. The notes listed are computed: they are neither references nor dependencies.
 
 A reference is a documentary link. It does not express any semantic relation ([§ 3.5](#35-relations)).
 
@@ -233,7 +236,7 @@ A list item (`-`) whose text starts with `[ ]` or `[x]`, followed by a space, is
 
 ## 8. Extraction rules
 
-The parser extracts the following calls, recognized by name: `note`, `anchor`, `note-link`, `note-ref`, `resource-link`, `citation`, `transclude`, `embed`, `due`, `priority`, `done`, as well as the native functions that read a file: `image`, `bibliography`, `read`, `json`, `yaml`, `csv`, `toml`, `xml`, `cbor`. Only the redefinition of the names of the package and of `image` is reported (PKM502).
+The parser extracts the following calls, recognized by name: `note`, `anchor`, `note-link`, `note-ref`, `resource-link`, `citation`, `note-list`, `transclude`, `embed`, `due`, `priority`, `done`, as well as the native functions that read a file: `image`, `bibliography`, `read`, `json`, `yaml`, `csv`, `toml`, `xml`, `cbor`. Only the redefinition of the names of the package and of `image` is reported (PKM502).
 
 1. The content of comments, strings and `raw` blocks is ignored.
 2. Except for `note` and `anchor`, a call is extracted wherever it appears: text, list, equation, block or conditional branch. Extraction is syntactic; it does not indicate whether the call will be evaluated.
@@ -268,9 +271,10 @@ For its part, the package must not abort compilation when a reference is unresol
 | PKM404 | Warning | Resource or bibliography key not found, or resource path outside the base |
 | PKM405 | Error | Duplicate global identifier in the base |
 | PKM406 | Error | Circular inclusion |
-| PKM407 | Warning | An item of `projects` does not refer to a `project` note |
+| PKM407 | Warning | An item of `projects`, or a project of `note-list`, does not refer to a `project` note |
 | PKM408 | Warning | A relation does not refer to another note |
 | PKM409 | Warning | A bibliography key already used by a different entry, or twice in a file |
+| PKM410 | Warning | Invalid filter in `note-list` |
 | PKM501 | Warning | Global `#set` or `#show` rule outside a `composite` document |
 | PKM502 | Warning | API name redefined or renamed |
 | PKM601 | Error | Invalid detail of a task: date or priority |

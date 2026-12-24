@@ -52,6 +52,7 @@
   [PKM407], [An item of `projects` is not a project], [Choose a note of type `project`],
   [PKM408], [A relation does not lead to another note], [Choose another note as its target],
   [PKM409], [Two different references have the same key], [Change one of the keys, or delete an entry],
+  [PKM410], [Invalid filter in `note-list`], [Check the identifier, the status, the type or the order. The list is not computed],
 )
 
 = Content

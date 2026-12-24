@@ -16,6 +16,8 @@
   "modified": "Modified on",
   "unresolved": "Unresolved: ",
   "circular": "Circular inclusion: ",
+  "list": "List not computed",
+  "no-notes": "No notes",
   "date": "[year]-[month]-[day]",
   "draft": "Draft",
   "archived": "Archived",

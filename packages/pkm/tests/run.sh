@@ -182,6 +182,24 @@ report $? "$name"
 doc "citation without bibliography" '#citation("known")'
 has ">known<"
 
+doc "lists of notes" '#note-list(tag: "a")
+#note-list(tag: ("a&b,c", "x"), type: "concept", sort: "created", fields: ("status", "created", "tags", "aliases"))
+#context assert.eq(query(list).map(it => it.children.len()), (2, 1))'
+has "Nested note" "stable" "2026-12-18" "a, b" "notes/source.pdf"
+hasnt removed computed
+
+doc "limits of lists" '#note-list(tag: "a", limit: 1)
+#context assert.eq(query(list).map(it => it.children.len()), (1,))'
+has "Nested note"
+hasnt "Source note"
+
+doc "lists without notes" '#set text(lang: "fr")
+#note-list(status: "archived") #note-list(tag: "unknown") #note-list(tag: 3)'
+has "Aucune note" "Liste non calculée"
+
+doc "lists without a manifest" '#note-list()' --input pkm-manifest=off
+has "List not computed"
+
 doc "note-info" '#note-info("source")'
 has "Source note" stable "a, b"
 

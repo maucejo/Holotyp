@@ -4,15 +4,17 @@ import {
   type DiagnosticCode,
   type Range,
 } from "../domain/diagnostic.ts";
-import { isAnchor, isUuid } from "../domain/identifiers.ts";
-import type {
-  Fragment,
-  NoteParser,
-  NoteReferenceKind,
-  ParsedFile,
-  Reference,
-  Section,
-  Task,
+import { isAnchor, isTypeName, isUuid, statuses } from "../domain/identifiers.ts";
+import {
+  listOrders,
+  type Fragment,
+  type ListQuery,
+  type NoteParser,
+  type NoteReferenceKind,
+  type ParsedFile,
+  type Reference,
+  type Section,
+  type Task,
 } from "../domain/parsed-file.ts";
 import {
   childOf,
@@ -36,7 +38,7 @@ const noteReferences: Record<string, NoteReferenceKind> = {
 };
 
 const apiNames = new Set([
-  "note", "anchor", "resource-link", "citation", "image", ...detailNames, ...Object.keys(noteReferences),
+  "note", "anchor", "resource-link", "citation", "note-list", "image", ...detailNames, ...Object.keys(noteReferences),
 ]);
 
 /**
@@ -81,6 +83,7 @@ class Extraction {
   readonly #fragments: Fragment[] = [];
   readonly #references: Reference[] = [];
   readonly #tasks: Task[] = [];
+  readonly #lists: ListQuery[] = [];
   /** Anchors of sections, by heading. */
   readonly #headingAnchors = new Map<SyntaxNode, string>();
   readonly #anchors = new Set<string>();
@@ -119,6 +122,7 @@ class Extraction {
 
     for (const call of calls) {
       if (call.name === "anchor") this.#readAnchor(call);
+      else if (call.name === "note-list") this.#readList(call);
       else if (call.name !== "note" && !isDetail(call.name)) this.#readReference(call);
     }
     this.#readSections();
@@ -135,6 +139,7 @@ class Extraction {
       fragments: this.#fragments,
       references: this.#references,
       tasks: this.#tasks,
+      lists: this.#lists,
       text,
       diagnostics: this.#diagnostics.sort((a, b) => a.range.start - b.range.start),
     };
@@ -281,6 +286,43 @@ class Extraction {
     } else if (call.name === "resource-link" && !isUrl(target)) {
       this.#references.push({ kind: "resource", path: target, ...ranges });
     }
+  }
+
+  /** Reads the filters of `note-list`. A list with an invalid one is not computed. */
+  #readList(call: Call): void {
+    const { named } = this.#arguments(call.node);
+    let isValid = true;
+    const read = (name: string, check: (value: string) => boolean, expected: string) => {
+      const node = named.get(name);
+      const value = node && readValue(this.#tree, node);
+      if (!value) return [];
+      if (value instanceof NotStatic) {
+        isValid = false;
+        this.#report("PKM403", `\`${name}\` is not a literal value: the list is not computed.`, value.node);
+        return [];
+      }
+      if (value.type === "none") return [];
+      return (value.type === "array" ? value.items : [value]).flatMap((item) => {
+        if (item.type === "string" && check(item.value)) {
+          return [{ value: item.value, range: { start: item.start, end: item.end } }];
+        }
+        isValid = false;
+        this.#report("PKM410", `\`${name}\` must be ${expected}: the list is not computed.`, item);
+        return [];
+      });
+    };
+    const values = (items: { value: string }[]) => items.map(({ value }) => value);
+    const projects = read("project", isUuid, "the identifier of a project");
+    const tags = read("tag", (tag) => tag.trim() !== "", "a non-empty string");
+    const types = read("type", isTypeName, "a type of note");
+    const status = read("status", (item) => statuses.includes(item), "`draft`, `stable` or `archived`");
+    const isOrder = (order: string): order is ListQuery["sort"] => (listOrders as readonly string[]).includes(order);
+    const [sort = "title", ...others] = values(read("sort", isOrder, "`title`, `created` or `modified`"));
+    if (!isValid || !isOrder(sort) || others.length > 0) return;
+    this.#lists.push({
+      project: values(projects), tag: values(tags), type: values(types), status: values(status), sort,
+      projectRanges: projects.map(({ range }) => range),
+    });
   }
 
   /** Paths read by a function of Typst: a string, or an array of strings for `bibliography`. */

@@ -2,7 +2,7 @@
   "version": 1,
   "notes": {
     "source": {
-      "path": "notes/source.typ", "title": "Source note", "type": "concept", "status": "stable",
+      "path": "notes/source.typ", "title": "Source note", "type": "concept", "status": "stable", "created": "2026-12-18",
       "tags": ["a", "b"], "destination": "notes/source.pdf",
       "anchors": {
         "first": { "kind": "section", "title": "First" },
@@ -25,5 +25,10 @@
       "anchors": { "s": { "kind": "section", "title": "S" } } }
   },
   "fragments": { "result-uid": { "note": "source", "anchor": "result" } },
-  "citations": ["known"]
+  "citations": ["known"],
+  "lists": {
+    "tag=a&sort=title": ["nested", "source", "removed"],
+    "tag=a%26b%2Cc,x&type=concept&sort=created": ["source"],
+    "status=archived&sort=title": []
+  }
 }

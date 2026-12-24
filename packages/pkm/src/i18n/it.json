@@ -16,6 +16,8 @@
   "modified": "Modificato il",
   "unresolved": "Non trovato: ",
   "circular": "Inclusione circolare: ",
+  "list": "Elenco non calcolato",
+  "no-notes": "Nessuna nota",
   "date": "[day]/[month]/[year]",
   "draft": "Bozza",
   "archived": "Archiviato",

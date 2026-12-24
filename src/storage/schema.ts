@@ -2,7 +2,7 @@
  * Version of the index. Increase it when the tables change, but also when the parser
  * extracts different data: existing indexes are then rebuilt instead of migrated.
  */
-export const indexVersion = 13;
+export const indexVersion = 14;
 
 export const schema = `
 CREATE TABLE index_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -95,6 +95,14 @@ CREATE TABLE tasks (
   text TEXT NOT NULL, done INTEGER NOT NULL,
   due TEXT, priority TEXT, completed TEXT,
   "start" INTEGER NOT NULL, "end" INTEGER NOT NULL,
+  PRIMARY KEY (file, position)
+);
+
+-- Calls to \`note-list\`. Their notes are computed for the manifest, and are not links.
+CREATE TABLE lists (
+  file INTEGER NOT NULL REFERENCES notes(file) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  query TEXT NOT NULL,            -- JSON
   PRIMARY KEY (file, position)
 );
 

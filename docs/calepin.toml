@@ -118,6 +118,9 @@ title = "Guides"
   target = "guides/links.typ"
 
   [[sidebar.section.item]]
+  target = "guides/note-lists.typ"
+
+  [[sidebar.section.item]]
   target = "guides/search-graph.typ"
 
   [[sidebar.section.item]]

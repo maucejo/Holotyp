@@ -110,7 +110,7 @@
 }
 
 // Date written `YYYY-MM-DD`, in the format of the language. Any other text is kept.
-#let _date(value) = {
+#let format-date(value) = {
   let parts = if type(value) == str { value.match(regex("^(\\d{4})-(\\d{2})-(\\d{2})$")) }
   if parts == none { return [#value] }
   let (year, month, day) = parts.captures
@@ -118,10 +118,10 @@
 }
 
 // Date by which a task must be done: `#due("2027-01-15")`.
-#let due(date) = context _detail(words().due + _date(date))
+#let due(date) = context _detail(words().due + format-date(date))
 
 // Date on which a task was done: `#done("2027-01-15")`.
-#let done(date) = context _detail(words().done + _date(date))
+#let done(date) = context _detail(words().done + format-date(date))
 
 // Priority of a task: `#priority("high")`, `"normal"` or `"low"`.
 #let priority(level) = context {

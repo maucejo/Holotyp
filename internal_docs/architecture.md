@@ -90,6 +90,7 @@ It must therefore be possible for a note to be:
 | ADR-042 | Above 150 notes, the graph is arranged by `d3-force`, bundled in the webview, in short slices. The layout of Cytoscape.js blocks the view for seconds on large bases; it is kept for small graphs | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
 | ADR-043 | The versions of the package restarted at 0.1.0 with the first release. `numbering = "release"` in `typst.toml` identifies released packages, so that those made during the development, up to 0.13.0, are updated even when released versions reach the same numbers | Accepted | [Pkg. § 1](package-specification.md#1-configuration) |
 | ADR-044 | `title` accepts a content block besides a string, to format the title of a note. The engine reads its plain text from the syntax tree, without evaluating it: metadata remain static. The schema version stays at 1, as every existing declaration keeps its meaning; versions of Holotyp up to 0.3.0 report such a title (PKM104) but still index the note | Accepted | [Doc. § 3.2](document-specification.md#32-static-values) |
+| ADR-045 | `note-list` displays the notes that match static filters. The engine computes the lists and writes them in the manifest, by a key made of the filters: the package still never searches the base, and documents compile outside VSCode. The notes listed are computed, not written: they are not links and appear neither in backlinks nor in the graphs | Accepted | [Pkg. § 6](package-specification.md#6-information-about-a-note) |
 
 ## 3. Document model
 
@@ -276,6 +277,7 @@ The API must remain consistent, stable and reasonably small. Its names avoid `in
 | `embed` | Include content in the current document |
 | `citation` | Produce a bibliographic citation |
 | `note-info` | Display information about a note |
+| `note-list` | List the notes that match filters |
 | `theme`, `appendix` | Apply the presentation of a standalone document |
 | `info-box`, `tip-box`, `warning-box`, `important-box`, `proof-box`, `question-box` | Highlight content in a titled box |
 

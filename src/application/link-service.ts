@@ -66,13 +66,16 @@ export class LinkService {
 
   /**
    * Destinations of the references of a source, saved or not, that lead to a file. They include
-   * the relations of its declaration.
+   * the relations of its declaration, and the projects of its lists of notes.
    *
    * @param file Path of the source, from which relative paths are resolved.
    */
   destinations(source: string, file: string): Destination[] {
-    const { note, references } = this.#parser.parse(source);
-    const relations = (note?.relations ?? []).flatMap(({ target: id, range }): Destination[] => {
+    const { note, references, lists } = this.#parser.parse(source);
+    const projects = lists.flatMap(({ project, projectRanges }) =>
+      project.map((target, index) => ({ target, range: projectRanges[index]! })),
+    );
+    const notes = [...(note?.relations ?? []), ...projects].flatMap(({ target: id, range }): Destination[] => {
       const target = this.resolve(id);
       if (!target.found || target.fragment) return [];
       const { path, title = path } = target.note;
@@ -109,7 +112,7 @@ export class LinkService {
         },
       ];
     });
-    return [...relations, ...others];
+    return [...notes, ...others];
   }
 
   /** Links to a note, its sections and its fragments, from other notes. */

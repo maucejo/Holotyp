@@ -16,6 +16,8 @@
   "modified": "修改于",
   "unresolved": "未找到：",
   "circular": "循环包含：",
+  "list": "列表未计算",
+  "no-notes": "没有笔记",
   "date": "[year]-[month]-[day]",
   "draft": "草稿",
   "archived": "已归档",

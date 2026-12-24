@@ -33,6 +33,7 @@
   [`citation("key")`], [Citation of a bibliography entry],
   [`citation("key", supplement: [p. 12])`], [The same, with the page or the section cited],
   [`note-info("<id>", fields: ("type", "status"))`], [Title of a note and some of its properties],
+  [`note-list(project: "<id>", tag: "a", type: "concept", status: "draft")`], [#link("../guides/note-lists.html")[List of the notes] that match every filter. Options: `sort`, `limit` and `fields`],
 )
 
 `anchor` and the text between brackets are optional.

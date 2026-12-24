@@ -75,6 +75,7 @@ export class SqliteIndexStore implements IndexStore {
     const relations = this.#byFile("relations");
     const links = this.#byFile("links");
     const tasks = this.#byFile("tasks");
+    const lists = this.#byFile("lists");
     return this.#all(
       "SELECT notes.*, files.path FROM notes JOIN files ON files.id = notes.file ORDER BY path",
     ).map((row) => {
@@ -108,6 +109,7 @@ export class SqliteIndexStore implements IndexStore {
         fragments: (fragments.get(file) ?? []).map(toFragment),
         references: (links.get(file) ?? []).map(toReference),
         tasks: (tasks.get(file) ?? []).map(toTask),
+        lists: (lists.get(file) ?? []).map(({ query }) => JSON.parse(query as string)),
       };
     });
   }
@@ -276,6 +278,7 @@ export class SqliteIndexStore implements IndexStore {
     parsed.tasks.forEach(({ text, done, due, priority, completed, range: { start, end } }, position) => {
       this.#values("tasks", file, position, text, Number(done), due, priority, completed, start, end);
     });
+    parsed.lists.forEach((query, position) => this.#values("lists", file, position, JSON.stringify(query)));
     this.#run(
       "INSERT INTO note_fts (rowid, title, aliases, tags, description, body) VALUES (?, ?, ?, ?, ?, ?)",
       file, note.title ?? "", note.aliases.join("\n"), note.tags.join("\n"),

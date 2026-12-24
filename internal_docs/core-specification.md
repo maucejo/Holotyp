@@ -43,6 +43,7 @@ interface ParsedFile {
   fragments: Fragment[];
   references: Reference[];
   tasks: Task[];
+  lists: ListQuery[];          // filters of `note-list`
   text: string;                // searchable text
   diagnostics: Diagnostic[];
 }
@@ -221,6 +222,14 @@ CREATE TABLE tasks (
   PRIMARY KEY (file, position)
 );
 
+-- Calls to `note-list`. Their notes are computed for the manifest, and are not links.
+CREATE TABLE lists (
+  file INTEGER NOT NULL REFERENCES notes(file) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  query TEXT NOT NULL,            -- JSON
+  PRIMARY KEY (file, position)
+);
+
 -- Diagnostics determined from the file alone.
 CREATE TABLE diagnostics (
   file INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
@@ -339,6 +348,7 @@ Besides note creation and the [package update](package-specification.md#1-config
 | `projects` of `note` | Notes of type `project` |
 | `relations` of `note` | The other notes |
 | `citation` | Bibliography keys, by key, author, year or title |
+| `project`, `tag`, `type`, `status`, `sort` in `note-list` | Notes of type `project`, tags and types used in the base, allowed values |
 | `resource-link` | Files other than `.typ`, `.bib` and the bibliography files: from the root after `/`, or else from the folder of the note, written relative |
 | `image` | The same, limited to the formats of images |
 

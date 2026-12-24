@@ -2,8 +2,8 @@
 
 #import "src/content.typ": extract, mark
 #import "src/theme.typ": appendix, custom-themed, default-header, default-theme, themed
-#import "src/style.typ": callout, done, due, priority, words
-#import "src/manifest.typ": is-circular, normalize, resolve
+#import "src/style.typ": callout, done, due, format-date, priority, words
+#import "src/manifest.typ": is-circular, list-key, normalize, resolve
 
 /// Marker in place of a reference. `message` is a text, or a function that receives the words of
 /// the language.
@@ -294,6 +294,31 @@
     )))
   }
 
+  // Notes that match every filter, as links. The engine computes the list and writes it in the
+  // manifest: it follows the notes that are saved.
+  let note-list(project: none, tag: none, type: none, status: none, sort: "title", limit: none, fields: ()) = context {
+    let key = list-key((project: project, tag: tag, type: type, status: status), sort)
+    let ids = manifest.lists.at(key, default: none)
+    if ids == none { return _problem(words => words.list) }
+    let main = query(<pkm-note>).at(0, default: none)
+    let own = if main != none { main.value.meta.at("id", default: none) }
+    let ids = ids.filter(id => id != own and id in manifest.notes)
+    if limit != none { ids = ids.slice(0, calc.min(limit, ids.len())) }
+    if ids.len() == 0 { return emph(words().no-notes) }
+    list(..ids.map(id => {
+      let note = manifest.notes.at(id)
+      link-to((id: id, note: note, anchor: none, anchor-info: none), note.title)
+      let details = fields
+        .map(field => {
+          let value = note.at(field, default: none)
+          if value in (none, "", ()) { return none }
+          if field in ("created", "modified") { format-date(value) } else if std.type(value) == array { value.join(", ") } else { str(value) }
+        })
+        .filter(detail => detail != none)
+      if details.len() > 0 { text(luma(90), [ #sym.dash.en #details.join([ #sym.dot.c ])]) }
+    }))
+  }
+
   (
     note: note,
     anchor: anchor,
@@ -304,6 +329,7 @@
     transclude: transclude,
     embed: embed,
     note-info: note-info,
+    note-list: note-list,
     due: due,
     priority: priority,
     done: done,

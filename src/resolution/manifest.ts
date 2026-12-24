@@ -1,4 +1,5 @@
 import type { BibliographyEntry, IndexedNote } from "../domain/stores.ts";
+import { listKey, selectNotes } from "./note-list.ts";
 import { Resolver } from "./resolver.ts";
 
 export const manifestPath = ".pkm/manifest.json";
@@ -9,6 +10,8 @@ export interface Manifest {
   notes: Record<string, ManifestNote>;
   fragments: Record<string, { note: string; anchor: string }>;
   citations: string[];
+  /** Notes of each `note-list` of the base, by key. */
+  lists: Record<string, string[]>;
 }
 
 interface ManifestNote {
@@ -16,6 +19,8 @@ interface ManifestNote {
   title: string;
   type?: string;
   status?: string;
+  created?: string;
+  modified?: string;
   tags: string[];
   aliases: string[];
   anchors: Record<string, ManifestAnchor>;
@@ -38,6 +43,8 @@ export function buildManifest(notes: IndexedNote[], citations: Pick<Bibliography
           title: note.title ?? note.path.split("/").at(-1)!.replace(/\.typ$/, ""),
           ...(note.type !== undefined && { type: note.type }),
           ...(note.status !== undefined && { status: note.status }),
+          ...(note.created !== undefined && { created: note.created }),
+          ...(note.modified !== undefined && { modified: note.modified }),
           tags: note.tags,
           aliases: note.aliases,
           anchors: sorted<ManifestAnchor>([
@@ -58,6 +65,11 @@ export function buildManifest(notes: IndexedNote[], citations: Pick<Bibliography
       ),
     ),
     citations: citations.map(({ key }) => key).sort(),
+    lists: sorted(
+      [...new Map(notes.flatMap(({ lists }) => lists.map((query) => [listKey(query), query] as const)))].map(
+        ([key, query]) => [key, selectNotes(unique, query).map(({ id }) => id)] as const,
+      ),
+    ),
   };
 }
 

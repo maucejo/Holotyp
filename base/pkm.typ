@@ -3,6 +3,7 @@
 
 #let (
   note, anchor, note-link, note-ref, resource-link, citation, transclude, embed, note-info,
+  note-list,
   due, priority, done,
   theme, appendix,
   info-box, tip-box, warning-box, important-box, proof-box, question-box,

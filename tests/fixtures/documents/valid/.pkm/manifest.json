@@ -6,10 +6,19 @@
       "title": "Complex kernels",
       "type": "concept",
       "status": "draft",
-      "tags": ["gaussian processes", "kernels"],
+      "tags": [
+        "gaussian processes",
+        "kernels"
+      ],
       "aliases": [],
-      "anchors": { "definition": { "kind": "section", "title": "Definition" } },
-      "includes": []
+      "anchors": {
+        "definition": {
+          "kind": "section",
+          "title": "Definition"
+        }
+      },
+      "includes": [],
+      "created": "2026-12-18"
     },
     "5a6b7c8d-9e0f-4123-8456-789abcdef012": {
       "path": "notes/minimal.typ",
@@ -19,20 +28,33 @@
       "tags": [],
       "aliases": [],
       "anchors": {},
-      "includes": []
+      "includes": [],
+      "created": "2026-12-18"
     },
     "8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19": {
       "path": "notes/complex-gaussian-processes.typ",
       "title": "Proper Complex Gaussian Processes",
       "type": "concept",
       "status": "stable",
-      "tags": ["gaussian processes"],
-      "aliases": ["PCGP", "\"proper\" processes"],
+      "tags": [
+        "gaussian processes"
+      ],
+      "aliases": [
+        "PCGP",
+        "\"proper\" processes"
+      ],
       "anchors": {
-        "covariance": { "kind": "section", "title": "Covariance and pseudo-covariance" },
-        "main-result": { "kind": "fragment" }
+        "covariance": {
+          "kind": "section",
+          "title": "Covariance and pseudo-covariance"
+        },
+        "main-result": {
+          "kind": "fragment"
+        }
       },
-      "includes": []
+      "includes": [],
+      "created": "2026-12-01",
+      "modified": "2026-12-18"
     },
     "b7c1d9e4-52af-4c36-8e0b-90a1b2c3d4e5": {
       "path": "projects/force-reconstruction.typ",
@@ -42,7 +64,8 @@
       "tags": [],
       "aliases": [],
       "anchors": {},
-      "includes": []
+      "includes": [],
+      "created": "2026-12-01"
     },
     "c4e8f2a6-0d1b-4a59-b3c7-112233445566": {
       "path": "publications/synthesis.typ",
@@ -52,7 +75,11 @@
       "tags": [],
       "aliases": [],
       "anchors": {},
-      "includes": ["3f2b8c1e-7a4d-4e9b-9c55-1d2e3f4a5b6c", "8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19"]
+      "includes": [
+        "3f2b8c1e-7a4d-4e9b-9c55-1d2e3f4a5b6c",
+        "8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19"
+      ],
+      "created": "2026-12-18"
     }
   },
   "fragments": {
@@ -61,5 +88,6 @@
       "anchor": "main-result"
     }
   },
-  "citations": []
+  "citations": [],
+  "lists": {}
 }

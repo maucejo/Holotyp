@@ -5,12 +5,13 @@
 // Returns a usable manifest, empty when it is absent or of an unsupported version.
 #let normalize(manifest) = {
   if manifest == none or manifest.at("version", default: none) != supported-version {
-    return (notes: (:), fragments: (:), citations: none)
+    return (notes: (:), fragments: (:), citations: none, lists: (:))
   }
   (
     notes: manifest.at("notes", default: (:)),
     fragments: manifest.at("fragments", default: (:)),
     citations: manifest.at("citations", default: none),
+    lists: manifest.at("lists", default: (:)),
   )
 }
 
@@ -28,6 +29,21 @@
     if info == none { return none }
   }
   (id: id, note: note, anchor: anchor, anchor-info: info)
+}
+
+// Name of a list in the manifest, from the arguments of `note-list`. The engine builds the same one:
+// see `listKey` in `src/resolution/note-list.ts`.
+#let list-key(filters, sort) = {
+  let escape(value) = {
+    let text = if type(value) == str { value } else { repr(value) }
+    text.replace("%", "%25").replace("&", "%26").replace(",", "%2C")
+  }
+  let parts = ()
+  for (name, value) in filters {
+    let values = if value == none { () } else if type(value) == array { value } else { (value,) }
+    if values.len() > 0 { parts.push(name + "=" + values.map(escape).join(",")) }
+  }
+  (..parts, "sort=" + if type(sort) == str { sort } else { repr(sort) }).join("&")
 }
 
 // Whether a note includes itself, directly or not.

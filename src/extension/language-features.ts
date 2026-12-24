@@ -13,6 +13,7 @@ const kinds: Record<Suggestion["kind"], vscode.CompletionItemKind> = {
   fragment: vscode.CompletionItemKind.Snippet,
   citation: vscode.CompletionItemKind.Reference,
   resource: vscode.CompletionItemKind.File,
+  value: vscode.CompletionItemKind.Value,
 };
 
 export function registerLanguageFeatures(bases: BaseRegistry): vscode.Disposable {

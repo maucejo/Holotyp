@@ -4,10 +4,11 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor v
 
 ## 0.4.0
 
-The `pkm` package is now 0.1.2: Holotyp offers to update it in existing bases.
+The index is rebuilt automatically the first time a base is opened with this version. The `pkm` package is now 0.1.2: Holotyp offers to update it in existing bases.
 
 ### Added
 
+- Lists of notes that stay up to date: `#note-list(project: "<id>")` displays the notes of a project as links. Notes can also be chosen by tag, type and status, sorted by title or date, and shown with some of their properties. Filters are completed as you type.
 - A citation can give the page, the section or the figure it refers to: `#citation("key", supplement: [p. 12])`. With the default style, it is displayed as [1, p. 12].
 
 ## 0.3.1

@@ -75,6 +75,21 @@ describe("metadata", () => {
     expect(codes(note("", { description: "[Text]" }))).toEqual(["PKM104"]);
   });
 
+  test("lists of notes", () => {
+    const lists = (body: string) => parser.parse(note(body)).lists;
+    expect(lists(`#note-list(project: "${id}", tag: ("A", "b"), status: "draft", sort: "created", limit: n)`)).toMatchObject([
+      { project: [id], tag: ["A", "b"], type: [], status: ["draft"], sort: "created" },
+    ]);
+    expect(lists("#note-list() #note-list(type: none)")).toHaveLength(2);
+    for (const [args, code] of [
+      ["tag: name", "PKM403"], ["tag: 3", "PKM410"], ['tag: ""', "PKM410"], ['type: "Bad type"', "PKM410"],
+      ['status: "done"', "PKM410"], ['sort: "size"', "PKM410"], ['project: "x"', "PKM410"],
+    ] as const) {
+      expect(codes(note(`#note-list(${args})`))).toEqual([code]);
+      expect(lists(`#note-list(${args})`)).toEqual([]);
+    }
+  });
+
   test("a citation of a page is a citation of its reference", () => {
     const { references, diagnostics } = parser.parse(note('#citation("doe2020", supplement: [p. 12, #note-ref("' + id + '")])'));
     expect(diagnostics).toEqual([]);

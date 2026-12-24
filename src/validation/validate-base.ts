@@ -52,12 +52,15 @@ export async function validateBase(
       }
     }
 
-    for (const project of note.projects) {
+    const checkProject = (project: string, range: Range) => {
       const target = resolver.resolve(project);
       if (!target.found || target.fragment || target.note.type !== "project") {
-        const range = note.projectsRange ?? note.idRange;
         report("PKM407", `\`${project}\` is not a note of type \`project\`.`, range);
       }
+    };
+    for (const project of note.projects) checkProject(project, note.projectsRange ?? note.idRange);
+    for (const { project, projectRanges } of note.lists) {
+      project.forEach((id, index) => checkProject(id, projectRanges[index]!));
     }
 
     for (const { type, target: id, range } of note.relations) {
