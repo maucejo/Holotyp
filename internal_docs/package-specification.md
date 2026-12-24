@@ -1,6 +1,6 @@
 # `pkm` package specification
 
-Package version: **0.1.1**. Manifest version: **1**. Status: **accepted**.
+Package version: **0.1.2**. Manifest version: **1**. Status: **accepted**.
 
 This document defines the behavior of the `pkm` Typst package and the manifest it reads. It is intended for developers of the package and of the engine that generates the manifest. The syntax of the calls is defined in the [document format specification](document-specification.md), which takes precedence.
 
@@ -121,7 +121,7 @@ Links are displayed in `link-color`, including in documents that do not use `the
 
 `resource-link` prefixes the resource path, from the root, with `base-url`. A relative path is resolved from the folder of the note it is written in: the main note, found in the manifest, or the note being included, which `transclude` and `embed` record in a state. Without manifest or declaration, it is kept as written. `base-url` therefore designates the root of the base as seen from the compiled document: a URL, or a relative path such as `../`.
 
-`citation` calls the native `cite`. The document must contain a `bibliography`; otherwise, the key is displayed as a marker.
+`citation` calls the native `cite`, with `supplement` if it is given: `#citation("key", supplement: [p. 12])`. The document must contain a `bibliography`; otherwise, the key is displayed as a marker, followed by the supplement. Some numeric styles, including `elsevier-with-titles`, that of `theme`, leave out the supplement: such a citation then uses the style `ieee`, which has the same brackets and numbers, unless the document sets a style for `cite`.
 
 ## 5. Inclusions
 

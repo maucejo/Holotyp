@@ -46,6 +46,17 @@ See #citation("ewins2000").
 
 The path follows the #link("links.html#files")[rules of Typst]: from the root if it starts with `/`, or else from the folder of the note, such as `#bibliography("assets/references.bib")`. With a Hayagriva file, write `#bibliography("/bibliography/references.yml")`. Use the native options of Typst to choose a style, such as `#bibliography("/bibliography/references.bib", style: "apa")`.
 
+== Cite a page or a section
+
+Add `supplement` to say where the information is in the reference. Your readers, and you in a few months, can then check it:
+
+```typst
+The method is described in #citation("ewins2000", supplement: [chap. 3]).
+See also #citation("rao2017", supplement: [pp. 158--162]).
+```
+
+The text is free: a page, a chapter, a section, a figure, an equation... With the default style, the first citation gives _[1, chap. 3]_. The style of the bibliography decides how it is displayed, and a few of them, such as `nature` or `vancouver`, leave it out. Holotyp still counts the citation and checks its key.
+
 #calepin.elements.callout(kind: "note")[
   The native syntax `@ewins2000` also works in Typst, but Holotyp does not index it: it looks the same as a reference to a label. Use `citation` if you want Holotyp to count the citation and to check its key.
 ]

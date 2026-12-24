@@ -159,6 +159,26 @@ doc "last section, cited in the bibliography of the host" '#transclude("source",
 #context assert.eq(query(bibliography).len(), 1)'
 has SECOND-BODY "Known book"
 
+doc "citation of a page" '#citation("known", supplement: [p. 12]) #citation("absent", supplement: "chap. 3")
+#context assert.eq(query(cite).map(it => it.supplement), ([p. 12],))
+#bibliography("refs.bib")'
+has "p. 12" "absent, chap. 3"
+
+# The style of `theme` leaves out the supplement: the text displayed is checked.
+doc "citation of a page with the theme" '#show: theme
+A#citation("known")B#citation("known", supplement: [p. 12])C
+#bibliography("/refs.bib")'
+text=$(sed -e 's/<[^>]*>//g' <<<"$out")
+grep -qF 'A[1]B[1, p. 12]C' <<<"$text"
+report $? "$name: $(grep -oE 'A.{0,40}C' <<<"$text" | head -1)"
+
+doc "citation of a page with another style" '#show: theme
+A#citation("known", supplement: [p. 12])C
+#bibliography("/refs.bib", style: "apa")'
+text=$(sed -e 's/<[^>]*>//g' <<<"$out")
+grep -qE 'A\(.+, p\. 12\)C' <<<"$text"
+report $? "$name"
+
 doc "citation without bibliography" '#citation("known")'
 has ">known<"
 

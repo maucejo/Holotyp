@@ -75,6 +75,12 @@ describe("metadata", () => {
     expect(codes(note("", { description: "[Text]" }))).toEqual(["PKM104"]);
   });
 
+  test("a citation of a page is a citation of its reference", () => {
+    const { references, diagnostics } = parser.parse(note('#citation("doe2020", supplement: [p. 12, #note-ref("' + id + '")])'));
+    expect(diagnostics).toEqual([]);
+    expect(references).toMatchObject([{ kind: "citation", key: "doe2020" }, { kind: "ref", id }]);
+  });
+
   test("comments between arguments", () => {
     const result = parser.parse(note("", { tags: '( // one\n "a", /* two */ "b" )' }));
     expect(result.note?.tags).toEqual(["a", "b"]);

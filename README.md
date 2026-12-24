@@ -89,6 +89,7 @@ See also #note-ref("8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19").
 | Refer to a note, or to one of its sections | `#note-ref("<id>")`, `#note-ref("<id>", anchor: "<name>")` |
 | Link to a note with your own text | `#note-link("<id>")[text]` |
 | Cite a reference of a BibTeX or Hayagriva file | `#citation("<key>")` |
+| Cite a page or a section of a reference | `#citation("<key>", supplement: [p. 12])` |
 | Include a note or a section | `#transclude("<id>", anchor: "<name>")` |
 | Add a task | `- [ ] Text #due("2027-01-15") #priority("high")` |
 

@@ -18,6 +18,12 @@
   words => words.unresolved + id + if anchor != none { "#" + anchor },
 )
 
+// Styles of bibliography that write `[1]` and leave out the supplement of a citation. The first one
+// is that of `theme`.
+#let _styles-without-supplement = (
+  "elsevier-with-titles", "elsevier-vancouver", "springer-basic", "springer-mathphys", "american-physics-society",
+)
+
 /// Builds the API of a knowledge base. Called once, in `/pkm.typ`.
 ///
 /// - manifest (dictionary, none): content of `.pkm/manifest.json`.
@@ -219,9 +225,17 @@
     body.pos().at(0, default: path.split("/").last()),
   )
 
-  let citation(key) = context {
+  // `supplement` locates the cited passage, such as `[p. 12]`.
+  let citation(key, supplement: none) = context {
     let known = manifest.citations == none or key in manifest.citations
-    if known and query(bibliography).len() > 0 { cite(label(key)) } else { _problem(key) }
+    let bibliographies = query(bibliography)
+    if not known or bibliographies.len() == 0 {
+      return _problem(key + if supplement != none { ", " + supplement })
+    }
+    // IEEE writes `[1, p. 12]`, with the same numbers.
+    let is-lost = supplement != none and bibliographies.first().style in _styles-without-supplement
+    set cite(style: "ieee") if is-lost and cite.style == auto
+    cite(label(key), supplement: supplement)
   }
 
   // Passes the target and its content to `render`, or displays a marker.

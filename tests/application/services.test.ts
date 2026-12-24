@@ -328,6 +328,8 @@ describe("completion", () => {
     expect((await complete(workspace, '#citation("|")'))?.labels).toEqual(["doe2020", "roe2021"]);
     expect((await complete(workspace, '#citation("richard|")'))?.labels).toEqual([]);
     expect((await complete(workspace, '#citation("2021|")'))?.labels).toEqual(["roe2021"]);
+    expect((await complete(workspace, '#citation("roe|", supplement: [p. 12])'))?.labels).toEqual(["roe2021"]);
+    expect(await complete(workspace, '#citation("roe2021", supplement: "|")')).toBeUndefined();
     expect((await complete(workspace, '#resource-link("/res|")'))?.labels).toHaveLength(3);
     expect((await complete(workspace, '#resource-link("/bib|")'))?.labels).toEqual([]);
     expect((await complete(workspace, '#resource-link("/|")'))?.labels).toEqual([

@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the format of the notes; the change is then described here.
 
+## 0.4.0
+
+The `pkm` package is now 0.1.2: Holotyp offers to update it in existing bases.
+
+### Added
+
+- A citation can give the page, the section or the figure it refers to: `#citation("key", supplement: [p. 12])`. With the default style, it is displayed as [1, p. 12].
+
 ## 0.3.1
 
 The index is rebuilt automatically the first time a base is opened with this version.

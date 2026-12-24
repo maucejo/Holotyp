@@ -31,6 +31,7 @@
   [`note-link("<id>", anchor: "name")[text]`], [Link with your own text],
   [`resource-link("path")[text]`], [Link to a file of the base: from the root with `/`, or else from the folder of the note],
   [`citation("key")`], [Citation of a bibliography entry],
+  [`citation("key", supplement: [p. 12])`], [The same, with the page or the section cited],
   [`note-info("<id>", fields: ("type", "status"))`], [Title of a note and some of its properties],
 )
 

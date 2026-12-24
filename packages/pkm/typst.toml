@@ -1,6 +1,6 @@
 [package]
 name = "pkm"
-version = "0.1.1"
+version = "0.1.2"
 entrypoint = "lib.typ"
 description = "Document layer of Holotyp: notes, anchors, links and inclusions."
 license = "MIT"
