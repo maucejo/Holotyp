@@ -53,6 +53,7 @@ Each note has a menu, on a right click:
 - *Preview Note*, also shown as a button next to the note, displays the compiled note: see #link("preview-export.html")[Preview and export]\;
 - *Copy Reference to Note* copies a `#note-ref(...)` call, ready to paste;
 - *Export Note to PDF...* compiles the note to a PDF file;
+- *Merge Note Into Another...* moves its content to another note and deletes it: see #link("notes.html#merge")[Merge two notes]\;
 - *Process Capture...*, for an idea of the inbox, turns it into another type of note.
 
 = Tasks

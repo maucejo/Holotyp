@@ -120,6 +120,11 @@
         "title": "%command.extractNote%"
       },
       {
+        "command": "holotyp.mergeNote",
+        "category": "Holotyp",
+        "title": "%command.mergeNote%"
+      },
+      {
         "command": "holotyp.linkMention",
         "category": "Holotyp",
         "title": "%command.linkMention%",
@@ -357,6 +362,10 @@
         },
         {
           "command": "holotyp.exportPdf",
+          "when": "view == holotyp.notes && viewItem =~ /^note/"
+        },
+        {
+          "command": "holotyp.mergeNote",
           "when": "view == holotyp.notes && viewItem =~ /^note/"
         },
         {

@@ -10,6 +10,7 @@
   "command.copyReference": "Copy Reference to Note",
   "command.groupNotes": "Group Notes By...",
   "command.extractNote": "Extract Selection to Note...",
+  "command.mergeNote": "Merge Note Into Another...",
   "command.linkMention": "Link This Mention",
   "command.suggestLinks": "Suggest Links...",
   "command.insertInclusion": "Include a Note in Document...",

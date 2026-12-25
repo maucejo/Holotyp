@@ -348,9 +348,40 @@ export async function run(): Promise<void> {
   assert.equal(extracted?.title, "Détail");
   assert.ok(readFileSync(path("notes/detail.typ"), "utf8").endsWith("\n\nLe détail.\n"));
   assert.ok(host.getText().endsWith(`== Détail\n\n#transclude("${extracted!.id}")\n`), host.getText());
-  await replaceHost(beforeSuggestion);
-  rmSync(path("notes/detail.typ"));
-  await eventually("extracted note deleted", () => base.workspace.notes.get("notes/detail.typ") === undefined);
+
+  // Merging it back: refused while a note is not saved, then its content takes the place of the inclusion.
+  const mergeBack = async () => {
+    const { showWarningMessage: confirm, showErrorMessage: fail } = vscode.window;
+    const messages: string[] = [];
+    Object.assign(vscode.window, {
+      showQuickPick: async (items: { note: { path: string } }[]) => items.find((item) => item.note.path === "notes/host.typ"),
+      showWarningMessage: async (message: string, _: unknown, action: string) => (messages.push(message), action),
+      showErrorMessage: async (message: string) => void messages.push(message),
+    });
+    try {
+      await vscode.window.showTextDocument(vscode.Uri.file(path("notes/detail.typ")));
+      await vscode.commands.executeCommand("holotyp.mergeNote");
+    } finally {
+      Object.assign(vscode.window, { showQuickPick: pick, showWarningMessage: confirm, showErrorMessage: fail });
+    }
+    return messages;
+  };
+  const refused = await mergeBack();
+  assert.equal(refused.length, 1);
+  assert.match(refused[0]!, /Save these notes first: notes\/host\.typ/);
+  assert.ok(existsSync(path("notes/detail.typ")));
+  await host.save();
+  await base.refresh(["notes/host.typ"]);
+  assert.match((await mergeBack()).join(), /^Merge “Détail” into/);
+  assert.ok(!existsSync(path("notes/detail.typ")), "the merged note is deleted");
+  assert.equal(base.workspace.notes.get("notes/detail.typ"), undefined);
+  const mergedHost = readFileSync(path("notes/host.typ"), "utf8");
+  assert.ok(mergedHost.endsWith('#anchor("detail")\n== Détail\n\nLe détail.\n'), mergedHost);
+  assert.ok(!host.isDirty);
+  assert.equal(vscode.window.activeTextEditor!.document.uri.fsPath, path("notes/host.typ"));
+  // The merge may have opened another editor.
+  await vscode.window.activeTextEditor!.edit((edit) =>
+    edit.replace(new vscode.Range(0, 0, host.lineCount, 0), beforeSuggestion));
 
   // Export, which saves the document and waits for the manifest.
   const pdf = vscode.Uri.file(path("notes/host.pdf"));

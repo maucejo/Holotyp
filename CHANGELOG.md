@@ -17,6 +17,7 @@ The index is rebuilt automatically the first time a base is opened with this ver
 - The title or an alias of another note is marked in the text of a note that does not refer to it. The quick fix *Link to...* turns it into a link and keeps your words. The setting `holotyp.mentions.enabled` turns these marks off.
 - The *Backlinks* view lists the *Unlinked mentions*: the notes that contain the title or an alias of the active note without referring to it. A button links each one.
 - *Extract Selection to Note...* moves the selected text to a new note, and leaves a reference to it or its inclusion. Levels of headings, paths, imports and the bibliography are adapted.
+- *Merge Note Into Another...* moves the content of a note to a section of another one, or in place of its inclusion, then deletes it. References, relations and projects of the whole base lead to the new place. Tags and aliases are merged, and the title becomes an alias.
 - The *Citations* view lists the references cited in the base. Under each one are the passages that cite it, with the page or the section cited. A button opens the reading note of the reference.
 
 ## 0.3.1

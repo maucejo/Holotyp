@@ -13,6 +13,7 @@ import { CompositionService } from "./composition-service.ts";
 import { DashboardService } from "./dashboard-service.ts";
 import { GraphService } from "./graph-service.ts";
 import { LinkService } from "./link-service.ts";
+import { MergeService } from "./merge-service.ts";
 import { NoteService } from "./note-service.ts";
 import { updatePackage, type PackageUpdate } from "./package-update.ts";
 import { SearchService } from "./search-service.ts";
@@ -33,6 +34,7 @@ export interface Workspace {
   readonly completion: CompletionService;
   readonly suggestions: SuggestionService;
   readonly split: SplitService;
+  readonly merge: MergeService;
   readonly composition: CompositionService;
   readonly bibliography: BibliographyService;
   readonly tasks: TaskService;
@@ -121,6 +123,7 @@ export class WorkspaceService {
         links,
       }),
       split: new SplitService(this.#syntaxParser, this.#parser, notes, snapshots),
+      merge: new MergeService(this.#syntaxParser, this.#parser, store, snapshots),
       composition: new CompositionService(this.#syntaxParser, this.#parser, snapshots),
       bibliography: new BibliographyService(store, files, notes, snapshots),
       tasks,

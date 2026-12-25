@@ -112,6 +112,7 @@ All commands start with *Holotyp:* in the Command Palette.
 | Include a Note in Document... | Inserts a note, a section or a fragment |
 | Preview Note / Export Note to PDF... | Displays the compiled note / saves it |
 | Extract Selection to Note... | Moves the selected text to a new note, and leaves a reference or an inclusion |
+| Merge Note Into Another... | Moves the content of a note into another one, redirects its references and deletes it |
 | Copy Reference to Note | Copies a reference, ready to paste |
 | Suggest Links... | Finds notes close to the active one, and inserts a reference |
 | Check or Uncheck Task | Changes the task under the cursor |

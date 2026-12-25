@@ -299,6 +299,146 @@ describe("extraction of a note", () => {
   });
 });
 
+describe("merge of two notes", () => {
+  const named = (n: number, title: string, body = "", args: Record<string, string> = {}) =>
+    simple(n, body, { title: `"${title}"`, ...args });
+  /** Merges `a.typ` (1) into `n/b.typ` (2), and applies the result to the base. */
+  const merge = async (a: string, b: string, others: Record<string, string> = {}) => {
+    const workspace = await open({ "a.typ": a, "n/b.typ": b, ...others });
+    const read = async (path: string) => readFileSync(join(workspace.root, path), "utf8");
+    const plan = await workspace.merge.plan("a.typ", "n/b.typ", read);
+    for (const [path, text] of plan.files) writeFileSync(join(workspace.root, path), text);
+    rmSync(join(workspace.root, "a.typ"));
+    await workspace.index.updateAll();
+    const merged = plan.files.get("n/b.typ")!;
+    const problems = [...(await workspace.validation.base())].flatMap(([path, items]) => items.map(({ code }) => [path, code]));
+    return { ...plan, workspace, problems, codes: codes(merged), body: merged.slice(merged.indexOf("\n)\n") + 3).trim() };
+  };
+  const A = uuid(1);
+  const B = uuid(2);
+
+  test("the content becomes a section, and references lead to it", async () => {
+    const back = [
+      `#note-ref("${A}") #note-link("${A}", anchor: none)[x] #note-ref("${A}", anchor: "same") #note-ref("${A}", anchor: "own")`,
+      `#transclude("${A}", anchor: "own", offset: 1)`,
+      `#note-list(project: "${A}") #resource-link("a.typ")[file] #note-ref("${B}", anchor: "same")`,
+    ].join("\n");
+    const result = await merge(
+      named(1, "Damping * ratio", `Intro #note-ref("${A}", anchor: "own").\n\n#anchor("same")\n= One\n\n#anchor("own")\n== Two\n#image("i.png")`),
+      named(2, "Vibration", '#anchor("same")\n= Base\n\nText.'),
+      { "c.typ": named(3, "C", back), "i.png": "" },
+    );
+    expect(result.body).toBe([
+      '#anchor("same")\n= Base\n\nText.',
+      '#anchor("damping-ratio")\n= Damping \\* ratio',
+      `Intro #note-ref("${B}", anchor: "own").`,
+      '#anchor("same-2")\n== One',
+      '#anchor("own")\n=== Two\n#image("/i.png")',
+    ].join("\n\n"));
+    expect([...result.files.keys()]).toEqual(["n/b.typ", "c.typ"]);
+    expect(result.files.get("c.typ")).toContain([
+      `#note-ref("${B}", anchor: "damping-ratio") #note-link("${B}", anchor: "damping-ratio")[x] #note-ref("${B}", anchor: "same-2") #note-ref("${B}", anchor: "own")`,
+      `#transclude("${B}", anchor: "own", offset: 0)`,
+      `#note-list(project: "${B}") #resource-link("/n/b.typ")[file] #note-ref("${B}", anchor: "same")`,
+    ].join("\n"));
+    expect(result).toMatchObject({ anchor: "damping-ratio", warnings: [], codes: [] });
+    // `note-list` now leads to a note that is not a project, as before.
+    expect(result.problems).toEqual([["c.typ", "PKM407"]]);
+    expect(result.workspace.notes.get("n/b.typ")!.aliases).toEqual(["Damping * ratio"]);
+  });
+
+  test("declarations are merged", async () => {
+    const [P, Q, R] = [uuid(5), uuid(6), uuid(7)];
+    const project = { type: '"project"' };
+    const { workspace, warnings, problems } = await merge(
+      named(1, "A", "", {
+        tags: '("X", "y")', aliases: '("Bé", "Other")', projects: `("${P}", "${Q}")`, description: '"D"',
+        relations: `(supports: ("${B}", "${R}"), extends: ("${Q}",), example-of: ("${P}",))`, extra: '(source: "s")',
+      }),
+      named(2, "Be", "Text.", {
+        tags: '("x",)', projects: `("${P}",)`, relations: `(supports: ("${Q}",), extends: ("${A}",))`,
+      }),
+      {
+        "c.typ": named(3, "C", "", { projects: `("${A}", "${B}")`, relations: `(supports: ("${B}", "${A}"), extends: ("${A}",))` }),
+        "p.typ": named(5, "P", "", project), "q.typ": named(6, "Q", "", project), "r.typ": named(7, "R"),
+      },
+    );
+    const flat = (path: string) => workspace.notes.get(path)!.relations.map(({ type, target }) => [type, target]);
+    expect(workspace.notes.get("n/b.typ")).toMatchObject({
+      tags: ["x", "y"], aliases: ["A", "Other"], projects: [P, Q],
+    });
+    expect(flat("n/b.typ")).toEqual([["supports", Q], ["supports", R], ["extends", Q], ["example-of", P]]);
+    expect(workspace.notes.get("c.typ")!.projects).toEqual([B]);
+    expect(flat("c.typ")).toEqual([["supports", B], ["extends", B]]);
+    expect(warnings).toEqual(["These properties are not kept: “description”, “source”."]);
+    expect(problems).toEqual([["c.typ", "PKM407"]]);
+  });
+
+  test("an inclusion is replaced by its content, the opposite of an extraction", async () => {
+    const { body, anchor, files, warnings, problems } = await merge(
+      named(1, "Detail", '= C\n\n#anchor("d")\n== D'),
+      named(2, "B", `= S\n\n== Detail\n\n#transclude("${A}", offset: 2)\n\n= End`),
+      { "c.typ": named(3, "C", `#note-ref("${A}") #transclude("${A}", anchor: "d", offset: 3)`), "d.typ": named(4, "Doc", `#embed("${A}")`) },
+    );
+    expect(body).toBe('= S\n\n#anchor("detail")\n== Detail\n\n=== C\n\n#anchor("d")\n==== D\n\n= End');
+    expect(anchor).toBe("detail");
+    expect(files.get("c.typ")).toContain(`#note-ref("${B}", anchor: "detail") #transclude("${B}", anchor: "d", offset: 1)`);
+    expect(warnings).toEqual([expect.stringMatching(/headings of the documents .*“Doc”/)]);
+    expect(problems).toEqual([]);
+  });
+
+  test("a single bibliography, before the appendices", async () => {
+    const refs = { "r1.bib": "@book{k1, title = {A}}", "r2.bib": "@book{k2, title = {B}}\n@book{both, title = {C}}", "n/r3.bib": "@book{both, title = {C}}" };
+    const a = named(1, "A", '#citation("k2")\n\n#bibliography("r2.bib")');
+    const first = await merge(a, named(2, "B", '#bibliography("/r1.bib", style: "apa")\n\n#show: appendix\n\n= X'), refs);
+    expect(first.body).toBe(
+      '#bibliography(("/r1.bib", "/r2.bib"), style: "apa")\n\n#anchor("a")\n= A\n\n#citation("k2")\n\n#show: appendix\n\n= X',
+    );
+    expect(first).toMatchObject({ warnings: [], problems: [] });
+    const second = await merge(a, named(2, "B", 'T\n\n#bibliography("r3.bib")'), refs);
+    expect(second.body).toMatch(/^T\n\n#anchor\("a"\)[^]*#citation\("k2"\)\n\n#bibliography\(\("r3.bib", "\/r2.bib"\)\)$/);
+    expect(second.warnings).toEqual([expect.stringMatching(/both have “both”/)]);
+    expect((await merge(a, named(2, "B", "T"), refs)).body).toMatch(/#bibliography\("\/r2.bib"\)$/);
+    expect((await merge(a, named(2, "B", '#bibliography("../r2.bib")'), refs)).body).toMatch(/#bibliography\("..\/r2.bib"\)$/);
+  });
+
+  test("what must be checked is announced", async () => {
+    const { warnings } = await merge(
+      named(1, "A", "#set text(red)\n#let x = 1\n$ a $ <eq>", { type: '"project"' }),
+      named(2, "B", "#let x = 2\n$ b $ <eq>"),
+      { "c.typ": named(3, "C", "", { projects: `("${A}",)` }) },
+    );
+    expect(warnings).toEqual([
+      expect.stringMatching(/define “x”/), expect.stringMatching(/labels “<eq>”/),
+      expect.stringMatching(/style rules/), expect.stringMatching(/not a project/),
+    ]);
+  });
+
+  test("an empty note only leaves its references", async () => {
+    const { body, files, anchor } = await merge(named(1, "A"), named(2, "B", "T"), { "c.typ": named(3, "C", `#note-ref("${A}")`) });
+    expect([body, anchor]).toEqual(["T", undefined]);
+    expect(files.get("c.typ")).toContain(`#note-ref("${B}")`);
+  });
+
+  test("merges that are refused", async () => {
+    const include = (n: number) => `#transclude("${uuid(n)}")`;
+    for (const [a, b, c, message] of [
+      [include(2), "", "", /include itself/],
+      [include(3), "", include(2), /include itself/],
+      ["T", include(3), include(1), /include itself/],
+      ["T", `${include(1)}\n\n${include(1)}`, "", /Remove these inclusions/],
+      ["T", `#embed("${A}")`, "", /Remove these inclusions/],
+      ["T", `- ${include(1)}`, "", /Remove these inclusions/],
+      ['#anchor("x")', "", "", /Correct the errors of a.typ/],
+    ] as const) {
+      await expect(merge(named(1, "A", a), named(2, "B", b), { "c.typ": named(3, "C", c) }), a + b).rejects.toThrow(message);
+    }
+    const { merge: service } = await open({ "a.typ": simple(1), "b.typ": simple(1), "c.typ": simple(3) });
+    expect(paths(service.destinations("a.typ"))).toEqual(["c.typ"]);
+    await expect(service.plan("a.typ", "c.typ", async () => "")).rejects.toThrow(/same identifier/);
+  });
+});
+
 describe("unlinked mentions", () => {
   const named = (n: number, title: string, args: Record<string, string> = {}, body = "") =>
     simple(n, body, { title: `"${title}"`, ...args });

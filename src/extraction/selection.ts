@@ -36,9 +36,16 @@ interface Edit extends Range {
  * Reads the content of a selection.
  *
  * @param file Path of the note, from which relative paths are resolved.
+ * @param keepsHeading Moves the heading of a single section too, as when the whole note is moved.
  * @throws If the selection cannot be moved, with a message for the user.
  */
-export function readSelection(tree: SyntaxTree, parsed: ParsedFile, file: string, selection: Range): MovableContent {
+export function readSelection(
+  tree: SyntaxTree,
+  parsed: ParsedFile,
+  file: string,
+  selection: Range,
+  keepsHeading = false,
+): MovableContent {
   const { source, root } = tree;
   const selected = source.slice(selection.start, selection.end);
   let start = selection.start + /^\s*/.exec(selected)![0].length;
@@ -63,7 +70,7 @@ export function readSelection(tree: SyntaxTree, parsed: ParsedFile, file: string
     throw new Error("The selection cuts an element, such as a list item or a formula. Select whole elements.");
   }
 
-  const lead = leadingHeading(tree, nodes);
+  const lead = keepsHeading ? undefined : leadingHeading(tree, nodes);
   if (lead) start = lead.contentStart;
   const content = nodes.filter((node) => node.end > start);
   const isWithin = (range: Range) => start <= range.start && range.end <= end;
@@ -181,7 +188,7 @@ function leadingHeading(tree: SyntaxTree, nodes: SyntaxNode[]): { title: string;
   return { title: plainText(tree, childOf(heading, "Markup") ?? heading), contentStart: next.start };
 }
 
-function descendants(node: SyntaxNode, matches: (node: SyntaxNode) => boolean): SyntaxNode[] {
+export function descendants(node: SyntaxNode, matches: (node: SyntaxNode) => boolean): SyntaxNode[] {
   return [...(matches(node) ? [node] : []), ...node.children.flatMap((child) => descendants(child, matches))];
 }
 
@@ -202,7 +209,8 @@ function namesUsed(tree: SyntaxTree, nodes: SyntaxNode[]): Set<string> {
   return names;
 }
 
-function boundNames(tree: SyntaxTree, binding: SyntaxNode): string[] {
+/** Names defined by a `#let`. */
+export function boundNames(tree: SyntaxTree, binding: SyntaxNode): string[] {
   const pattern = expressions(binding).find(({ kind }) => kind !== "Let");
   if (!pattern) return [];
   const name = pattern.kind === "Closure" ? pattern.children[0] : pattern;

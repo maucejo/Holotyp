@@ -10,6 +10,7 @@ import { linkMention } from "../commands/link-mention.ts";
 import { extractNote } from "../commands/extract-note.ts";
 import { insertInclusion } from "../commands/insert-inclusion.ts";
 import { markModified } from "../commands/mark-modified.ts";
+import { mergeNote } from "../commands/merge-notes.ts";
 import { openReadingNote } from "../commands/reading-note.ts";
 import { previewNote } from "../commands/preview-note.ts";
 import { rebuildIndex } from "../commands/rebuild-index.ts";
@@ -103,6 +104,9 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     register("holotyp.previewNote", (item?: NotesItem) => previewNote(registry, fileOf(item))),
     register("holotyp.exportPdf", (item?: NotesItem) => exportPdf(registry, log, fileOf(item))),
     register("holotyp.extractNote", () => extractNote(registry)),
+    register("holotyp.mergeNote", (item?: NotesItem) =>
+      mergeNote(registry, item?.kind === "note" ? item : undefined),
+    ),
     register("holotyp.insertInclusion", () => insertInclusion(registry)),
     register("holotyp.linkMention", async (item?: BacklinksItem) => {
       if (item?.kind !== "reference" || !item.mentioned) return;

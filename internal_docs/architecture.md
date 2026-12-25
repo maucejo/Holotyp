@@ -93,6 +93,7 @@ It must therefore be possible for a note to be:
 | ADR-045 | `note-list` displays the notes that match static filters. The engine computes the lists and writes them in the manifest, by a key made of the filters: the package still never searches the base, and documents compile outside VSCode. The notes listed are computed, not written: they are not links and appear neither in backlinks nor in the graphs | Accepted | [Pkg. § 6](package-specification.md#6-information-about-a-note) |
 | ADR-046 | Suggestions of links compare words, with the statistics of the full-text index and BM25: no language model, no external service and nothing more to store. They are only computed on request, by a command, and never change a note without the choice of the user. Titles and aliases of other notes, on the other hand, are marked while typing, as hints that are not problems and that a setting turns off | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
 | ADR-047 | A selection moved to a new note is made of whole elements. What can be adapted without ambiguity is (levels of headings, paths, imports, bibliography); names, labels and anchors shared with the rest of the note are reported before anything is written, and never rewritten. The new note is written to disk, while the original one is only edited in the editor, where the user reviews and saves it | Accepted | [Core § 8](core-specification.md#8-services) |
+| ADR-048 | Merging two notes keeps the identifier of the one that remains, and rewrites the references of the other notes: no redirection is stored, so that files remain the only source of truth. The whole result is computed, checked and announced before anything is written; files are saved before the merged note is deleted | Accepted | [Core § 8](core-specification.md#8-services) |
 
 ## 3. Document model
 
@@ -331,6 +332,7 @@ Services communicate with storage and processing interfaces, not directly with S
 | `GraphService` | Build the graphs |
 | `SearchService` | Perform searches |
 | `SplitService` | Move a part of a note to a new one |
+| `MergeService` | Merge a note into another one, redirect its references |
 | `SuggestionService` | Suggest notes to link, find unlinked mentions, insert references |
 | `CompositionService` | Insert inclusions, follow the dependencies of documents |
 | `BibliographyService` | Read references, find what cites them, open or create reading notes |

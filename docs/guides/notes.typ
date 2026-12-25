@@ -141,6 +141,26 @@ Select whole paragraphs, lists or sections. For a single section, the heading st
 
 A message warns you beforehand if the text uses a name defined in the rest of the note, or if references to its anchors or labels would be broken. The new note is saved at once. The original one is changed in the editor, and you save it when you are ready: undoing the change does not delete the new note.
 
+= Merge two notes <merge>
+
+When two notes cover the same subject, open the one that should disappear and run #cmd[Merge Note Into Another...], also in the menu of the *Notes* view. Choose the note that receives its content. Holotyp then shows what will change, and does nothing until you confirm.
+
+- *Content*: it becomes a section at the end of the other note, under the title of the merged one. If the other note already includes the merged one with `transclude`, the content takes the place of the inclusion instead: this undoes an #link("#extract")[extraction].
+- *References*: in the whole base, links, inclusions, relations and projects that led to the merged note lead to the new section or to the other note. Its anchors are kept, and renamed if the other note has the same ones.
+- *Declaration*: tags, aliases, projects and relations are added to those of the other note, and the title becomes an alias. The other properties are those of the note that remains.
+- *Bibliography*: files are gathered in a single bibliography.
+
+The modified notes are saved, and the merged one is deleted, to the trash if your system has one. Save your notes first: the merge is refused if one of those it must change has unsaved changes.
+
+The confirmation message also says what you will have to check:
+
+- names or labels defined in both notes;
+- properties that are lost, such as the description;
+- style rules (`#set`, `#show`) that would apply to the rest of the other note;
+- documents that included the merged note: they now include a section, with its heading.
+
+A merge that would make a note include itself is refused.
+
 = Browse notes
 
 The *Notes* view lists every note. Run #cmd[Group Notes By...] to group them by type, tag, project or status. A note with several tags is in several groups. Right-click on a note to copy a reference to it or to export it.

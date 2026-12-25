@@ -332,6 +332,7 @@ Step 3 implements the following services:
 | `GraphService` | Dependencies, dependents, relations of a note, types of relations, orphan notes, and the network of every note and connection, for display |
 | `SearchService` | Search, complete titles and aliases |
 | `SplitService` | Check a selection, move it to a new note, and give the edit that replaces it |
+| `MergeService` | Compute the merge of a note into another one: new content of every note that changes, and warnings |
 | `SuggestionService` | Suggest notes to link from a source, find the notes it mentions without a link, and give the edits that insert references |
 | `CompletionService` | Suggest values for the string being typed |
 | `CompositionService` | List the notes and the parts that a document can include, write the inclusion, and list what a note includes and the documents that include it |
@@ -366,6 +367,15 @@ Besides note creation and the [package update](package-specification.md#1-config
 `LinkService.preview` gives the metadata of a note and its beginning as plain text, at most 8 blocks and about 400 characters (`src/extraction/preview.ts`). The text is read from the syntax tree of the saved file, never compiled: equations keep their source, and references are replaced with the title of their target. The interface displays it as escaped Markdown, so that a note cannot add an image or a command to it.
 
 `SplitService` moves a selection to a new note (`src/extraction/selection.ts`). The selection must be made of whole elements of the top level, except for text, which can be cut, and the rest of the note must stay valid. The heading of a single section stays in place, with its anchor. In the new note, the highest heading is at the first level, and `offset` restores the levels in an inclusion; relative paths start from the root; the imports that the content may use and, if it cites references, the bibliography, are copied. Names, labels and anchors used from the other side are reported before anything is written, not corrected.
+
+`MergeService` computes the merge of a note into another one (`src/extraction/merging.ts`), without writing anything:
+
+- **Place**: a section with an anchor and the title of the merged note, at the end of the destination, before its appendices and its final bibliography. If the destination includes the whole merged note once, with `transclude` in a paragraph of its own, the content replaces the call, and the section that contains it is the target of references. Any other inclusion is refused, as is a merge after which a note would include itself.
+- **References**: those to the whole note lead to this section, and the others keep their anchor, renamed if the destination already has it. The `offset` of inclusions compensates for the new level of headings, down to 0. Relations, `projects`, filters of `note-list` and paths to the file are redirected; in an array, an identifier remains unique. The `uid` of a fragment does not change.
+- **Declaration**: tags, aliases, projects and relations are merged, and the title becomes an alias. Other properties are those of the destination.
+- **Bibliography**: missing files are added to that of the destination, unless its files already have every key cited.
+
+Both notes must be free of errors, and so must the result.
 
 `CompositionService` prepares edits, which the adapter applies:
 

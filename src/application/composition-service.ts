@@ -154,7 +154,7 @@ function contains(outer: Range, inner: Range): boolean {
 }
 
 /** Anchor derived from the title of a section. It is added to the known ones. */
-function newAnchor(title: string, known: Set<string>): string {
+export function newAnchor(title: string, known: Set<string>): string {
   const words = slug(title).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const name = title.trim() !== "" && isAnchor(words) ? words : "section";
   let anchor = name;
