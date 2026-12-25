@@ -91,5 +91,15 @@
   "No status": "Senza stato",
   "current": "attuale",
   "Group notes by": "Raggruppa le note per",
-  "draft": "bozza"
+  "draft": "bozza",
+  "Next {0} days": "Prossimi {0} giorni",
+  "All dates": "Tutte le date",
+  "Tasks: {0}": "Attività: {0}",
+  "High priority: {0}": "Priorità alta: {0}",
+  "Last change: {0}": "Ultima modifica: {0}",
+  "Idle projects": "Progetti senza attività",
+  "Activity": "Attività svolta",
+  "Last {0} weeks": "Ultime {0} settimane",
+  "Notes created: {0}": "Note create: {0}",
+  "Tasks done: {0}": "Attività completate: {0}"
 }

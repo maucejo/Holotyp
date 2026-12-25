@@ -49,7 +49,7 @@ test("summary of a base", async () => {
     ["undated", ["c"]],
   ]);
   expect(inbox.map(({ path }) => path)).toEqual(["inbox/y.typ", "inbox/x.typ"]);
-  expect(projects.map(({ note: { path }, ...counts }) => [path, counts])).toEqual([
+  expect(projects.map(({ note: { path }, notes, openTasks, doneTasks }) => [path, { notes, openTasks, doneTasks }])).toEqual([
     ["a.typ", { notes: 1, openTasks: 2, doneTasks: 1 }],
     ["idle.typ", { notes: 0, openTasks: 0, doneTasks: 0 }],
   ]);
@@ -58,6 +58,66 @@ test("summary of a base", async () => {
     ["inbox/x.typ", 1, 0, "PKM401"],
     ["c.typ", 0, 2, "PKM404"],
   ]);
+});
+
+test("tasks of the next days", async () => {
+  const { dashboard } = await open({
+    "a.typ": simple(1, [
+      '- [ ] late #due("2026-12-17")', '- [ ] now #due("2026-12-18")', '- [x] done #due("2026-12-18")',
+      '- [ ] low #due("2027-01-01") #priority("low")', '- [ ] high #due("2026-12-31") #priority("high")',
+      '- [ ] normal #due("2026-12-31")', "- [ ] undated",
+    ].join("\n")),
+    "old.typ": simple(2, '- [ ] archived #due("2026-12-19")', { status: '"archived"' }),
+  });
+  const { schedule: { overdue, days } } = await dashboard.summary();
+  expect(overdue.map(({ label }) => label)).toEqual(["late"]);
+  expect(days).toHaveLength(14);
+  expect([days[0]!.date, days[1]!.date, days[13]!.date]).toEqual(["2026-12-18", "2026-12-19", "2026-12-31"]);
+  expect(days.flatMap(({ date, tasks }) => tasks.map(({ label }) => [date, label]))).toEqual([
+    ["2026-12-18", "now"], ["2026-12-31", "high"], ["2026-12-31", "normal"],
+  ]);
+});
+
+test("activity of the past weeks", async () => {
+  const on = (month: number, day: number) => ({ created: `datetime(year: 2026, month: ${month}, day: ${day})` });
+  const { dashboard } = await open({
+    "a.typ": simple(1, '- [x] a #done("2026-12-18")\n- [x] no date\n- [ ] open', on(12, 18)),
+    "b.typ": simple(2, '- [x] b #done("2026-09-26")\n- [x] too old #done("2026-09-25")', { ...on(9, 26), status: '"archived"' }),
+    "c.typ": simple(3, "", on(9, 25)),
+    "d.typ": simple(4, "", on(12, 19)),
+  });
+  const { activity } = await dashboard.summary();
+  expect(activity).toHaveLength(84);
+  expect(activity
+    .filter(({ created, completed }) => created.length + completed.length > 0)
+    .map(({ date, created, completed }) => [date, created.map(({ path }) => path), completed.map(({ label }) => label)]),
+  ).toEqual([["2026-09-26", ["b.typ"], ["b"]], ["2026-12-18", ["a.typ"], ["a"]]]);
+});
+
+test("activity of the projects", async () => {
+  const project = { type: '"project"' };
+  const { root, index, dashboard } = await open({
+    "idle.typ": simple(1, "", project),
+    "older.typ": simple(2, "", project),
+    "active.typ": simple(3, "", project),
+    "archived.typ": simple(4, "", { ...project, status: '"archived"' }),
+    "n.typ": simple(5, "", { projects: `("${uuid(3)}",)` }),
+    "ignored.typ": simple(6, "", { projects: `("${uuid(1)}",)`, status: '"archived"' }),
+    "ahead.typ": simple(7, "", project),
+  });
+  const touch = (path: string, date: Date) => utimesSync(join(root, path), date, date);
+  // Today is December 18: 30 days ago is November 18.
+  touch("idle.typ", new Date(2026, 10, 18, 23, 59));
+  touch("n.typ", new Date(2026, 10, 19, 0, 1));
+  touch("ignored.typ", new Date(2026, 11, 18));
+  touch("ahead.typ", new Date(2026, 11, 20));
+  await index.updateAll();
+  const { projects, review } = await dashboard.summary();
+  expect(Object.fromEntries(projects.map(({ note: { path }, lastChange, idleDays }) => [path, [lastChange, idleDays]])))
+    .toMatchObject({ "idle.typ": ["2026-11-18", 30], "active.typ": ["2026-11-19", 29], "ahead.typ": ["2026-12-20", 0] });
+  expect(review.idleProjects.map(({ note: { path } }) => path)).toEqual(["older.typ", "idle.typ"]);
+  // Once for each project, although it is a draft. The note of an active project remains an old draft.
+  expect(review.drafts.map(({ note: { path } }) => path)).toEqual(["active.typ"]);
 });
 
 test("notes to review", async () => {

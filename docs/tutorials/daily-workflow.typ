@@ -44,6 +44,10 @@ An idea comes while you are writing something else? Run #cmd[Capture an Idea...]
   Open *Preferences: Open Keyboard Shortcuts*, search for `Holotyp`, and give a shortcut to the commands you use most, such as this one.
 ]
 
+= Look ahead <schedule>
+
+The dashboard shows your tasks of the next 14 days as a chart, with one bar for each day and the late ones apart. The part in another color is for tasks with a high priority. Click a day to list its tasks, then click it again, or *All dates*, to come back. The chart is hidden if no task is late or due in this period.
+
 = Tick what is done
 
 The *Tasks* view lists the tasks of every note, by due date. Tick one there or on the dashboard: Holotyp updates the note and adds the date, as in `#done("2026-12-18")`. In the editor, #cmd[Check or Uncheck Task] does the same for the line of the cursor.
@@ -54,22 +58,29 @@ Run #cmd[Process Capture...], choose an idea, then what it becomes: a `concept`,
 
 = From time to time: review your notes <review>
 
-When there is something to review, the dashboard has a *To review* section, with up to three lists:
+When there is something to review, the dashboard has a *To review* section, with up to four lists:
 
 #table(
   columns: 2,
   table.header([List], [What to do]),
   [*Contradictions*], [A note declares that it `contradicts` another one. Compare them, then correct one, archive it or keep both: a contradiction can be a result in itself],
+  [*Idle projects*], [Active projects whose notes have not changed for 30 days, the oldest first. Plan the next task, or set the `status` of the project to `"archived"`],
   [*Old drafts*], [Notes with the status `draft` whose file has not changed for 30 days, the oldest first. Complete them, set their `status` to `"stable"`, or delete them],
   [*Orphan notes*], [Notes without any link, inclusion, relation or project. Connect them to another note, or delete them],
 )
 
 Click on an item to open the note. Each list shows four items at most; when there are more, their number is next to its title. Archived notes are left out, and so are the ideas of the inbox and daily notes in the last two lists.
 
-#calepin.elements.callout(kind: "note", title: [Age of a draft])[
-  The age is that of the file. If you copy or clone the base to another computer, its files can look new there: old drafts then come back after 30 days.
+#calepin.elements.callout(kind: "note", title: [Age of a note])[
+  The age is that of the file. If you copy or clone the base to another computer, its files can look new there: old drafts and idle projects then come back after 30 days.
 ]
+
+= Look back <activity>
+
+At the bottom of the dashboard, *Activity* is a calendar of the last 12 weeks, one column for each week. The more notes you created and tasks you completed on a day, the stronger the color of its square. Click a day to list them, and click it again to close the list. With the keyboard, use the arrows to go from one day to another.
+
+The calendar uses the dates written in your notes: `created`, and `#done` for tasks. A day when you only changed the text of existing notes therefore remains empty, as does a box checked by hand without `#done`.
 
 = Follow a project
 
-The tasks of a project are those of its own note and of every note that declares it in `projects`. The dashboard shows how many are done. When a project is over, set its `status` to `"archived"`: it leaves the dashboard and its tasks are no longer listed, but you can still find it. #link("../guides/projects.html")[Projects] gives the details.
+The tasks of a project are those of its own note and of every note that declares it in `projects`. The dashboard shows how many are done, and when the project or one of its notes last changed. When a project is over, set its `status` to `"archived"`: it leaves the dashboard and its tasks are no longer listed, but you can still find it. #link("../guides/projects.html")[Projects] gives the details.

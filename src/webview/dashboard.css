@@ -39,5 +39,38 @@ input { flex: none; margin: 6px 0 0; width: 14px; height: 14px; accent-color: va
 .badge { margin-left: 6px; font-size: 0.85em; color: var(--vscode-errorForeground); white-space: nowrap; }
 .progress { grid-column: 1 / -1; height: 4px; margin: 4px 0 2px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--vscode-editor-foreground) 12%, transparent); }
 .progress div { height: 100%; border-radius: 2px; background: var(--vscode-button-background); }
+.hint { grid-column: 1 / -1; font-size: 0.92em; color: var(--vscode-descriptionForeground); }
+.hint.urgent { color: var(--vscode-errorForeground); }
 .more { margin: 6px 8px 2px; color: var(--vscode-textLink-foreground); }
 .more:hover { text-decoration: underline; }
+
+/* Timeline: one column for each day, the late tasks apart. */
+.timeline { display: flex; gap: 3px; margin: 4px 8px 10px; }
+.day { flex: 1; min-width: 0; padding: 2px 0; border-radius: 4px; text-align: center; font-size: 0.85em; line-height: 1.35; color: var(--vscode-descriptionForeground); }
+.day.late { flex: none; padding: 2px 4px; margin-right: 8px; color: var(--vscode-errorForeground); }
+.day.today .label { color: var(--vscode-editor-foreground); font-weight: 600; }
+button.day:hover { background: var(--vscode-list-hoverBackground); }
+button.day[aria-pressed="true"] { background: var(--vscode-list-inactiveSelectionBackground, var(--vscode-list-hoverBackground)); outline: 1px solid var(--vscode-focusBorder); }
+button.day:focus-visible { outline: 2px solid var(--vscode-focusBorder); }
+.plot { display: flex; flex-direction: column; justify-content: flex-end; height: 64px; border-bottom: 1px solid var(--vscode-panel-border); }
+.plot span { flex: none; height: 1.35em; }
+.plot .bar { flex: none; margin: 0 15%; border-radius: 2px 2px 0 0; overflow: hidden; background: var(--vscode-charts-blue, var(--vscode-button-background)); }
+.late .bar { background: var(--vscode-errorForeground); }
+.bar .high { background: var(--vscode-charts-orange, var(--vscode-errorForeground)); }
+.late .bar .high { background: none; }
+.activity { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 20px); gap: 3px; margin: 4px 8px 8px; }
+/* The name of a month can be wider than its column. */
+.week { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1.4em; align-content: start; gap: 3px; }
+.month { font-size: 0.85em; white-space: nowrap; color: var(--vscode-descriptionForeground); }
+.cell { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--vscode-editor-foreground) 8%, transparent); }
+.cell[class*="level"] { --cell: var(--vscode-charts-green, var(--vscode-button-background)); }
+.level-1 { background: color-mix(in srgb, var(--cell) 40%, var(--vscode-editor-background)); }
+.level-2 { background: color-mix(in srgb, var(--cell) 60%, var(--vscode-editor-background)); }
+.level-3 { background: color-mix(in srgb, var(--cell) 80%, var(--vscode-editor-background)); }
+.level-4 { background: var(--cell); }
+.cell:is(:hover, [aria-pressed="true"]):is(button) { outline: 2px solid var(--vscode-focusBorder); }
+.vscode-high-contrast button.cell { border: 1px solid var(--vscode-contrastBorder); }
+.label { display: block; height: 1.35em; white-space: nowrap; }
+.legend { float: right; font-weight: 400; }
+.legend::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 5px; border-radius: 2px; background: var(--vscode-charts-orange, var(--vscode-errorForeground)); }
+.vscode-high-contrast .bar { border: 1px solid var(--vscode-contrastBorder); border-bottom: 0; }

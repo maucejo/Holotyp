@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { Dashboard } from "../application/dashboard-service.ts";
+import { activityWeeks, reviewDays, type Dashboard } from "../application/dashboard-service.ts";
 import { titleOf } from "../application/note-groups.ts";
 import type { NoteTask } from "../application/task-service.ts";
 import { chooseBase } from "../commands/choose-base.ts";
@@ -9,10 +9,10 @@ import type { BaseRegistry } from "../extension/base-registry.ts";
 import { textColumn } from "../extension/text-column.ts";
 import { describeError } from "../extension/errors.ts";
 import type {
-  DashboardContent, DashboardItem, DashboardSection, FromDashboard, ToDashboard,
+  ActivityDay, DashboardContent, DashboardItem, DashboardSection, FromDashboard, Timeline, TimelineDay, ToDashboard,
 } from "../webview/dashboard-messages.ts";
 import { openAt } from "./backlinks.ts";
-import { displayDate, taskGroupLabel } from "./task-texts.ts";
+import { displayAge, displayDate, displayDay, displayMonth, firstWeekday, taskGroupLabel } from "./task-texts.ts";
 import { webviewHtml } from "./webview-html.ts";
 
 /** Items displayed in each section. */
@@ -146,12 +146,13 @@ export class DashboardView implements vscode.Disposable {
         this.#inbox(summary),
         this.#projects(summary),
         this.#recent(summary),
+        ...this.#activity(summary),
         ...(summary.problems.length > 0 ? [this.#problems(summary)] : []),
       ],
     };
   }
 
-  #tasks({ tasks: groups }: Dashboard): DashboardSection {
+  #tasks({ tasks: groups, schedule }: Dashboard): DashboardSection {
     const count = groups.reduce((sum, { tasks }) => sum + tasks.length, 0);
     let left = limits.tasks;
     const displayed = groups.flatMap(({ name, tasks }) => {
@@ -163,12 +164,39 @@ export class DashboardView implements vscode.Disposable {
       id: "tasks",
       isWide: true,
       title: vscode.l10n.t("Tasks"),
+      ...this.#timeline(schedule),
       count,
       empty: vscode.l10n.t("No task to do."),
       groups: displayed,
       ...(count > limits.tasks && {
         more: { label: vscode.l10n.t("Show all tasks"), command: "holotyp.tasks.focus" },
       }),
+    };
+  }
+
+  /** Nothing if no task is late or due soon. */
+  #timeline({ overdue, days }: Dashboard["schedule"]): { timeline?: Timeline } {
+    if (overdue.length === 0 && days.every(({ tasks }) => tasks.length === 0)) return {};
+    const day = (key: string, texts: Pick<TimelineDay, "title" | "label" | "number">, tasks: NoteTask[]): TimelineDay => {
+      const highlighted = tasks.filter(({ priority }) => priority === "high").length;
+      const counts = [
+        vscode.l10n.t("Tasks: {0}", tasks.length),
+        ...(highlighted > 0 ? [vscode.l10n.t("High priority: {0}", highlighted)] : []),
+      ];
+      const description = `${texts.title} · ${counts.join(" · ")}`;
+      return { key, ...texts, description, highlighted, items: tasks.map((task) => this.#task(task)) };
+    };
+    const late = vscode.l10n.t("Overdue");
+    return {
+      timeline: {
+        title: vscode.l10n.t("Next {0} days", days.length),
+        legend: vscode.l10n.t("High priority"),
+        all: vscode.l10n.t("All dates"),
+        days: [
+          ...(overdue.length > 0 ? [{ ...day("overdue", { title: late, label: late }, overdue), isUrgent: true }] : []),
+          ...days.map(({ date, tasks }, index) => ({ ...day(date, displayDay(date), tasks), isToday: index === 0 })),
+        ],
+      },
     };
   }
 
@@ -203,7 +231,7 @@ export class DashboardView implements vscode.Disposable {
   }
 
   #projects({ projects }: Dashboard): DashboardSection {
-    const items = projects.slice(0, limits.projects).map(({ note, notes, openTasks, doneTasks }) => {
+    const items = projects.slice(0, limits.projects).map(({ note, notes, openTasks, doneTasks, idleDays }) => {
       const tasks = openTasks + doneTasks;
       return {
         id: this.#target({ path: note.path, start: 0 }),
@@ -212,6 +240,8 @@ export class DashboardView implements vscode.Disposable {
           ...(tasks > 0 ? [vscode.l10n.t("Tasks done: {0}/{1}", doneTasks, tasks)] : []),
           vscode.l10n.t("Notes: {0}", notes),
         ].join(" · "),
+        hint: vscode.l10n.t("Last change: {0}", displayAge(idleDays)),
+        isHintUrgent: idleDays >= reviewDays,
         ...(tasks > 0 && { progress: doneTasks / tasks }),
       };
     });
@@ -241,8 +271,66 @@ export class DashboardView implements vscode.Disposable {
     };
   }
 
+  /** Nothing if there is no activity in this period. */
+  #activity({ activity }: Dashboard): DashboardSection[] {
+    const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+    const inWeek = (weekdayOf(activity.at(-1)!.date) - firstWeekday() + 7) % 7;
+    // Whole weeks, except the current one.
+    const shown = activity.slice(-((activityWeeks - 1) * 7 + inWeek + 1));
+    const total = (key: "created" | "completed") => shown.reduce((sum, day) => sum + day[key].length, 0);
+    if (total("created") + total("completed") === 0) return [];
+    const texts = (created: number, completed: number) => [
+      ...(created > 0 ? [vscode.l10n.t("Notes created: {0}", created)] : []),
+      ...(completed > 0 ? [vscode.l10n.t("Tasks done: {0}", completed)] : []),
+    ];
+    const days = shown.map(({ date, created, completed }): ActivityDay => {
+      const { title } = displayDay(date);
+      const count = created.length + completed.length;
+      return {
+        key: date,
+        title,
+        description: [title, ...texts(created.length, completed.length)].join(" · "),
+        level: [1, 2, 4, 7].filter((step) => count >= step).length,
+        groups: [
+          ...(created.length > 0 ? [{
+            title: `${title} · ${vscode.l10n.t("Notes created: {0}", created.length)}`,
+            items: created.map((note) => ({
+              id: this.#target({ path: note.path, start: 0 }),
+              text: titleOf(note),
+              ...(note.type !== undefined && { detail: note.type }),
+            })),
+          }] : []),
+          ...(completed.length > 0 ? [{
+            title: `${title} · ${vscode.l10n.t("Tasks done: {0}", completed.length)}`,
+            items: completed.map(({ label, note, range }) => ({
+              id: this.#target({ path: note.path, start: range.start }),
+              text: label || vscode.l10n.t("Task without text"),
+              detail: titleOf(note),
+            })),
+          }] : []),
+        ],
+      };
+    });
+    const weeks = Array.from({ length: activityWeeks }, (_, index) => {
+      const week = days.slice(index * 7, (index + 1) * 7);
+      const first = week.find(({ key }) => key.endsWith("-01"));
+      return { ...(first && { month: displayMonth(first.key) }), days: week };
+    });
+    return [{
+      id: "activity",
+      title: vscode.l10n.t("Activity"),
+      empty: "",
+      groups: [],
+      activity: {
+        title: vscode.l10n.t("Last {0} weeks", activityWeeks),
+        summary: texts(total("created"), total("completed")).join(" · "),
+        weeks,
+      },
+    }];
+  }
+
   /** Nothing if there is nothing to review. */
-  #review({ review: { contradictions, drafts, orphans } }: Dashboard): DashboardSection[] {
+  #review({ review: { contradictions, idleProjects, drafts, orphans } }: Dashboard): DashboardSection[] {
     const reasons = [
       {
         title: vscode.l10n.t("Contradictions"),
@@ -252,6 +340,15 @@ export class DashboardView implements vscode.Disposable {
           id: this.#target({ path: from.path, start: relation.range.start }),
           text: titleOf(from),
           detail: vscode.l10n.t("contradicts {0}", titleOf(to)),
+        })),
+      },
+      {
+        title: vscode.l10n.t("Idle projects"),
+        count: idleProjects.length,
+        items: idleProjects.slice(0, reviewLimit).map(({ note, lastChange }) => ({
+          id: this.#target({ path: note.path, start: 0 }),
+          text: titleOf(note),
+          detail: displayDate(lastChange),
         })),
       },
       {

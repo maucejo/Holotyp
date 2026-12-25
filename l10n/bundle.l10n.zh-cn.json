@@ -91,5 +91,15 @@
   "No status": "无状态",
   "current": "当前",
   "Group notes by": "笔记分组方式",
-  "draft": "草稿"
+  "draft": "草稿",
+  "Next {0} days": "未来 {0} 天",
+  "All dates": "所有日期",
+  "Tasks: {0}": "任务：{0}",
+  "High priority: {0}": "高优先级：{0}",
+  "Last change: {0}": "最后更改：{0}",
+  "Idle projects": "无活动的项目",
+  "Activity": "活动",
+  "Last {0} weeks": "最近 {0} 周",
+  "Notes created: {0}": "创建的笔记：{0}",
+  "Tasks done: {0}": "完成的任务：{0}"
 }

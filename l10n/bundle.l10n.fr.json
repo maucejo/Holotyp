@@ -91,5 +91,15 @@
   "No status": "Sans statut",
   "current": "actuel",
   "Group notes by": "Grouper les notes par",
-  "draft": "brouillon"
+  "draft": "brouillon",
+  "Next {0} days": "Les {0} prochains jours",
+  "All dates": "Toutes les dates",
+  "Tasks: {0}": "Tâches : {0}",
+  "High priority: {0}": "Priorité haute : {0}",
+  "Last change: {0}": "Dernière modification : {0}",
+  "Idle projects": "Projets sans activité",
+  "Activity": "Activité",
+  "Last {0} weeks": "Les {0} dernières semaines",
+  "Notes created: {0}": "Notes créées : {0}",
+  "Tasks done: {0}": "Tâches faites : {0}"
 }

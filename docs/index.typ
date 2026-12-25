@@ -46,7 +46,7 @@
 
 #lead[The dashboard gathers the tasks to do, the ideas to process, your projects and the notes you worked on last.]
 
-#shot("/images/dashboard.png", alt: "Dashboard with tasks by due date, ideas to process, projects, recent notes and notes to review")
+#shot("/images/dashboard.png", alt: "Dashboard with a chart of the next 14 days, tasks by due date, ideas to process, projects, recent notes, activity and notes to review")
 
 = Learn by doing
 

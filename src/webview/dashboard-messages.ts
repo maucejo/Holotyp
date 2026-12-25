@@ -12,6 +12,8 @@ export interface DashboardSection {
   /** In the wide column. The others are next to it, or below in a narrow tab. */
   isWide?: boolean;
   title: string;
+  timeline?: Timeline;
+  activity?: Activity;
   /** Number of items, including those that are not displayed. */
   count?: number;
   /** Displayed when there is no item. */
@@ -21,11 +23,60 @@ export interface DashboardSection {
   more?: { label: string; command: string };
 }
 
+/** Number of items of each day, as a chart. A day displays its items in place of the groups. */
+export interface Timeline {
+  title: string;
+  /** What stands out in the bars. */
+  legend: string;
+  /** Text of the button that displays the groups again. */
+  all: string;
+  days: TimelineDay[];
+}
+
+export interface TimelineDay {
+  /** Keeps the day selected after an update. */
+  key: string;
+  /** Under the bar: an initial and the day of the month. */
+  label: string;
+  number?: string;
+  /** Full date. */
+  title: string;
+  /** Read by screen readers and displayed as a tooltip: the same information as the bar. */
+  description: string;
+  /** Items that stand out in the bar. */
+  highlighted: number;
+  isToday?: boolean;
+  isUrgent?: boolean;
+  items: DashboardItem[];
+}
+
+/** Calendar of past days, one column for each week. A day displays its groups under it. */
+export interface Activity {
+  title: string;
+  /** Totals, as a text. */
+  summary: string;
+  weeks: { /** Name of the month that starts in this week. */ month?: string; days: ActivityDay[] }[];
+}
+
+export interface ActivityDay {
+  key: string;
+  title: string;
+  /** Read by screen readers and displayed as a tooltip. */
+  description: string;
+  /** From 0, without activity, to 4. */
+  level: number;
+  groups: DashboardSection["groups"];
+}
+
 export interface DashboardItem {
   /** Given back when the item is chosen. */
   id: number;
   text: string;
   detail?: string;
+  /** Second line. */
+  hint?: string;
+  /** The second line is a warning. */
+  isHintUrgent?: boolean;
   /** Short text that stands out, such as a priority. */
   badge?: string;
   /** The item is a task, which can be checked. The text is the name of the checkbox. */

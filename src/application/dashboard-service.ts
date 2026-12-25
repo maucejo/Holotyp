@@ -1,11 +1,11 @@
 import type { Diagnostic } from "../domain/diagnostic.ts";
-import { localDate, toIsoDate, type Clock } from "../domain/environment.ts";
+import { addDays, dayNumber, localDate, toIsoDate, type Clock } from "../domain/environment.ts";
 import type { IndexedNote, IndexStore } from "../domain/stores.ts";
 import type { RelationEdge } from "../graph/note-graph.ts";
 import type { GraphService } from "./graph-service.ts";
 import { titleOf } from "./note-groups.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
-import type { NoteTask, TaskGroup, TaskService } from "./task-service.ts";
+import type { NoteTask, Schedule, TaskGroup, TaskService } from "./task-service.ts";
 import type { ValidationService } from "./validation-service.ts";
 
 export interface ProjectSummary {
@@ -14,6 +14,10 @@ export interface ProjectSummary {
   notes: number;
   openTasks: number;
   doneTasks: number;
+  /** Date of the last change of its files, or of those of its notes, `YYYY-MM-DD`. */
+  lastChange: string;
+  /** Days since then. */
+  idleDays: number;
 }
 
 export interface FileProblems {
@@ -35,14 +39,31 @@ export interface OldDraft {
 export interface Review {
   /** Relations `contradicts`, once for two notes that contradict each other. */
   contradictions: RelationEdge[];
-  /** Drafts whose file has not changed for `draftDays` days, the oldest first. */
+  /** Drafts whose file has not changed for `reviewDays` days, the oldest first, without idle projects. */
   drafts: OldDraft[];
+  /** Active projects without any change for `reviewDays` days, the oldest first. */
+  idleProjects: ProjectSummary[];
   /** Notes without any connection with another one, by title. */
   orphans: IndexedNote[];
 }
 
-/** Days without a change after which a draft is to be reviewed. */
-export const draftDays = 30;
+/** What the notes themselves say about a day: changes to their text leave no trace. */
+export interface ActivityDay {
+  date: string;
+  /** Notes created, even if they are now archived. */
+  created: IndexedNote[];
+  /** Tasks completed, if their date is written with `done`. */
+  completed: NoteTask[];
+}
+
+/** Weeks of activity, the current one included. */
+export const activityWeeks = 12;
+
+/** Days without a change after which a draft or a project is to be reviewed. */
+export const reviewDays = 30;
+
+/** Days of the schedule, today included. */
+const scheduledDays = 14;
 
 /** Types that are not reviewed: captures are in the inbox, and daily notes stand on their own. */
 const notReviewed = ["capture", "daily"];
@@ -50,12 +71,15 @@ const notReviewed = ["capture", "daily"];
 export interface Dashboard {
   /** Without completed tasks. */
   tasks: TaskGroup[];
+  schedule: Schedule;
   /** Captures to process, the oldest first. */
   inbox: IndexedNote[];
   /** Active projects, those with open tasks first. */
   projects: ProjectSummary[];
   /** Notes modified last. */
   recent: IndexedNote[];
+  /** Consecutive days until today, enough for `activityWeeks` weeks whatever their first day. */
+  activity: ActivityDay[];
   /** Without archived notes. */
   review: Review;
   /** Files with errors or warnings, errors first. */
@@ -97,25 +121,47 @@ export class DashboardService {
         const note = snapshot.note(path);
         return note ? [{ note, mtime }] : [];
       });
+    const projects = this.#projects(active, new Map(changes.map(({ note, mtime }) => [note, mtime])));
     return {
       tasks: this.#tasks.groups().filter(({ name }) => name !== "done"),
+      schedule: this.#tasks.schedule(scheduledDays),
       inbox: active
         .filter(({ type }) => type === "capture")
         .sort((a, b) => (a.created ?? "").localeCompare(b.created ?? "")),
-      projects: this.#projects(active),
+      projects,
       recent: changes.map(({ note }) => note),
-      review: this.#review(active, changes),
+      activity: this.#activity(snapshot.notes),
+      review: this.#review(active, changes, projects),
       problems: await this.#problems(),
     };
   }
 
+  #activity(notes: IndexedNote[]): ActivityDay[] {
+    const created = Map.groupBy(notes, (note) => note.created);
+    const completed = Map.groupBy(this.#tasks.list({ includesArchived: true }).filter(({ done }) => done), (task) => task.completed);
+    const today = toIsoDate(this.#clock.today());
+    const days = activityWeeks * 7;
+    return Array.from({ length: days }, (_, index) => {
+      const date = addDays(today, index - days + 1);
+      return { date, created: created.get(date) ?? [], completed: completed.get(date) ?? [] };
+    });
+  }
+
   /** @param changes Every note with the time of its last change, the most recent first. */
-  #review(active: IndexedNote[], changes: { note: IndexedNote; mtime: number }[]): Review {
+  #review(
+    active: IndexedNote[],
+    changes: { note: IndexedNote; mtime: number }[],
+    projects: ProjectSummary[],
+  ): Review {
+    const idleProjects = projects
+      .filter(({ idleDays }) => idleDays >= reviewDays)
+      .sort((a, b) => b.idleDays - a.idleDays);
+    const isIdle = new Set(idleProjects.map(({ note }) => note));
     const isActive = new Set(active);
     const reviewed = new Set(active.filter(({ type }) => !notReviewed.includes(type ?? "")));
     const { year, month, day } = this.#clock.today();
     // Midnight, in the user's time zone. `Date` accepts days outside of the month.
-    const limit = new Date(year, month - 1, day - draftDays + 1).getTime();
+    const limit = new Date(year, month - 1, day - reviewDays + 1).getTime();
     const collator = new Intl.Collator(undefined, { numeric: true });
 
     const pairs = new Set<string>();
@@ -129,9 +175,10 @@ export class DashboardService {
     return {
       contradictions,
       drafts: changes
-        .filter(({ note, mtime }) => note.status === "draft" && reviewed.has(note) && mtime < limit)
+        .filter(({ note, mtime }) => note.status === "draft" && reviewed.has(note) && !isIdle.has(note) && mtime < limit)
         .map(({ note, mtime }) => ({ note, modified: toIsoDate(localDate(new Date(mtime))) }))
         .reverse(),
+      idleProjects,
       orphans: this.#graph
         .orphans()
         .filter((note) => reviewed.has(note))
@@ -139,7 +186,9 @@ export class DashboardService {
     };
   }
 
-  #projects(notes: IndexedNote[]): ProjectSummary[] {
+  /** @param changes Time of the last change of each note. */
+  #projects(notes: IndexedNote[], changes: Map<IndexedNote, number>): ProjectSummary[] {
+    const today = dayNumber(toIsoDate(this.#clock.today()));
     const tasks = this.#tasks.list();
     const collator = new Intl.Collator(undefined, { numeric: true });
     return notes
@@ -148,7 +197,14 @@ export class DashboardService {
         const belongs = (item: IndexedNote) => item !== note && item.projects.includes(note.id);
         const own = tasks.filter((task: NoteTask) => task.note === note || belongs(task.note));
         const doneTasks = own.filter(({ done }) => done).length;
-        return { note, notes: notes.filter(belongs).length, openTasks: own.length - doneTasks, doneTasks };
+        const members = notes.filter(belongs);
+        const time = Math.max(...[note, ...members].map((item) => changes.get(item) ?? 0));
+        const lastChange = toIsoDate(localDate(new Date(time)));
+        return {
+          note, notes: members.length, openTasks: own.length - doneTasks, doneTasks,
+          // A file can come from a computer whose clock is ahead.
+          lastChange, idleDays: Math.max(0, today - dayNumber(lastChange)),
+        };
       })
       .sort(
         (a, b) =>

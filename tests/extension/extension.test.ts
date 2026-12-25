@@ -537,10 +537,11 @@ export async function run(): Promise<void> {
   await reading.save();
 
   // Dashboard, whose page answers once it is displayed.
-  write("notes/cite.typ", note('- [ ] Task\n#citation("none")', { id: `"${uuid(8)}"`, type: '"project"' }));
+  write("notes/cite.typ", note('- [ ] Task #due("2020-01-01")\n#citation("none")', { id: `"${uuid(8)}"`, type: '"project"' }));
   await eventually("task indexed", () => base.workspace.tasks.list().length === 1);
   await vscode.commands.executeCommand("holotyp.showDashboard");
   await eventually("dashboard displayed", () => dashboard.rendered?.tasks === 1);
+  assert.equal(dashboard.rendered!["tasks:timeline"], 1);
   assert.equal(dashboard.rendered!.projects, 1);
   assert.equal(dashboard.rendered!.recent, 4);
   assert.equal(dashboard.rendered!.review, 2, "the project and the reading note are orphans");

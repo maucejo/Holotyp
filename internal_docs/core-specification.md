@@ -392,7 +392,7 @@ The inclusions of a note are followed through the parts included: if a document 
 
 `BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note whose `extra` has its key in `citation-key`, or else, for a note without this property, the one that has its title. A new one has this property and contains the citation and the bibliography, so that it compiles on its own. `citations(key)` gives the passages that cite a reference, sorted by note, with the place cited and the text around them, read from the files. The keys of native citations, `@key`, are not known.
 
-`DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out.
+`DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out. The last change of a project is the most recent modification time of its file and of those of its notes that are not archived; after `reviewDays` days, it is an idle project, which is then not repeated among the old drafts. `TaskService.schedule` gives the tasks to do of the next 14 days, by day. The activity of the last 12 weeks counts `created` and the dates of `done`, including those of archived notes: the index keeps no history, and the modification time of a file only tells the last change.
 
 It also computes the notes to review, without archived notes:
 

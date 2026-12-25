@@ -1,4 +1,4 @@
-import { toIsoDate, type Clock } from "../domain/environment.ts";
+import { addDays, toIsoDate, type Clock } from "../domain/environment.ts";
 import type { Task } from "../domain/parsed-file.ts";
 import type { FileStore, IndexedNote } from "../domain/stores.ts";
 import { definedNames } from "../extraction/configuration.ts";
@@ -19,6 +19,13 @@ export type TaskGroupName = "overdue" | "today" | "upcoming" | "undated" | "done
 export interface TaskGroup {
   name: TaskGroupName;
   tasks: NoteTask[];
+}
+
+/** Tasks to do that are late, or due on one of the next days. */
+export interface Schedule {
+  overdue: NoteTask[];
+  /** Consecutive days from today, including those without tasks. */
+  days: { date: string; tasks: NoteTask[] }[];
 }
 
 const ranks = { high: 0, normal: 1, low: 2 };
@@ -42,11 +49,11 @@ export class TaskService {
     this.#clock = dependencies.clock;
   }
 
-  /** Tasks of every note that is not archived, by note and in document order. */
-  list(): NoteTask[] {
+  /** Tasks of every note, by note and in document order. Those of archived notes are left out by default. */
+  list({ includesArchived = false } = {}): NoteTask[] {
     return this.#snapshots
       .current()
-      .notes.filter(({ status }) => status !== "archived")
+      .notes.filter(({ status }) => includesArchived || status !== "archived")
       .flatMap((note) => note.tasks.map((task) => ({ ...task, note, label: this.#label(task, note) })));
   }
 
@@ -67,6 +74,20 @@ export class TaskService {
       const group = tasks.get(name);
       return group ? [{ name, tasks: group.sort(name === "done" ? recency : urgency) }] : [];
     });
+  }
+
+  /** Tasks of a number of days, today included, with the same order as in the groups. */
+  schedule(days: number): Schedule {
+    const groups = new Map(this.groups().map(({ name, tasks }) => [name, tasks]));
+    const next = Map.groupBy([...(groups.get("today") ?? []), ...(groups.get("upcoming") ?? [])], ({ due }) => due);
+    const today = toIsoDate(this.#clock.today());
+    return {
+      overdue: groups.get("overdue") ?? [],
+      days: Array.from({ length: days }, (_, index) => {
+        const date = addDays(today, index);
+        return { date, tasks: next.get(date) ?? [] };
+      }),
+    };
   }
 
   /** Edits that check or uncheck a task of the index, in the current content of its note. */

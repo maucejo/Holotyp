@@ -33,7 +33,7 @@ Details are optional. Write them in the line of the task, before any list nested
 
 The *Tasks* view groups the tasks of the base: *Overdue*, *Today*, *Upcoming*, *No due date* and *Done*. In each group, they are sorted by date, then by priority. Click on a task to open its note at the right line.
 
-#link("../tutorials/daily-workflow.html")[The dashboard] shows the most urgent ones next to your projects.
+#link("../tutorials/daily-workflow.html")[The dashboard] shows the most urgent ones next to your projects, and a chart of the next 14 days.
 
 = Complete a task
 

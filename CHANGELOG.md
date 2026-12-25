@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the format of the notes; the change is then described here.
 
+## 0.5.0
+
+### Added
+
+- The dashboard shows the tasks of the next 14 days as a chart, next to the late ones. Click a day to see its tasks.
+- The dashboard gives the last change of each project. Those without any change for 30 days are in *To review*.
+- The dashboard shows the activity of the last 12 weeks as a calendar: the notes created and the tasks done each day. Click a day to list them.
+
 ## 0.4.0
 
 The index is rebuilt automatically the first time a base is opened with this version. The `pkm` package is now 0.1.2: Holotyp offers to update it in existing bases.
