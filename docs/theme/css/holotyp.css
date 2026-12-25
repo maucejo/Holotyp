@@ -607,6 +607,10 @@ dialog.ht-search::backdrop { background: rgb(12 14 30 / 55%); backdrop-filter: b
 .ht-search-hints { display: flex; flex: none; flex-wrap: wrap; gap: 0.4rem 1.1rem; color: var(--calepin-color-muted); font-size: 0.78rem; }
 .ht-search-hints span { display: inline-flex; align-items: center; gap: 0.3rem; }
 
+/* The calepin theme hides the items of the top bar at this width, except its own search button. */
+@media (max-width: 56rem) {
+  .calepin-website-topbar nav > ul:last-child > .ht-search-item { display: block; }
+}
 @media (max-width: 48rem) {
   .ht-search-label, .ht-search-keys { display: none; }
   .calepin-website-topbar .ht-search-button { width: 2.5rem; padding: 0; justify-content: center; border-color: transparent; background: none; }
