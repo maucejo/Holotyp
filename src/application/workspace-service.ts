@@ -5,6 +5,7 @@ import { localDate, type Clock, type IdGenerator } from "../domain/environment.t
 import { NoteExtractor } from "../extraction/note-extractor.ts";
 import { Indexer } from "../indexing/indexer.ts";
 import { WasmSyntaxParser } from "../parser/wasm-parser.ts";
+import { GitHistory } from "../storage/git-history.ts";
 import { NodeFileStore } from "../storage/node-file-store.ts";
 import { SqliteIndexStore } from "../storage/sqlite-index-store.ts";
 import { BibliographyService } from "./bibliography-service.ts";
@@ -16,6 +17,7 @@ import { LinkService } from "./link-service.ts";
 import { MergeService } from "./merge-service.ts";
 import { NoteService } from "./note-service.ts";
 import { updatePackage, type PackageUpdate } from "./package-update.ts";
+import { ReviewService } from "./review-service.ts";
 import { SearchService } from "./search-service.ts";
 import { SnapshotProvider } from "./snapshot.ts";
 import { SplitService } from "./split-service.ts";
@@ -36,6 +38,7 @@ export interface Workspace {
   readonly split: SplitService;
   readonly merge: MergeService;
   readonly composition: CompositionService;
+  readonly reviews: ReviewService;
   readonly bibliography: BibliographyService;
   readonly tasks: TaskService;
   readonly dashboard: DashboardService;
@@ -49,6 +52,8 @@ export interface EngineOptions {
   parserPath: string | URL;
   clock?: Clock;
   ids?: IdGenerator;
+  /** Location of Git, or `undefined` if it is not available. Only used to date the changes of files. */
+  git?: () => Promise<string | undefined>;
 }
 
 const systemClock: Clock = { today: () => localDate(new Date()) };
@@ -59,12 +64,14 @@ export class WorkspaceService {
   readonly #parser: NoteExtractor;
   readonly #clock: Clock;
   readonly #ids: IdGenerator;
+  readonly #git: () => Promise<string | undefined>;
 
-  constructor({ parserPath, clock = systemClock, ids = { uuid: randomUUID } }: EngineOptions) {
+  constructor({ parserPath, clock = systemClock, ids = { uuid: randomUUID }, git = async () => undefined }: EngineOptions) {
     this.#syntaxParser = WasmSyntaxParser.fromFile(parserPath);
     this.#parser = new NoteExtractor(this.#syntaxParser);
     this.#clock = clock;
     this.#ids = ids;
+    this.#git = git;
   }
 
   /** Replaces the package of a base with the one in the folder `source`. */
@@ -99,6 +106,13 @@ export class WorkspaceService {
     });
     const validation = new ValidationService(store, files);
     const graph = new GraphService(snapshots);
+    const reviews = new ReviewService({
+      syntaxParser: this.#syntaxParser,
+      parser: this.#parser,
+      files,
+      snapshots,
+      clock: this.#clock,
+    });
     const links = new LinkService(this.#parser, files, store, snapshots, this.#syntaxParser);
     return {
       root,
@@ -125,6 +139,7 @@ export class WorkspaceService {
       split: new SplitService(this.#syntaxParser, this.#parser, notes, snapshots),
       merge: new MergeService(this.#syntaxParser, this.#parser, store, snapshots),
       composition: new CompositionService(this.#syntaxParser, this.#parser, snapshots),
+      reviews,
       bibliography: new BibliographyService(store, files, notes, snapshots),
       tasks,
       dashboard: new DashboardService({
@@ -133,6 +148,8 @@ export class WorkspaceService {
         tasks,
         graph,
         validation,
+        reviews,
+        history: new GitHistory(root, this.#git),
         clock: this.#clock,
       }),
       validation,

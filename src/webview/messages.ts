@@ -20,6 +20,7 @@ export interface GraphTexts {
   connections: string;
   status: string;
   tag: string;
+  project: string;
   orphansOnly: string;
   relations: string;
   links: string;
@@ -27,6 +28,7 @@ export interface GraphTexts {
   projects: string;
   anyStatus: string;
   anyTag: string;
+  anyProject: string;
   noType: string;
   /** Visible notes, all notes, connections. */
   count: string;

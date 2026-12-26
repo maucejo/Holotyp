@@ -14,6 +14,7 @@ import { mergeNote } from "../commands/merge-notes.ts";
 import { openReadingNote } from "../commands/reading-note.ts";
 import { previewNote } from "../commands/preview-note.ts";
 import { rebuildIndex } from "../commands/rebuild-index.ts";
+import { compareReviewed, markReviewed } from "../commands/review-document.ts";
 import { searchNotes } from "../commands/search-notes.ts";
 import { suggestLinks } from "../commands/suggest-links.ts";
 import { toggleTask } from "../commands/toggle-task.ts";
@@ -21,12 +22,13 @@ import { offerPackageUpdate, updatePackage } from "../commands/update-package.ts
 import { BacklinksView, openAt, type BacklinksItem } from "../views/backlinks.ts";
 import { CitationsView, type CitationsItem } from "../views/citations.ts";
 import { DashboardView } from "../views/dashboard.ts";
-import { DependenciesView } from "../views/dependencies.ts";
+import { DependenciesView, type DependenciesItem } from "../views/dependencies.ts";
 import { GraphView } from "../views/graph.ts";
 import { NotesView, type NotesItem } from "../views/notes.ts";
 import { TasksView } from "../views/tasks.ts";
 import type { BaseController } from "./base-controller.ts";
 import { BaseRegistry } from "./base-registry.ts";
+import { gitPath } from "./git.ts";
 import { registerLanguageFeatures } from "./language-features.ts";
 import { openNoteUri } from "./note-uris.ts";
 import { registerMentions } from "./mentions.ts";
@@ -41,6 +43,7 @@ export interface HolotypApi {
   graph: GraphView;
   tasks: TasksView;
   citations: CitationsView;
+  dependencies: DependenciesView;
   dashboard: DashboardView;
   /** Opens a link to a note found in a compiled document. */
   handleUri(uri: vscode.Uri): Promise<void>;
@@ -49,13 +52,14 @@ export interface HolotypApi {
 export function activate(context: vscode.ExtensionContext): HolotypApi {
   const log = vscode.window.createOutputChannel("Holotyp", { log: true });
   const resource = (path: string) => vscode.Uri.joinPath(context.extensionUri, "dist", path);
-  const engine = new WorkspaceService({ parserPath: resource("typst-parser.wasm").fsPath });
+  const engine = new WorkspaceService({ parserPath: resource("typst-parser.wasm").fsPath, git: gitPath });
   const registry = new BaseRegistry(engine, log);
   bases = registry;
   const graphView = new GraphView(registry, resource("webview"));
   const dashboardView = new DashboardView(registry, resource("webview"));
   const tasksView = new TasksView(registry);
   const citationsView = new CitationsView(registry);
+  const dependenciesView = new DependenciesView("holotyp.dependencies", registry);
   const notesView = new NotesView(registry, context.workspaceState);
 
   const reporting =
@@ -96,7 +100,14 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
       processCapture(registry, item?.kind === "note" ? item : undefined),
     ),
     new BacklinksView("holotyp.backlinks", registry),
-    new DependenciesView("holotyp.dependencies", registry),
+    dependenciesView,
+    register("holotyp.markReviewed", () => markReviewed(registry)),
+    register("holotyp.compareReviewed", async (item?: DependenciesItem) => {
+      if (item?.kind !== "inclusion") return;
+      const { path, range } = item.inclusion;
+      const commit = item.review?.commit;
+      await compareReviewed(item.base, { path, start: range?.start ?? 0, ...(commit !== undefined && { commit }) });
+    }),
     register("holotyp.groupNotes", () => notesView.chooseGrouping()),
     register("holotyp.copyReference", (item?: NotesItem) =>
       copyReference(registry, item?.kind === "note" ? item.note : undefined),
@@ -133,7 +144,7 @@ export function activate(context: vscode.ExtensionContext): HolotypApi {
     }),
   );
   for (const { uri } of vscode.workspace.workspaceFolders ?? []) void registry.open(uri);
-  return { bases: registry, graph: graphView, tasks: tasksView, citations: citationsView, dashboard: dashboardView, handleUri };
+  return { bases: registry, graph: graphView, tasks: tasksView, citations: citationsView, dependencies: dependenciesView, dashboard: dashboardView, handleUri };
 }
 
 /** File of a note selected in a view. */

@@ -11,6 +11,8 @@ interface State {
   hiddenTypes: string[];
   status?: string;
   tag?: string;
+  /** Path of its note. */
+  project?: string;
   orphansOnly: boolean;
 }
 
@@ -421,10 +423,16 @@ function edgeIcon(kind: EdgeKind): SVGElement {
 
 const toggle = <T>(list: T[], item: T, isIn: boolean) => (isIn ? [...list, item] : list.filter((other) => other !== item));
 
-function options(select: HTMLSelectElement, all: string, values: string[], selected: string | undefined): void {
+function options(
+  select: HTMLSelectElement,
+  all: string,
+  values: string[],
+  selected: string | undefined,
+  label: (value: string) => string = (value) => value,
+): void {
   // The selected value is kept even if no note has it any more.
-  const items = [...new Set(selected === undefined ? values : [...values, selected])].sort((a, b) => a.localeCompare(b));
-  select.replaceChildren(new Option(all, ""), ...items.map((value) => new Option(value, value)));
+  const items = [...new Set(selected === undefined ? values : [...values, selected])].sort((a, b) => label(a).localeCompare(label(b)));
+  select.replaceChildren(new Option(all, ""), ...items.map((value) => new Option(label(value), value)));
   select.value = selected ?? "";
 }
 
@@ -462,13 +470,20 @@ function showFilters(): void {
   options(element<HTMLSelectElement>("status"), texts.anyStatus, statuses, state.status);
   const tags = new Map(network.nodes.flatMap((node) => node.tags).map((tag) => [tag.toLowerCase(), tag]));
   options(element<HTMLSelectElement>("tag"), texts.anyTag, [...tags.values()], state.tag);
+  const projects = new Map(network.nodes.filter(({ type }) => type === "project").map(({ path, title }) => [path, title]));
+  const titles = [...projects.values()];
+  options(element<HTMLSelectElement>("project"), texts.anyProject, [...projects.keys()], state.project, (path) => {
+    const title = projects.get(path) ?? path;
+    // Two projects can have the same title.
+    return titles.filter((other) => other === title).length > 1 ? `${title} (${path})` : title;
+  });
   element("orphan-icon").replaceChildren(
     svg(12, [["circle", { cx: "6", cy: "6", r: "4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5" }]]),
   );
   element<HTMLInputElement>("orphans").checked = state.orphansOnly;
 }
 
-const choose = (key: "status" | "tag") => ({ target }: Event) => {
+const choose = (key: "status" | "tag" | "project") => ({ target }: Event) => {
   delete state[key];
   const { value } = target as HTMLSelectElement;
   update(value === "" ? {} : { [key]: value });
@@ -478,6 +493,7 @@ element("scope-note").addEventListener("click", () => update({ scope: "note" }))
 element("depth").addEventListener("change", ({ target }) => update({ depth: Number((target as HTMLSelectElement).value) }));
 element("status").addEventListener("change", choose("status"));
 element("tag").addEventListener("change", choose("tag"));
+element("project").addEventListener("change", choose("project"));
 element("orphans").addEventListener("change", ({ target }) => update({ orphansOnly: (target as HTMLInputElement).checked }));
 element("arrange").addEventListener("click", () => arrange(true));
 element("fit").addEventListener("click", () => cy.fit(undefined, 40));

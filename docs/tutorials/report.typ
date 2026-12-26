@@ -97,6 +97,8 @@ Run #cmd[Preview Note]. Headings and equations are numbered as if you had writte
 
 The *Dependencies* view lists the notes that the report includes. Open _Damping ratio_: the same view shows, the other way round, the documents that include it.
 
+Once you have read the report, run #cmd[Mark as Reviewed]: Holotyp will tell you #link("../guides/composite-documents.html#review")[which included parts change later].
+
 = Export to PDF
 
 + Run #cmd[Export Note to PDF...].

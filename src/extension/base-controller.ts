@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { Workspace, WorkspaceService } from "../application/workspace-service.ts";
 import type { Diagnostic, Severity } from "../domain/diagnostic.ts";
+import { reviewsPath } from "../application/review-service.ts";
 import { isBibliographyPath, isNotePath } from "../domain/paths.ts";
 import type { IndexResult } from "../indexing/indexer.ts";
 import { positionsIn } from "./positions.ts";
@@ -26,6 +27,8 @@ export class BaseController implements vscode.Disposable {
   #timer: NodeJS.Timeout | undefined;
   #work: Promise<void> = Promise.resolve();
   #closed = false;
+  /** Last problem reported about the reviews, so as not to repeat it. */
+  #reviewsProblem: string | undefined;
 
   private constructor(
     folder: vscode.Uri,
@@ -44,11 +47,17 @@ export class BaseController implements vscode.Disposable {
     this.#watcher.onDidChange((uri) => {
       const path = this.pathOf(uri);
       if (path === undefined) return;
-      if (isNotePath(path) || isBibliographyPath(path)) this.#schedule(path);
+      if (isNotePath(path) || isBibliographyPath(path) || workspace.reviews.dependsOn(path)) this.#schedule(path);
+      if (path === reviewsPath) void this.reviewsChanged();
     });
     // Folders and resources also matter here: they can contain notes or be referenced.
-    this.#watcher.onDidCreate((uri) => this.#schedule(this.pathOf(uri)));
-    this.#watcher.onDidDelete((uri) => this.#schedule(this.pathOf(uri)));
+    for (const event of [this.#watcher.onDidCreate, this.#watcher.onDidDelete]) {
+      event((uri) => {
+        const path = this.pathOf(uri);
+        this.#schedule(path);
+        if (path === reviewsPath) void this.reviewsChanged();
+      });
+    }
   }
 
   /** Opens a base. Its index is updated in the background. */
@@ -60,6 +69,7 @@ export class BaseController implements vscode.Disposable {
   ): Promise<BaseController> {
     const controller = new BaseController(folder, await engine.open(folder.fsPath), log, onUpdated);
     void controller.#enqueue("update", () => controller.workspace.index.updateAll());
+    void controller.#checkReviews();
     return controller;
   }
 
@@ -79,6 +89,13 @@ export class BaseController implements vscode.Disposable {
     return this.settled();
   }
 
+  /** The file of reviews has been written, by this window or by another program such as Git. */
+  async reviewsChanged(): Promise<void> {
+    if (this.#closed) return;
+    this.#onUpdated();
+    await this.#checkReviews();
+  }
+
   async close(): Promise<void> {
     if (this.#closed) return;
     this.#closed = true;
@@ -95,9 +112,10 @@ export class BaseController implements vscode.Disposable {
 
   /** Path of a file in the base, or `undefined` if it is elsewhere. */
   pathOf(uri: vscode.Uri): string | undefined {
-    const root = this.folder.path.endsWith("/") ? this.folder.path : `${this.folder.path}/`;
-    const inside = uri.scheme === this.folder.scheme && uri.path.startsWith(root);
-    return inside ? uri.path.slice(root.length) : undefined;
+    const folder = withDrive(this.folder.path);
+    const root = folder.endsWith("/") ? folder : `${folder}/`;
+    const path = withDrive(uri.path);
+    return uri.scheme === this.folder.scheme && path.startsWith(root) ? path.slice(root.length) : undefined;
   }
 
   #schedule(path: string | undefined): void {
@@ -115,6 +133,15 @@ export class BaseController implements vscode.Disposable {
     if (paths.length > 0) {
       void this.#enqueue("update", () => this.workspace.index.update(paths));
     }
+  }
+
+  async #checkReviews(): Promise<void> {
+    const problem = await this.workspace.reviews.problem();
+    if (problem !== undefined && problem !== this.#reviewsProblem) {
+      this.#log.warn(problem);
+      void vscode.window.showWarningMessage(`Holotyp: ${problem}`);
+    }
+    this.#reviewsProblem = problem;
   }
 
   /** Runs an operation after the previous ones. Its failure is logged, never thrown. */
@@ -160,6 +187,11 @@ export class BaseController implements vscode.Disposable {
     this.#diagnostics.clear();
     this.#diagnostics.set(entries);
   }
+}
+
+/** On Windows, the letter of a drive can be written in both cases: `/C:/base` and `/c:/base`. */
+function withDrive(path: string): string {
+  return path.replace(/^\/[A-Z]:/, (drive) => drive.toLowerCase());
 }
 
 function toVscode(source: string, diagnostics: Diagnostic[]): vscode.Diagnostic[] {

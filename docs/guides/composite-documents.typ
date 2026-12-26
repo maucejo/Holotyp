@@ -59,3 +59,34 @@ The presentation of the note is left out. An included section looks like the res
 The *Dependencies* view shows what the active document includes, level by level, and the documents that include it. Look at it before you change or delete a note that others use.
 
 A note cannot include itself, directly or through other notes. Holotyp does not suggest the notes that would create such a cycle, and reports one that you write by hand.
+
+= Know what has changed since you read it <review>
+
+A report keeps changing with its notes. When you have read it through, open it and run #cmd[Mark as Reviewed], also a button of the *Dependencies* view. Holotyp then remembers the state of everything that the document includes, directly or not.
+
+If an included part changes later:
+
+- the dashboard lists the document in *To review*, under *Documents to read again*;
+- the *Dependencies* view marks the parts that are _changed_ or _added since the review_, and unfolds the notes that lead to them.
+
+Read these parts again, then run #cmd[Mark as Reviewed] once more. A document that you have never marked is not followed.
+
+== What counts as a change
+
+Only the section or the fragment included is compared, not the rest of its note. Comments, spaces, tags and the other properties of the note do not count. An image or a data file read by the part, as with `#image("..")` or `#csv("..")`, does.
+
+The following changes are not detected:
+
+- the text of the document itself, and the inclusions that you remove from it;
+- the bibliography, `pkm.typ`, and the functions defined or imported outside the included part;
+- the titles displayed by `#note-ref` and `#note-list`.
+
+== Compare with the version you read
+
+If your base uses Git, commit your notes _before_ you mark the document. In the *Dependencies* view, point at a changed part and click the comparison button: VSCode shows the note as you read it next to its current text. If only an image has changed, the two texts are the same.
+
+Without Git, or if some of the files were not committed, changes are still reported, but there is nothing to compare with.
+
+#calepin.elements.callout(kind: "note", title: [Where reviews are stored])[
+  Reviews are in `.pkm/reviews.json`. #link("maintenance.html")[Version it] with your notes to find them on your other computers. If you lose it, your notes are intact: you only have to mark your documents again.
+]

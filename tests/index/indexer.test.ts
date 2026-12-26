@@ -10,6 +10,9 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 const simple = (n: number, body = "", args: Record<string, string> = {}) =>
   note(body, { id: `"${uuid(n)}"`, title: `"Note ${n}"`, ...args });
 
+/** The permissions of Windows are not those of `chmod`, and root can read everything. */
+const canBlockReading = process.platform !== "win32" && process.getuid?.() !== 0;
+
 /** The index must be the same as if it had been built from scratch. */
 async function expectConsistent(base: TestBase): Promise<void> {
   const content = base.content();
@@ -93,7 +96,7 @@ describe("updates", () => {
     expect(base.index.files().map(({ path }) => path)).toEqual(["notes/pkm.typ"]);
   });
 
-  test.skipIf(process.getuid?.() === 0)("an unreadable file does not stop indexing", async () => {
+  test.skipIf(!canBlockReading)("an unreadable file does not stop indexing", async () => {
     const base = new TestBase({ "a.typ": simple(1), "b.typ": simple(2) });
     chmodSync(join(base.root, "a.typ"), 0);
     const result = await base.indexer.updateAll();
@@ -103,7 +106,7 @@ describe("updates", () => {
     expect((await base.indexer.updateAll()).updated).toEqual(["a.typ"]);
   });
 
-  test.skipIf(process.getuid?.() === 0)("an unreadable folder keeps what is indexed in it", async () => {
+  test.skipIf(!canBlockReading)("an unreadable folder keeps what is indexed in it", async () => {
     const base = new TestBase({
       "a.typ": simple(1, '#citation("k")'),
       "private/b.typ": simple(2),
@@ -146,7 +149,8 @@ describe("updates", () => {
     await expect(base.files.list()).rejects.toThrow(/ELOOP/);
   });
 
-  test("an unavailable base is not emptied", async () => {
+  // Windows does not rename a folder that contains an open file, here the index.
+  test.skipIf(process.platform === "win32")("an unavailable base is not emptied", async () => {
     const base = new TestBase({ "a.typ": simple(1) });
     await base.indexer.updateAll();
     renameSync(base.root, `${base.root}-moved`);

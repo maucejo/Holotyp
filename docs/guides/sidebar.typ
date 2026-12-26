@@ -100,11 +100,14 @@ The *Dependencies* view also follows the active note, and shows its #link("compo
 
 Each item unfolds to show the next level: what an included note itself includes, or the documents that include a document. Click an item to open it at the included part, or at the inclusion.
 
+After #link("composite-documents.html#review")[*Mark as Reviewed*], the view gives the date of the review and marks the included parts that have changed or been added since. Point at a changed part and click the comparison button to see the differences, if the notes were committed with Git.
+
 #table(
   columns: 2,
   table.header([Button], [Effect]),
   [*Include a Note in Document...*], [Inserts a note, a section or a fragment at the cursor],
   [*Export Note to PDF...*], [Compiles the active note to a PDF file],
+  [*Mark as Reviewed*], [Remembers the state of everything that the active note includes],
 )
 
 = Citations

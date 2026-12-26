@@ -27,8 +27,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS ignores the case of file names, unlike Linux.
-        os: [ubuntu-latest, macos-latest]
+        # macOS and Windows ignore the case of file names, unlike Linux.
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -51,14 +51,18 @@ jobs:
       - run: packages/pkm/tests/run.sh
 
   extension:
-    name: Extension (VSCode ${{ matrix.vscode }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: Extension (${{ matrix.os }}, VSCode ${{ matrix.vscode }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         # The oldest supported version, as in `engines` in package.json, and the current one.
+        os: [ubuntu-latest]
         vscode: ["1.103.0", stable]
+        include:
+          - os: windows-latest
+            vscode: stable
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -71,12 +75,16 @@ jobs:
           typst-version: ${{ env.TYPST_VERSION }}
       - run: npm ci
       - name: Package the extension
+        shell: bash
         run: |
           npm run package -- --out "$RUNNER_TEMP/holotyp.vsix"
-          unzip -q "$RUNNER_TEMP/holotyp.vsix" -d "$RUNNER_TEMP/vsix"
+          cd "$RUNNER_TEMP"
+          unzip -q holotyp.vsix -d vsix
       # The packaged files are tested, so that a file missing from .vscodeignore is noticed.
       - name: Test the packaged extension
-        run: xvfb-run -a npm run test:extension
+        shell: bash
+        # Only Linux needs a virtual screen.
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:extension
         env:
           VSCODE_VERSION: ${{ matrix.vscode }}
           EXTENSION_PATH: ${{ runner.temp }}/vsix/extension

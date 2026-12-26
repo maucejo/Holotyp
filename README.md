@@ -14,7 +14,7 @@ Your notes are plain `.typ` files. The index is rebuilt from them at any time, n
 ## Features
 
 - **References between notes**: complete them by title, hover over them to preview the target, jump to it, and see the notes that point to the current one in the *Backlinks* view. Holotyp marks the titles of other notes in your text, and suggests the notes that you could link. References use stable identifiers, so that you can rename and move files.
-- **Search and Notes view**: search the text of the notes, with filters such as `type:concept` or `tag:kernels`. Group notes by type, tag, project or status.
+- **Search and Notes view**: search the text of the notes, with filters such as `type:concept`, `tag:kernels` or `project:bridge`. Group notes by type, tag, project or status.
 - **Graph**: the whole base or the surroundings of a note, with typed relations (*supports*, *contradicts*, *extends*...), filters and orphan notes.
 - **Composite documents**: include a note, a section or a fragment in a report, follow its dependencies, and export it to PDF.
 - **Tasks**: every checkbox of every note in one view, with due dates and priorities.
@@ -110,6 +110,7 @@ All commands start with *Holotyp:* in the Command Palette.
 | Search Notes | Searches titles and text |
 | Show Graph / Show Graph Around Note | Opens the graph of the base / of the active note |
 | Include a Note in Document... | Inserts a note, a section or a fragment |
+| Mark as Reviewed | Remembers the state of what the active document includes, to report later changes |
 | Preview Note / Export Note to PDF... | Displays the compiled note / saves it |
 | Extract Selection to Note... | Moves the selected text to a new note, and leaves a reference or an inclusion |
 | Merge Note Into Another... | Moves the content of a note into another one, redirects its references and deletes it |

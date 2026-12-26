@@ -27,6 +27,16 @@ export function completeNotes(notes: IndexedNote[], text: string, limit: number)
     .map(({ note, label }) => ({ note, label }));
 }
 
+/** Projects that a text designates: by identifier, by exact title or alias, or else by a part of one. */
+export function findProjects(notes: IndexedNote[], text: string): IndexedNote[] {
+  const projects = notes.filter(({ type }) => type === "project");
+  const searched = fold(text.trim());
+  const exact = projects.filter(({ id, title, aliases }) =>
+    id === searched || [title ?? "", ...aliases].some((label) => fold(label) === searched),
+  );
+  return exact.length > 0 ? exact : completeNotes(projects, text, Infinity).map(({ note }) => note);
+}
+
 function rank(label: string, searched: string): number {
   if (label.startsWith(searched)) return 0;
   let position = label.indexOf(searched);

@@ -25,6 +25,8 @@ export interface FileStore {
    */
   actualPaths(paths: string[]): Promise<Map<string, string>>;
   read(path: string): Promise<string>;
+  /** SHA-256 of the content of a file of any kind, or `undefined` if the path is not a file of the base. */
+  digest(path: string): Promise<string | undefined>;
   /** Replaces a file atomically, creating its folder if necessary. */
   write(path: string, content: string): Promise<void>;
   /** Creates a file and its folder. Returns `false`, without writing, if it already exists. */
@@ -32,6 +34,15 @@ export interface FileStore {
   /** Copies a file of any kind, creating the folder of the copy. */
   copy(from: string, to: string): Promise<void>;
   remove(path: string): Promise<void>;
+}
+
+/** What a version control system knows about the files of a base. */
+export interface FileHistory {
+  /**
+   * Time of the last recorded change of each file, in milliseconds, by path. Files with changes that
+   * are not recorded yet are left out. Empty if there is no history.
+   */
+  changes(): Promise<Map<string, number>>;
 }
 
 export interface FileState extends FileInfo {
@@ -77,8 +88,8 @@ export interface SearchFilters {
   status?: string;
   /** Compared without case. */
   tag?: string;
-  /** UUID of a project. */
-  project?: string;
+  /** UUIDs of projects: selects these notes and those that belong to one of them. */
+  projects?: string[];
 }
 
 export interface SearchQuery extends SearchFilters {

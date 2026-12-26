@@ -23,7 +23,10 @@ Run #cmd[Search Notes]. Results are updated as you type, with an extract of the 
   [`status:draft`], [All drafts],
   [`tag:vibration`], [Notes with this tag],
   [`tag:"spaced repetition"`], [A tag that contains a space needs quotes],
+  [`project:footbridge`], [A project and the notes that belong to it],
 )
+
+After `project:`, a part of the title or of an alias of the #link("projects.html")[project] is enough, whatever its case and its accents. If several projects match, the notes of all of them are found; the complete title, in quotes, keeps only one.
 
 = Open the graph
 
@@ -45,7 +48,7 @@ Each #link("notes.html#types")[standard type] of note has its symbol and its col
 - *Move the pointer* over a note to highlight its neighbors and see its details.
 - *Find a note* fades the others. Press #keys("Enter") to zoom on the results.
 - *Rearrange* computes new positions, and *Fit* displays the whole graph.
-- *Filters* shows or hides the panel of filters, which hides types of notes or connections, or keeps a status or a tag.
+- *Filters* shows or hides the panel of filters, which hides types of notes or connections, or keeps a status, a tag or a project. With a project, the graph shows its note and those that belong to it.
 
 = Find isolated notes
 

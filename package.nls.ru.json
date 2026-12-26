@@ -14,6 +14,8 @@
   "command.linkMention": "Связать это упоминание",
   "command.suggestLinks": "Предложить ссылки...",
   "command.insertInclusion": "Включить заметку в документ...",
+  "command.markReviewed": "Отметить как проверенный",
+  "command.compareReviewed": "Сравнить с проверенной версией",
   "command.exportPdf": "Экспортировать заметку в PDF...",
   "command.openDailyNote": "Открыть ежедневную заметку",
   "command.capture": "Записать идею...",

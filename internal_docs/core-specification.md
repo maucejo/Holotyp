@@ -305,11 +305,11 @@ A reference to a duplicated identifier is reported as PKM401, with a message tha
 
 The three graphs are exposed separately. A note's references to itself are never listed as backlinks or dependencies. An orphan note has neither links, inclusions, relations nor project memberships, in either direction, with another note.
 
-**Graph view.** The engine gives a network: every note, the connections of the three graphs, and project memberships (from a note to each note of type `project` named in its `projects`), merged when they have the same kind, type and direction. Memberships are shown, not a fourth graph: they are neither backlinks nor relations. The view receives it whole and filters it by kind of connection, type, status, tag and orphan notes. It can be restricted to the notes around the active one, up to a given distance, whatever the direction of the connections. It is drawn by Cytoscape.js, bundled with the extension: nothing is loaded from the network. Above 150 notes, the positions are computed by `d3-force` in slices of about 12 ms, so that the view stays responsive. Types have a color and a shape, as colors alone cannot separate all of them. Titles longer than 30 characters are cut after a word; the whole title is shown for the note under the pointer, for the active note and in the tooltip. The controls float above the graph, which avoids them.
+**Graph view.** The engine gives a network: every note, the connections of the three graphs, and project memberships (from a note to each note of type `project` named in its `projects`), merged when they have the same kind, type and direction. Memberships are shown, not a fourth graph: they are neither backlinks nor relations. The view receives it whole and filters it by kind of connection, type, status, tag, project (its note and those that belong to it) and orphan notes. It can be restricted to the notes around the active one, up to a given distance, whatever the direction of the connections. It is drawn by Cytoscape.js, bundled with the extension: nothing is loaded from the network. Above 150 notes, the positions are computed by `d3-force` in slices of about 12 ms, so that the view stays responsive. Types have a color and a shape, as colors alone cannot separate all of them. Titles longer than 30 characters are cut after a word; the whole title is shown for the note under the pointer, for the active note and in the tooltip. The controls float above the graph, which avoids them.
 
 **Search** uses `note_fts`, ignoring case, diacritics and ligatures. Each word typed is a prefix, and all words must be present. The user's input is escaped: FTS5 operators are not exposed. Results are ranked with `bm25`, giving more weight to the title, then to aliases and tags. They can be filtered by type, status, tag and project, and come with an excerpt of the content.
 
-In the text typed by the user, `type:`, `status:` and `tag:` are filters, as in `kernel type:concept tag:"gaussian processes"`.
+In the text typed by the user, `type:`, `status:`, `tag:` and `project:` are filters, as in `kernel type:concept tag:"gaussian processes"`. A project is given by its identifier, its exact title or alias, or else a part of one, without case or diacritics. The filter keeps the notes of the projects found and those that belong to them; nothing is found if no project matches.
 
 **Completion** suggests targets for references: notes whose title or an alias contains the text typed. Labels that start with it come first, then those with a word that does. Duplicated notes are left out, since they cannot be referenced.
 
@@ -338,6 +338,7 @@ Step 3 implements the following services:
 | `CompositionService` | List the notes and the parts that a document can include, write the inclusion, and list what a note includes and the documents that include it |
 | `BibliographyService` | List references with the number of notes that cite them and their reading note, find the passages that cite one, create a reading note |
 | `DashboardService` | Summarize tasks, captures, projects, recent notes, notes to review and problems |
+| `ReviewService` | Record the state of what a document includes, and tell what has changed since |
 | `TaskService` | List tasks, group them by due date, prepare the edits that check or uncheck one |
 | `ValidationService` | Diagnostics of a file or of the whole base |
 
@@ -392,17 +393,75 @@ The inclusions of a note are followed through the parts included: if a document 
 
 `BibliographyService` reads the title, authors and year of each entry. In BibTeX, LaTeX accents are converted; `@string` abbreviations and `crossref` are ignored. In Hayagriva, each key of the top-level mapping is an entry; the authors, or else the editors, and the date of the first `parent` are used when the entry has none. The reading note of a reference is the `literature` note whose `extra` has its key in `citation-key`, or else, for a note without this property, the one that has its title. A new one has this property and contains the citation and the bibliography, so that it compiles on its own. `citations(key)` gives the passages that cite a reference, sorted by note, with the place cited and the text around them, read from the files. The keys of native citations, `@key`, are not known.
 
-`DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out. The last change of a project is the most recent modification time of its file and of those of its notes that are not archived; after `reviewDays` days, it is an idle project, which is then not repeated among the old drafts. `TaskService.schedule` gives the tasks to do of the next 14 days, by day. The activity of the last 12 weeks counts `created` and the dates of `done`, including those of archived notes: the index keeps no history, and the modification time of a file only tells the last change.
+`DashboardService` counts the tasks of a project note and of the notes that declare it in `projects`. Archived projects and captures are left out. The last change of a project is the most recent one of its file and of those of its notes that are not archived; after `reviewDays` days, it is an idle project, which is then not repeated among the old drafts. `TaskService.schedule` gives the tasks to do of the next 14 days, by day. The activity of the last 12 weeks counts `created` and the dates of `done`, including those of archived notes: the index keeps no history, and the modification time of a file only tells the last change.
+
+The date of a change is the modification time of the file or, if it is older, the author date of its last commit (`src/storage/git-history.ts`): a clone or a synchronization makes files look new, and a commit can come long after the change. A file with changes that are not committed keeps its modification time. The history is read again when the current commit changes. A merge only counts for the files that differ from all its parents, and a moved file is a new one. Any failure of Git leaves the modification times alone.
 
 It also computes the notes to review, without archived notes:
 
+- composite documents with parts changed or added since their review;
 - contradictions: relations `contradicts`, once for two notes that declare each other;
-- old drafts: notes with the status `draft` whose file has not changed for 30 days (`draftDays`). The modification time of the file is used rather than `modified`, which is optional and written by hand;
+- old drafts: notes with the status `draft` whose file has not changed for 30 days (`reviewDays`). The date of the change is used rather than `modified`, which is optional and written by hand;
 - orphan notes, as in the graph.
 
-Captures, already in the inbox, and daily notes are left out of the last two. Nothing is stored: a note leaves the list when its cause disappears.
+Captures, already in the inbox, and daily notes are left out of the last two. Nothing is stored: a note leaves the list when its cause disappears. The reviews of composite documents ([§ 8.1](#81-reviews-of-composite-documents)) are the exception.
 
 The page receives texts that are ready to be displayed, and identifies items by numbers: it never sends back a path.
+
+### 8.1. Reviews of composite documents
+
+A report can include notes that change after it has been read through. Holotyp tells which included parts have changed since the last review, so that only these have to be read again.
+
+**Marking.** *Mark as Reviewed* records the state of every part that a document includes, directly or not, following the inclusions through the parts included, as `CompositionService` does. The command works on saved files: it asks to save the document and the notes concerned first. A document that has never been marked is not tracked, and is never reported.
+
+**File.** `.pkm/reviews.json` is written only by this command:
+
+```json
+{
+  "version": 1,
+  "documents": {
+    "4b1c7a90-6f0e-4d53-9a37-2c8e5d1f6b04": {
+      "reviewed": "2026-12-26",
+      "commit": "e62a8d5f0c3b4a1987d6e5f4c3b2a19087f6e5d4",
+      "parts": {
+        "8d0f6a52-1b3c-4f7e-a2d4-6e5f4c3b2a19": "sha256:…",
+        "c27e9b14-5a86-4c0d-b1f3-7d9e2a6c8f50#covariance": "sha256:…"
+      }
+    }
+  }
+}
+```
+
+- A document and a note are identified by their UUID, and a section or a fragment by the UUID of its note and its anchor: moving a file changes nothing.
+- Keys are sorted, with one part per line, to limit conflicts in Git. The file is not in `.pkm/.gitignore`.
+- `commit` is the current commit. It is only recorded if Git is available and the document, the notes and the files concerned have no uncommitted change: otherwise it would not contain what was reviewed.
+- `version` belongs to this file, and is independent of the three versions of the format, the index and the package.
+
+**Fingerprint.** It covers the part included, not the whole file: a change elsewhere in the note is not reported.
+
+- It is computed from the syntax tree, whose structure it keeps, without comments (`src/extraction/content.ts`). A run of spaces and single line breaks counts as one space, and spaces between the elements of code do not count; paragraph breaks, raw text and strings are kept as they are, except for the ends of lines, which Git can change.
+- The declaration of the note is left out: adding a tag does not require a new review. So are `#show: theme` and the anchors of sections, which display nothing.
+- A nested inclusion counts through its call only. The part it includes has its own fingerprint, so that a change is reported where it was made.
+- It includes the content of the files that the part reads with a literal path, such as `image("..")` or `csv("..")`. A missing file counts as such. The target of `resource-link` is not read.
+- Limit: a change in a definition outside the part (`#let`, imported file, `/pkm.typ`), in the bibliography, or in the titles displayed by `note-ref` and `note-list` is not detected.
+
+A change in the rules above changes `version`: fingerprints of different versions must not be compared.
+
+**Comparison.** The current parts of the document are compared with those recorded:
+
+| Case | Result |
+|---|---|
+| Same fingerprint | Up to date |
+| Different fingerprint | Changed |
+| Part included but not recorded, for instance after a merge of notes or a change of anchor | Added |
+| Part recorded but no longer included | Not reported: the document itself was edited |
+| Part included whose note or anchor cannot be found | Left to the validation, which already reports it |
+
+A document with a changed or added part appears in the notes to review of `DashboardService`, unless it is archived, and the *Dependencies* view marks the parts concerned. It leaves the list when it is marked again, or when the parts return to their recorded state. Changes in the text of the document itself are not tracked.
+
+**Differences.** For a changed part, the interface opens the comparison of VSCode between the file at `commit` and the current one. Without a commit, or if it can no longer be found, it opens the note. The adapter reads Git through the extension built into VSCode (`src/extension/git.ts`); the engine only receives the commit.
+
+**Failures.** Without `reviews.json`, no document is tracked. A file that cannot be read, for instance after a merge conflict, or of a newer version, is reported and never overwritten; indexing and compilation continue. Entries of documents that are not in the index are kept: they may be on another branch, or have an invalid declaration for a moment.
 
 ## 9. Tests
 

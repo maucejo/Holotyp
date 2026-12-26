@@ -2,15 +2,17 @@
 // the version to download (default: the oldest supported one). TINYMIST_PATH, the folder of an
 // installed Tinymist extension, also tests the preview. VSCODE_LOCALE selects another language.
 // EXTENSION_PATH tests another copy of the extension, such as the content of a .vsix file.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { runTests } from "@vscode/test-electron";
 import { build } from "esbuild";
 
-const extension = process.env.EXTENSION_PATH ?? join(import.meta.dirname, "../..");
-// A short path: on macOS, VSCode creates a socket in its profile.
-const temporary = mkdtempSync(join(tmpdir(), "tsr-"));
+const extension = resolve(process.env.EXTENSION_PATH ?? join(import.meta.dirname, "../.."));
+// A short path: on macOS, VSCode creates a socket in its profile. On Windows, the temporary folder can
+// be given by its short name, such as `RUNNER~1`, which file system events do not use.
+const parent = process.platform === "win32" ? realpathSync.native(tmpdir()) : tmpdir();
+const temporary = mkdtempSync(join(parent, "tsr-"));
 const base = join(temporary, "base");
 mkdirSync(base);
 const profile = join(temporary, "u");
@@ -57,5 +59,6 @@ try {
     ],
   });
 } finally {
-  rmSync(temporary, { recursive: true, force: true });
+  // On Windows, processes that are still closing can hold files.
+  rmSync(temporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

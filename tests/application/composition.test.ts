@@ -116,7 +116,7 @@ test("inclusions follow the parts included", async () => {
   });
   const [one, whole] = composition.includes("report.typ");
   expect(one).toMatchObject({ path: "b.typ", title: "Note 2", part: "One" });
-  expect(whole).toEqual({ path: "d.typ", title: "Note 4" });
+  expect(whole).toEqual({ path: "d.typ", title: "Note 4", key: uuid(4) });
   expect(composition.includes("b.typ")).toHaveLength(2);
   expect(composition.includes("b.typ", one!.range).map(({ path }) => path)).toEqual(["c.typ"]);
 

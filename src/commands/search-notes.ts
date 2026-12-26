@@ -13,7 +13,7 @@ export async function searchNotes(bases: BaseRegistry): Promise<void> {
   if (!base) return;
   const picker = vscode.window.createQuickPick<ResultItem>();
   picker.title = "Search Notes";
-  picker.placeholder = "Words, and filters such as type:concept, status:draft or tag:kernels";
+  picker.placeholder = "Words, and filters such as type:concept, status:draft, tag:kernels or project:bridge";
   // Not in the public types: without it, VSCode sorts results by label and loses their ranking.
   (picker as { sortByLabel?: boolean }).sortByLabel = false;
   const search = () => {

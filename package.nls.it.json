@@ -14,6 +14,8 @@
   "command.linkMention": "Collega questa menzione",
   "command.suggestLinks": "Suggerisci collegamenti...",
   "command.insertInclusion": "Includi una nota nel documento...",
+  "command.markReviewed": "Segna come riletto",
+  "command.compareReviewed": "Confronta con la versione riletta",
   "command.exportPdf": "Esporta la nota in PDF...",
   "command.openDailyNote": "Apri la nota del giorno",
   "command.capture": "Annota un’idea...",

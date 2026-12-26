@@ -4,9 +4,9 @@ import type { NoteParser } from "../domain/parsed-file.ts";
 import type { IndexedNote } from "../domain/stores.ts";
 import { slug } from "../domain/text.ts";
 import { insertionPoint } from "../extraction/insertion.ts";
-import type { ReferenceEdge } from "../graph/note-graph.ts";
 import type { SyntaxParser } from "../parser/syntax.ts";
 import { titleOf } from "./note-groups.ts";
+import { partOf } from "./parts.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
 
 export interface TextEdit {
@@ -39,6 +39,8 @@ export interface InclusionItem {
    * those related to this range. Absent for a whole note.
    */
   range?: Range;
+  /** Identifies the content included in the reviews. Only given by `includes`. */
+  key?: string;
 }
 
 /** Composition of documents from notes, sections and fragments. */
@@ -107,20 +109,26 @@ export class CompositionService {
 
   /** What a note, or a range of it, includes, in document order. */
   includes(path: string, within?: Range): InclusionItem[] {
-    const { note, inclusions } = this.#at(path);
+    const { note, inclusions, resolver } = this.#at(path);
     return (note ? inclusions.outgoing(note) : [])
       .filter(({ to, reference }) => to !== note && (!within || contains(within, reference.range)))
       .map((edge) => {
-        const part = this.#partOf(edge);
-        return { path: edge.to.path, title: titleOf(edge.to), ...part };
+        const { key, name, range } = partOf(edge, resolver);
+        return {
+          path: edge.to.path,
+          title: titleOf(edge.to),
+          ...(name !== undefined && { part: name }),
+          ...(range && { range }),
+          key,
+        };
       });
   }
 
   /** Notes that include a note, or the part of it that contains a range. */
   includedIn(path: string, containing?: Range): InclusionItem[] {
-    const { note, inclusions } = this.#at(path);
+    const { note, inclusions, resolver } = this.#at(path);
     return (note ? inclusions.incoming(note) : []).flatMap((edge): InclusionItem[] => {
-      const { part, range } = this.#partOf(edge);
+      const { name: part, range } = partOf(edge, resolver);
       if (edge.from === note || (containing && range && !contains(range, containing))) return [];
       return [
         {
@@ -133,15 +141,6 @@ export class CompositionService {
     });
   }
 
-  #partOf({ reference }: ReferenceEdge): { part?: string; range?: Range } {
-    if (reference.kind === "resource" || reference.kind === "citation") return {};
-    const target = this.#snapshots.current().resolver.resolve(reference.id, reference.anchor);
-    if (!target.found) return {};
-    const { section, fragment } = target;
-    if (section) return { part: section.title || section.anchor!, range: section.range };
-    return fragment ? { part: fragment.anchor, range: fragment.range } : {};
-  }
-
   #at(path: string) {
     const snapshot = this.#snapshots.current();
     const { notes, inclusions, resolver } = snapshot;
@@ -149,7 +148,8 @@ export class CompositionService {
   }
 }
 
-function contains(outer: Range, inner: Range): boolean {
+/** Whether a range is inside another one. */
+export function contains(outer: Range, inner: Range): boolean {
   return outer.start <= inner.start && inner.end <= outer.end;
 }
 

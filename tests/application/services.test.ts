@@ -643,6 +643,13 @@ describe("links and graphs", () => {
     expect(filtered({ hiddenTypes: ["project"] })).toEqual(["acde", 1]);
     expect(filtered({ status: "stable" })).toEqual(["c", 0]);
     expect(filtered({ tag: "x" })).toEqual(["a", 0]);
+    const project = network.edges.find(({ kind }) => kind === "project")!;
+    const members = [project.from, project.to].sort().map((path) => path[0]).join("");
+    expect(filtered({ project: project.to })[0]).toBe(members);
+    // Even if memberships are not displayed.
+    expect(filtered({ project: project.to, kinds: [] })).toEqual([members, 0]);
+    expect(filtered({ project: project.to, hiddenTypes: ["project"] })[0]).toBe(project.from[0]);
+    expect(filtered({ project: "deleted.typ" })).toEqual(["", 0]);
     expect(filtered({ orphansOnly: true })).toEqual(["e", 0]);
     expect(filtered({ center: "b.typ" })).toEqual(["abc", 6]);
     expect(filtered({ center: "a.typ", depth: 2 })).toEqual(["abc", 6]);
@@ -698,7 +705,8 @@ describe("search", () => {
     expect(paths(search.search("", { tag: "ALGÈBRE" }))).toEqual(["b.typ"]);
     expect(paths(search.search("matri", { status: "stable" }))).toEqual(["b.typ"]);
     expect(paths(search.search("matri", { type: "project" }))).toEqual(["c.typ"]);
-    expect(paths(search.search("", { project: uuid(3) }))).toEqual(["d.typ"]);
+    expect(paths(search.search("", { projects: [uuid(3)] })).sort()).toEqual(["c.typ", "d.typ"]);
+    expect(search.search("", { projects: [] })).toEqual([]);
     expect(search.search(" ")).toHaveLength(4);
   });
 
@@ -710,6 +718,26 @@ describe("search", () => {
     expect(search.query("tag:")).toHaveLength(4);
     expect(search.query("type:concept status:draft tag:x")).toEqual([]);
     expect(paths(search.query("subtype:x"))).toEqual([]);
+  });
+
+  test("project given by its name", async () => {
+    const { search } = await open({
+      "bridge.typ": simple(1, "", { type: '"project"', title: '"Étude de la passerelle"', aliases: '("P1",)' }),
+      "model.typ": simple(2, "Mode propre", { projects: `("${uuid(1)}", "${uuid(3)}")` }),
+      "study.typ": simple(3, "Mode", { type: '"project"', title: '"Étude"' }),
+      "other.typ": simple(4, "Mode, étude de la passerelle"),
+    });
+    const found = (query: string) => paths(search.query(query)).sort();
+    expect(found("project:passerelle")).toEqual(["bridge.typ", "model.typ"]);
+    expect(found('PROJECT:"etude de la"')).toEqual(["bridge.typ", "model.typ"]);
+    expect(found("project:p1 mode")).toEqual(["model.typ"]);
+    expect(found(`project:${uuid(1)}`)).toEqual(["bridge.typ", "model.typ"]);
+    // The exact title comes before those that contain it.
+    expect(found("project:etude")).toEqual(["model.typ", "study.typ"]);
+    expect(found("project:etud")).toEqual(["bridge.typ", "model.typ", "study.typ"]);
+    expect(found("project:etud type:project")).toEqual(["bridge.typ", "study.typ"]);
+    expect(found("project:none")).toEqual([]);
+    expect(found("project:")).toHaveLength(4);
   });
 
   test("operators are ordinary text", async () => {
@@ -861,7 +889,8 @@ describe("completion", () => {
   });
 });
 
-test.skipIf(process.getuid?.() === 0)("an unreadable folder prevents neither creation nor completion", async () => {
+// The permissions of Windows are not those of `chmod`, and root can read everything.
+test.skipIf(process.platform === "win32" || process.getuid?.() === 0)("an unreadable folder prevents neither creation nor completion", async () => {
   const { root, notes, completion } = await open({
     "templates/note.typ": simple(0), "private/a.png": "", "b.png": "",
   });

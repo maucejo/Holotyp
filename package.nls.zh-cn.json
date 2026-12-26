@@ -14,6 +14,8 @@
   "command.linkMention": "链接此提及",
   "command.suggestLinks": "建议链接...",
   "command.insertInclusion": "在文档中包含笔记...",
+  "command.markReviewed": "标记为已审阅",
+  "command.compareReviewed": "与已审阅的版本比较",
   "command.exportPdf": "将笔记导出为 PDF...",
   "command.openDailyNote": "打开每日笔记",
   "command.capture": "记录想法...",

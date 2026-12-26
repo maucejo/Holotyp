@@ -38,6 +38,8 @@ export interface NetworkFilter {
   status?: string;
   /** Compared without case. */
   tag?: string;
+  /** Path of a project: keeps its note and those that belong to it, whatever the kinds of edges. */
+  project?: string;
   orphansOnly?: boolean;
   /** Restricts the network to the notes around this one, which is always displayed. */
   center?: string;
@@ -88,15 +90,17 @@ export function buildNetwork(
 
 /** Part of a network selected by the user. */
 export function filterNetwork({ nodes, edges }: Network, filter: NetworkFilter): Network {
-  const { kinds, hiddenTypes = [], status, orphansOnly = false, center, depth = 1 } = filter;
+  const { kinds, hiddenTypes = [], status, project, orphansOnly = false, center, depth = 1 } = filter;
   const tag = filter.tag?.toLowerCase();
   const isLocal = center !== undefined && nodes.some(({ path }) => path === center);
+  const members = new Set(edges.filter(({ kind, to }) => kind === "project" && to === project).map(({ from }) => from));
   let selected = nodes.filter(
     (node) =>
       (isLocal && node.path === center) ||
       (!hiddenTypes.includes(node.type ?? "") &&
         (status === undefined || node.status === status) &&
         (tag === undefined || node.tags.some((item) => item.toLowerCase() === tag)) &&
+        (project === undefined || node.path === project || members.has(node.path)) &&
         (!orphansOnly || node.orphan)),
   );
   const between = () => {

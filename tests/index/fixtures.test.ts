@@ -18,6 +18,18 @@ describe("valid base", () => {
     await base.indexer.updateAll();
     expect(await base.codes()).toEqual({});
   });
+
+  test("ends of lines of Windows", async () => {
+    const base = TestBase.fromFixture("valid");
+    await base.indexer.updateAll();
+    const manifest = base.manifest();
+    for (const { path } of base.index.files()) {
+      base.write(path, readFileSync(join(base.root, path), "utf8").replaceAll("\n", "\r\n"));
+    }
+    expect((await base.indexer.updateAll()).updated).toHaveLength(5);
+    expect(base.manifest()).toEqual(manifest);
+    expect(await base.codes()).toEqual({});
+  });
 });
 
 describe("invalid bases", () => {

@@ -1,5 +1,5 @@
 import type { IndexStore, SearchFilters, SearchResult } from "../domain/stores.ts";
-import { completeNotes, type NoteCompletion } from "../search/completion.ts";
+import { completeNotes, findProjects, type NoteCompletion } from "../search/completion.ts";
 import { parseQuery } from "../search/query.ts";
 import { searchTerms } from "../search/terms.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
@@ -22,8 +22,11 @@ export class SearchService {
 
   /** Searches what the user types, which can contain filters. */
   query(input: string, options: { limit?: number } = {}): SearchResult[] {
-    const { text, filters } = parseQuery(input);
-    return this.search(text, { ...filters, ...options });
+    const { text, filters: { project, ...filters } } = parseQuery(input);
+    const projects = project === undefined
+      ? undefined
+      : findProjects(this.#snapshots.current().notes, project).map(({ id }) => id);
+    return this.search(text, { ...filters, ...(projects && { projects }), ...options });
   }
 
   /** Notes to suggest as the target of a reference, by title or alias. */

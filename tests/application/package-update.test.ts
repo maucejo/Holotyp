@@ -139,7 +139,8 @@ describe("update", () => {
 
   test("a linked package is not overwritten", async () => {
     rmSync(join(root, "packages/pkm"), { recursive: true });
-    symlinkSync(join(source, "packages/pkm"), join(root, "packages/pkm"));
+    // On Windows, a junction does not require any privilege. The type is ignored elsewhere.
+    symlinkSync(join(source, "packages/pkm"), join(root, "packages/pkm"), "junction");
     await expect(updatePackage(root, source, syntaxParser)).rejects.toThrow("link");
   });
 });

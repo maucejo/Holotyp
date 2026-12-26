@@ -9,6 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor v
 - The dashboard shows the tasks of the next 14 days as a chart, next to the late ones. Click a day to see its tasks.
 - The dashboard gives the last change of each project. Those without any change for 30 days are in *To review*.
 - The dashboard shows the activity of the last 12 weeks as a calendar: the notes created and the tasks done each day. Click a day to list them.
+- *Mark as Reviewed* remembers the state of everything that a composite document includes. When an included note, section or fragment changes later, the document is listed in *To review* on the dashboard, and the *Dependencies* view marks the parts to read again. If the notes were committed with Git, a button compares them with the version you read.
+- Reviews are in a new file, `.pkm/reviews.json`, to version with your notes.
+- With Git, the dashboard uses the date of the last commit of a note when the file itself looks more recent, as after a clone. Old drafts and idle projects are then found at once on another computer. Without Git, the date of the file is used, as before.
+- *Search Notes* accepts the filter `project:`, followed by a part of the title or of an alias of a project: `project:bridge` finds the project and its notes.
+- The filters of the graph can keep a project and its notes.
+
+### Fixed
+
+- On Windows, a file that another program is reading, such as the manifest during a compilation, no longer makes its update fail: Holotyp tries again for about a second.
 
 ## 0.4.0
 

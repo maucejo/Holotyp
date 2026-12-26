@@ -82,6 +82,22 @@ test("a search remains applied when the graph is updated", () => {
   expect(faded()).toEqual([]);
 });
 
+test("notes of a project", () => {
+  page.dispatch("message", {
+    data: {
+      type: "network",
+      network: {
+        nodes: ["Bridge", "Model", "Other"].map((title) => ({ path: title, title, tags: [], orphan: false })),
+        edges: [{ from: "Model", to: "Bridge", kind: "project", count: 1 }],
+      },
+    },
+  });
+  element("project").dispatch("change", { target: { value: "Bridge" } });
+  expect(cy.nodes().map((node) => node.id()).sort()).toEqual(["Bridge", "Model"]);
+  element("project").dispatch("change", { target: { value: "" } });
+  expect(cy.nodes()).toHaveLength(3);
+});
+
 test("a large graph is arranged even if it is updated in the meantime", async () => {
   const titles = Array.from({ length: 200 }, (_, i) => `Note ${i}`);
   const width = () => cy.nodes().boundingBox({ includeLabels: false }).w;

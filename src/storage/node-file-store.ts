@@ -1,6 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import type { FileInfo, FileStore } from "../domain/stores.ts";
 
 export class NodeFileStore implements FileStore {
@@ -89,13 +90,18 @@ export class NodeFileStore implements FileStore {
     return new TextDecoder().decode(await readFile(this.#locateOrThrow(path)));
   }
 
+  async digest(path: string): Promise<string | undefined> {
+    if (!(await this.stat(path))) return undefined;
+    return createHash("sha256").update(await readFile(this.#locateOrThrow(path))).digest("hex");
+  }
+
   async write(path: string, content: string): Promise<void> {
     const location = this.#locateOrThrow(path);
     const temporary = `${location}.${randomUUID()}.tmp`;
     await mkdir(dirname(location), { recursive: true });
     try {
       await writeFile(temporary, content);
-      await rename(temporary, location);
+      await replace(temporary, location);
     } catch (error) {
       await rm(temporary, { force: true });
       throw error;
@@ -136,6 +142,21 @@ export class NodeFileStore implements FileStore {
     const location = this.#locate(path);
     if (location === undefined) throw new Error(`Path outside the knowledge base: ${path}`);
     return location;
+  }
+}
+
+/** Moves a file over another one. */
+async function replace(from: string, to: string): Promise<void> {
+  for (let delay = 10; ; delay *= 2) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      // Windows refuses while another program, such as a compiler or an antivirus, reads the file.
+      const isBusy = ["EPERM", "EACCES", "EBUSY"].includes((error as NodeJS.ErrnoException).code ?? "");
+      if (process.platform !== "win32" || !isBusy || delay > 500) throw error;
+      await setTimeout(delay);
+    }
   }
 }
 

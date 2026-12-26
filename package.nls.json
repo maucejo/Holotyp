@@ -14,6 +14,8 @@
   "command.linkMention": "Link This Mention",
   "command.suggestLinks": "Suggest Links...",
   "command.insertInclusion": "Include a Note in Document...",
+  "command.markReviewed": "Mark as Reviewed",
+  "command.compareReviewed": "Compare With Reviewed Version",
   "command.exportPdf": "Export Note to PDF...",
   "command.openDailyNote": "Open Daily Note",
   "command.capture": "Capture an Idea...",

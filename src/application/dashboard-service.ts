@@ -1,8 +1,9 @@
 import type { Diagnostic } from "../domain/diagnostic.ts";
 import { addDays, dayNumber, localDate, toIsoDate, type Clock } from "../domain/environment.ts";
-import type { IndexedNote, IndexStore } from "../domain/stores.ts";
+import type { FileHistory, IndexedNote, IndexStore } from "../domain/stores.ts";
 import type { RelationEdge } from "../graph/note-graph.ts";
 import type { GraphService } from "./graph-service.ts";
+import type { DocumentReview, ReviewService } from "./review-service.ts";
 import { titleOf } from "./note-groups.ts";
 import type { SnapshotProvider } from "./snapshot.ts";
 import type { NoteTask, Schedule, TaskGroup, TaskService } from "./task-service.ts";
@@ -37,6 +38,8 @@ export interface OldDraft {
 
 /** Notes that deserve another look. A note can be there for several reasons. */
 export interface Review {
+  /** Composite documents with parts to read again, those reviewed first at the beginning. */
+  documents: DocumentReview[];
   /** Relations `contradicts`, once for two notes that contradict each other. */
   contradictions: RelationEdge[];
   /** Drafts whose file has not changed for `reviewDays` days, the oldest first, without idle projects. */
@@ -76,7 +79,7 @@ export interface Dashboard {
   inbox: IndexedNote[];
   /** Active projects, those with open tasks first. */
   projects: ProjectSummary[];
-  /** Notes modified last. */
+  /** Every note, those modified last first. */
   recent: IndexedNote[];
   /** Consecutive days until today, enough for `activityWeeks` weeks whatever their first day. */
   activity: ActivityDay[];
@@ -93,6 +96,8 @@ export class DashboardService {
   readonly #tasks: TaskService;
   readonly #graph: Pick<GraphService, "orphans">;
   readonly #validation: ValidationService;
+  readonly #history: FileHistory;
+  readonly #reviews: Pick<ReviewService, "outdated">;
   readonly #clock: Clock;
 
   constructor(options: {
@@ -101,6 +106,8 @@ export class DashboardService {
     tasks: TaskService;
     graph: Pick<GraphService, "orphans">;
     validation: ValidationService;
+    reviews: Pick<ReviewService, "outdated">;
+    history: FileHistory;
     clock: Clock;
   }) {
     this.#index = options.index;
@@ -108,14 +115,19 @@ export class DashboardService {
     this.#tasks = options.tasks;
     this.#graph = options.graph;
     this.#validation = options.validation;
+    this.#history = options.history;
+    this.#reviews = options.reviews;
     this.#clock = options.clock;
   }
 
   async summary(): Promise<Dashboard> {
+    const recorded = await this.#history.changes();
     const snapshot = this.#snapshots.current();
     const active = snapshot.notes.filter(({ status }) => status !== "archived");
     const changes = this.#index
       .files()
+      // A clone or a synchronization makes files look new. Conversely, a change can be recorded long after it was made.
+      .map(({ path, mtime }) => ({ path, mtime: Math.min(mtime, recorded.get(path) ?? Infinity) }))
       .sort((a, b) => b.mtime - a.mtime)
       .flatMap(({ path, mtime }) => {
         const note = snapshot.note(path);
@@ -131,7 +143,7 @@ export class DashboardService {
       projects,
       recent: changes.map(({ note }) => note),
       activity: this.#activity(snapshot.notes),
-      review: this.#review(active, changes, projects),
+      review: { documents: await this.#reviews.outdated(), ...this.#review(active, changes, projects) },
       problems: await this.#problems(),
     };
   }
@@ -152,7 +164,7 @@ export class DashboardService {
     active: IndexedNote[],
     changes: { note: IndexedNote; mtime: number }[],
     projects: ProjectSummary[],
-  ): Review {
+  ): Omit<Review, "documents"> {
     const idleProjects = projects
       .filter(({ idleDays }) => idleDays >= reviewDays)
       .sort((a, b) => b.idleDays - a.idleDays);

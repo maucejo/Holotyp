@@ -330,8 +330,25 @@ export class DashboardView implements vscode.Disposable {
   }
 
   /** Nothing if there is nothing to review. */
-  #review({ review: { contradictions, idleProjects, drafts, orphans } }: Dashboard): DashboardSection[] {
+  #review({ review: { documents, contradictions, idleProjects, drafts, orphans } }: Dashboard): DashboardSection[] {
     const reasons = [
+      {
+        title: vscode.l10n.t("Documents to read again"),
+        count: documents.length,
+        items: documents.slice(0, reviewLimit).map(({ document, reviewed, outdated }) => {
+          const changed = outdated.filter(({ state }) => state === "changed").length;
+          const added = outdated.length - changed;
+          return {
+            id: this.#target({ path: document.path, start: 0 }),
+            text: titleOf(document),
+            detail: [
+              ...(changed > 0 ? [vscode.l10n.t("Parts changed: {0}", changed)] : []),
+              ...(added > 0 ? [vscode.l10n.t("Parts added: {0}", added)] : []),
+              vscode.l10n.t("Reviewed on {0}", displayDate(reviewed)),
+            ].join(" · "),
+          };
+        }),
+      },
       {
         title: vscode.l10n.t("Contradictions"),
         count: contradictions.length,

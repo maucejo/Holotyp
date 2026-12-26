@@ -1,0 +1,3 @@
+# The same files on every system: tests compare texts and positions, and the extension packages
+# the files copied into knowledge bases.
+* text=auto eol=lf

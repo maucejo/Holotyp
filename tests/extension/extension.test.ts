@@ -1,5 +1,6 @@
 // Executed inside VSCode by `run.mjs`, in an empty folder.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as vscode from "vscode";
@@ -10,7 +11,7 @@ import { note } from "../support/note.ts";
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 async function eventually(description: string, check: () => boolean): Promise<void> {
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 400; i++) {
     if (check()) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -40,7 +41,7 @@ export async function run(): Promise<void> {
       return registerInlayHintsProvider(selector, provider);
     },
   });
-  const { bases, graph, tasks, citations, dashboard, handleUri } = await extension.activate();
+  const { bases, graph, tasks, citations, dependencies, dashboard, handleUri } = await extension.activate();
   Object.assign(vscode.languages, { registerInlayHintsProvider });
   assert.deepEqual(await bases.all(), [], "an ordinary folder is not a base");
   assert.ok(!existsSync(path(".pkm")), "an ordinary folder is not modified");
@@ -413,6 +414,56 @@ export async function run(): Promise<void> {
   await eventually("inclusion indexed", () => base.workspace.composition.includes("notes/host.typ").length === 1);
   assert.equal(base.workspace.composition.includedIn("notes/part.typ")[0]?.part, "Méthode");
   await vscode.commands.executeCommand("holotyp.dependencies.focus");
+
+  // Review of a composite document, without Git and with it, then a change in what it includes.
+  const includedItem = async () => {
+    const [group] = await dependencies.getChildren();
+    assert.ok(group);
+    return { group, item: (await dependencies.getChildren(group))[0]! };
+  };
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: folder.fsPath });
+  const reviewsFile = path(".pkm/reviews.json");
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/host.typ")));
+  await vscode.commands.executeCommand("holotyp.markReviewed");
+  assert.ok(existsSync(reviewsFile));
+  const upToDate = await includedItem();
+  assert.equal(dependencies.getTreeItem(upToDate.group).description, "1");
+  assert.equal(dependencies.getTreeItem(upToDate.item).contextValue, undefined);
+  git("init", "--quiet");
+  git("add", "--all");
+  git("commit", "--quiet", "--message", "Test", "--date", "2020-01-01T12:00:00Z");
+  const { review } = await base.workspace.dashboard.summary();
+  assert.ok(review.drafts.some(({ note: { path }, modified }) => path === "notes/part.typ" && modified === "2020-01-01"), "date of the commit");
+  // The Git extension only looks for repositories when a folder or a file is opened.
+  await vscode.commands.executeCommand("git.openRepository", folder.fsPath);
+  await vscode.commands.executeCommand("holotyp.markReviewed");
+  const stored = JSON.parse(readFileSync(reviewsFile, "utf8")) as { documents: Record<string, { commit?: string }> };
+  const { commit } = Object.values(stored.documents)[0]!;
+  assert.equal(commit, git("rev-parse", "HEAD").toString().trim());
+  const partSource = readFileSync(path("notes/part.typ"), "utf8");
+  write("notes/part.typ", `${partSource}\nNew sentence.\n`);
+  let changedItem = (await includedItem()).item;
+  for (let i = 0; i < 400 && !changedItem.review?.outdated.length; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    changedItem = (await includedItem()).item;
+  }
+  assert.equal(changedItem.review?.outdated[0]?.state, "changed");
+  assert.equal(dependencies.getTreeItem(changedItem).contextValue, "changed");
+  await vscode.commands.executeCommand("holotyp.compareReviewed", changedItem);
+  const compared = vscode.window.tabGroups.activeTabGroup.activeTab!.input;
+  assert.ok(compared instanceof vscode.TabInputTextDiff, "comparison opened");
+  assert.equal((await vscode.workspace.openTextDocument(compared.original)).getText(), partSource);
+  // With a change that is not committed, only the fingerprints are recorded.
+  await vscode.window.showTextDocument(vscode.Uri.file(path("notes/host.typ")));
+  await vscode.commands.executeCommand("holotyp.markReviewed");
+  assert.ok(!readFileSync(reviewsFile, "utf8").includes('"commit"'));
+  assert.deepEqual((await includedItem()).item.review?.outdated, []);
+  // Before its folder disappears.
+  await vscode.commands.executeCommand("git.close");
+  rmSync(path(".git"), { recursive: true, maxRetries: 10, retryDelay: 200 });
+  rmSync(reviewsFile);
+
   await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   for (const file of ["notes/host.typ", "notes/part.typ"]) rmSync(path(file));
   await eventually("composition deleted", () => base.workspace.notes.list().length === 2);

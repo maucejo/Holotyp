@@ -14,6 +14,8 @@
   "command.linkMention": "Diese Erwähnung verknüpfen",
   "command.suggestLinks": "Verknüpfungen vorschlagen...",
   "command.insertInclusion": "Notiz in Dokument einbinden...",
+  "command.markReviewed": "Als durchgesehen markieren",
+  "command.compareReviewed": "Mit der durchgesehenen Fassung vergleichen",
   "command.exportPdf": "Notiz als PDF exportieren...",
   "command.openDailyNote": "Tagesnotiz öffnen",
   "command.capture": "Idee festhalten...",

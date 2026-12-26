@@ -48,6 +48,7 @@
   columns: 2,
   table.header([Command], [Effect]),
   [Include a Note in Document...], [Inserts a note, a section or a fragment],
+  [Mark as Reviewed], [Remembers the state of what the active document includes, to report later changes],
   [Preview Note], [Displays the compiled note, with Tinymist],
   [Export Note to PDF...], [Compiles a note to a PDF file],
 )

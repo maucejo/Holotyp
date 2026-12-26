@@ -167,7 +167,7 @@ export class SqliteIndexStore implements IndexStore {
     });
   }
 
-  search({ terms, type, status, tag, project, limit }: SearchQuery): SearchResult[] {
+  search({ terms, type, status, tag, projects, limit }: SearchQuery): SearchResult[] {
     const conditions: string[] = [];
     const values: (string | number)[] = [];
     const filter = (condition: string, value: string | undefined) => {
@@ -185,7 +185,13 @@ export class SqliteIndexStore implements IndexStore {
       "EXISTS (SELECT 1 FROM note_tags WHERE file = notes.file AND key = ?)",
       tag?.toLowerCase(),
     );
-    filter("EXISTS (SELECT 1 FROM project_notes WHERE file = notes.file AND project = ?)", project);
+    if (projects) {
+      const list = projects.map(() => "?").join(", ");
+      conditions.push(
+        `(notes.id IN (${list}) OR EXISTS (SELECT 1 FROM project_notes WHERE file = notes.file AND project IN (${list})))`,
+      );
+      values.push(...projects, ...projects);
+    }
     const [excerpt, order] =
       terms.length > 0
         ? [`snippet(note_fts, 4, '${matchStart}', '${matchEnd}', '…', 24)`, `bm25(note_fts, ${weights}),`]

@@ -143,6 +143,18 @@
         "icon": "$(add)"
       },
       {
+        "command": "holotyp.markReviewed",
+        "category": "Holotyp",
+        "title": "%command.markReviewed%",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "holotyp.compareReviewed",
+        "category": "Holotyp",
+        "title": "%command.compareReviewed%",
+        "icon": "$(diff)"
+      },
+      {
         "command": "holotyp.exportPdf",
         "category": "Holotyp",
         "title": "%command.exportPdf%",
@@ -302,6 +314,11 @@
           "group": "navigation@2"
         },
         {
+          "command": "holotyp.markReviewed",
+          "when": "view == holotyp.dependencies",
+          "group": "navigation@3"
+        },
+        {
           "command": "holotyp.openDailyNote",
           "when": "view == holotyp.notes",
           "group": "1_create@1"
@@ -336,11 +353,20 @@
       ],
       "commandPalette": [
         {
+          "command": "holotyp.compareReviewed",
+          "when": "false"
+        },
+        {
           "command": "holotyp.linkMention",
           "when": "false"
         }
       ],
       "view/item/context": [
+        {
+          "command": "holotyp.compareReviewed",
+          "when": "view == holotyp.dependencies && viewItem == changed",
+          "group": "inline"
+        },
         {
           "command": "holotyp.openReadingNote",
           "when": "view == holotyp.citations && viewItem == reference",

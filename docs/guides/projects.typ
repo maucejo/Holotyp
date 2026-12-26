@@ -70,6 +70,7 @@ Add the identifier of the project to `projects`, in the declaration of each note
   columns: 2,
   table.header([Where], [What you see]),
   [Dashboard], [Each active project, with the number of its notes and of its completed tasks: those of the project note and of every note that belongs to it. The last change is that of the most recent of these notes; after 30 days, the project is also in *To review*. Projects with tasks to do come first],
+  [Search and graph], [`project:` followed by a part of the title in #cmd[Search Notes], or the list of projects in the filters of the graph: the project and its notes. See #link("search-graph.html")[Search and graph]],
   [*Notes* view], [Run #cmd[Group Notes By...] and choose `project`: one group per project, with the notes that belong to it. A note of several projects is in each group. The project note itself declares no project, so it is in the group without a project],
   [*Tasks* view], [Every task to do, with its note, among which those of the project],
 )

@@ -94,6 +94,8 @@ It must therefore be possible for a note to be:
 | ADR-046 | Suggestions of links compare words, with the statistics of the full-text index and BM25: no language model, no external service and nothing more to store. They are only computed on request, by a command, and never change a note without the choice of the user. Titles and aliases of other notes, on the other hand, are marked while typing, as hints that are not problems and that a setting turns off | Accepted | [Core § 7](core-specification.md#7-graphs-and-search) |
 | ADR-047 | A selection moved to a new note is made of whole elements. What can be adapted without ambiguity is (levels of headings, paths, imports, bibliography); names, labels and anchors shared with the rest of the note are reported before anything is written, and never rewritten. The new note is written to disk, while the original one is only edited in the editor, where the user reviews and saves it | Accepted | [Core § 8](core-specification.md#8-services) |
 | ADR-048 | Merging two notes keeps the identifier of the one that remains, and rewrites the references of the other notes: no redirection is stored, so that files remain the only source of truth. The whole result is computed, checked and announced before anything is written; files are saved before the merged note is deleted | Accepted | [Core § 8](core-specification.md#8-services) |
+| ADR-049 | Reviews of composite documents are stored in `.pkm/reviews.json`, a versioned file: the fingerprint of each included part, when the user marks the document as reviewed. This is the only file of `.pkm/` that cannot be regenerated, but it is not knowledge: losing it only costs a new review. It is not in SQLite, which stays derived (ADR-007), nor in the declaration of the document, which is written and read by people. Differences are shown by VSCode and Git, which stays optional: Holotyp keeps no version of the notes. | Accepted | [Core § 8.1](core-specification.md#81-reviews-of-composite-documents) |
+| ADR-050 | Git, if it is there, dates the changes of files: the last commit replaces the modification time when it is older, except for a file with changes that are not committed. The engine runs the program it is given, that of VSCode in the extension, behind the interface `FileHistory`; without it, or outside a repository, the modification time is used alone. Nothing is stored, and no command changes the repository | Accepted | [Core § 8](core-specification.md#8-services) |
 
 ## 3. Document model
 
@@ -405,6 +407,9 @@ Storage is hybrid, with a clear separation between persistent data and derived d
 | Local resources | Source of truth | PDFs, images, data files, other attachments |
 | SQLite | Derived data | Index, backlinks, computed relations, search, cache |
 | PKM manifest | Derived data | Identifier resolution, destinations, composition information |
+| `.pkm/reviews.json` (ADR-049) | State of the user's work | Parts of composite documents already reviewed |
+
+The reviews are neither a source of knowledge nor derived data. No note depends on them: without this file, every document compiles and the index is the same, but composite documents have to be marked as reviewed again.
 
 ### 9.2. Relational schema
 
@@ -447,7 +452,7 @@ MyPKM/
 ├── bibliography/   Shared BibTeX and Hayagriva files (they can be in any folder)
 ├── templates/      Note and document templates
 ├── packages/       Local Typst packages, including pkm
-├── .pkm/           Index, cache, manifest and internal configuration
+├── .pkm/           Index, cache, manifest, internal configuration and reviews (ADR-049)
 └── pkm.typ         Shared document configuration
 ```
 
@@ -584,9 +589,9 @@ An evolution that changes the format, the package API or an architecture decisio
 
 | Job | Checks |
 |---|---|
-| Engine | Types and engine tests, on Linux and macOS |
+| Engine | Types and engine tests, on Linux, macOS and Windows |
 | Typst package | Tests of `packages/pkm` |
-| Extension | Tests of the packaged extension in the oldest supported VSCode and in the current one |
+| Extension | Tests of the packaged extension in the oldest supported VSCode and in the current one on Linux, and in the current one on Windows |
 | Documentation | Construction of the website |
 
-Windows is not covered. Publishing stays manual, with the recipes of the `justfile`.
+On Windows, the tests that remove the right to read a file, or that rename an open base, are skipped. `.gitattributes` gives files the same line endings on every system. Publishing stays manual, with the recipes of the `justfile`.
