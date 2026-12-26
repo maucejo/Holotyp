@@ -76,10 +76,11 @@ jobs:
       - run: npm ci
       - name: Package the extension
         shell: bash
-        run: |
-          npm run package -- --out "$RUNNER_TEMP/holotyp.vsix"
-          cd "$RUNNER_TEMP"
-          unzip -q holotyp.vsix -d vsix
+        run: npm run package -- --out "$RUNNER_TEMP/holotyp.vsix"
+      # With PowerShell, present on every runner: Windows has no `unzip`.
+      - name: Unpack the extension
+        shell: pwsh
+        run: '[IO.Compression.ZipFile]::ExtractToDirectory("$env:RUNNER_TEMP/holotyp.vsix", "$env:RUNNER_TEMP/vsix")'
       # The packaged files are tested, so that a file missing from .vscodeignore is noticed.
       - name: Test the packaged extension
         shell: bash
