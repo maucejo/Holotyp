@@ -591,7 +591,7 @@ An evolution that changes the format, the package API or an architecture decisio
 |---|---|
 | Engine | Types and engine tests, on Linux, macOS and Windows |
 | Typst package | Tests of `packages/pkm` |
-| Extension | Tests of the packaged extension in the oldest supported VSCode and in the current one on Linux, and in the current one on Windows |
+| Extension | Tests of the packaged extension in the oldest supported VSCode and in the current one, on Linux only: the extension is not tested on Windows |
 | Documentation | Construction of the website |
 
 On Windows, the tests that remove the right to read a file, or that rename an open base, are skipped. `.gitattributes` gives files the same line endings on every system. Publishing stays manual, with the recipes of the `justfile`.

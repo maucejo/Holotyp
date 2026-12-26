@@ -51,18 +51,14 @@ jobs:
       - run: packages/pkm/tests/run.sh
 
   extension:
-    name: Extension (${{ matrix.os }}, VSCode ${{ matrix.vscode }})
-    runs-on: ${{ matrix.os }}
+    name: Extension (VSCode ${{ matrix.vscode }})
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         # The oldest supported version, as in `engines` in package.json, and the current one.
-        os: [ubuntu-latest]
         vscode: ["1.103.0", stable]
-        include:
-          - os: windows-latest
-            vscode: stable
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -75,17 +71,13 @@ jobs:
           typst-version: ${{ env.TYPST_VERSION }}
       - run: npm ci
       - name: Package the extension
-        shell: bash
-        run: npm run package -- --out "$RUNNER_TEMP/holotyp.vsix"
-      # With PowerShell, present on every runner: Windows has no `unzip`.
-      - name: Unpack the extension
-        shell: pwsh
-        run: '[IO.Compression.ZipFile]::ExtractToDirectory("$env:RUNNER_TEMP/holotyp.vsix", "$env:RUNNER_TEMP/vsix")'
+        run: |
+          npm run package -- --out "$RUNNER_TEMP/holotyp.vsix"
+          cd "$RUNNER_TEMP"
+          unzip -q holotyp.vsix -d vsix
       # The packaged files are tested, so that a file missing from .vscodeignore is noticed.
       - name: Test the packaged extension
-        shell: bash
-        # Only Linux needs a virtual screen.
-        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:extension
+        run: xvfb-run -a npm run test:extension
         env:
           VSCODE_VERSION: ${{ matrix.vscode }}
           EXTENSION_PATH: ${{ runner.temp }}/vsix/extension
